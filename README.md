@@ -1,62 +1,62 @@
-# Veylora Rift · 星渊折跃
+# Veylora Rift
 
-**开发版 v0.1.17**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
+**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-从驾驶舱望出去，虫洞里那颗蓝白色恒星属于另一个星系。你可以在球面外刹停，看背景星光沿边缘弯曲，也可以直接飞进去。返航后，试着穿过沧澜星的云层，把星鸢号停在潮汐海岸。
+**Development build v0.1.17** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
-*An offline spaceflight demo. Fly the KITE-07 through a spherical wormhole, then return to survey four worlds on foot. Download the ZIP, extract it and open* **index.html** *in desktop Chrome or Edge.*
+Fly the KITE-07 up to a spherical wormhole. Brake just outside it and watch the stars bend around its rim. The blue-white sun you can see inside belongs to the system on the other side. On the way home, land on Canglan’s tidal coast, then take the same jump on its icy moon and see how long you stay in the air.
 
-[下载可运行版 ZIP](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip) · [下载单文件 HTML](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html) · [使用许可](#使用许可)
+**[Download ZIP](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip)** · [Save the standalone HTML](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html) · [Build from source](#build-from-source) · [Licenses](#licenses)
 
-## 起飞前
+## First flight
 
-1. 下载 ZIP 并解压，双击 **index.html**。也可以将单文件链接另存为 `index.html` 后打开。模型、纹理、动画和程序都在网页里，运行时无需联网或启动本地服务。
-2. 使用近期桌面版 Chrome 或 Edge，开启图形加速。首次打开需要解压模型，建议横屏全屏体验。按 **F** 切换全屏，**M** 开关飞行音效，**P** 暂停。
-3. 想先看一遍完整演示，选 **星球探索 → 四站连播**。途中可点「手动接管」。想自己驾驶，从 **启动引擎** 开始。
+1. Extract the ZIP and double-click **index.html**. You can also save the standalone link as `index.html`. The game runs offline in a recent desktop version of Chrome or Edge with graphics acceleration enabled. Give the models a moment to unpack.
+2. The controls on screen are in Chinese. For a guided tour, choose **星球探索** (Explore) → **四站连播** (Tour all four sites). Select **手动接管** to take control at any point.
+3. To fly yourself, choose **启动引擎** (Start engines). Press **F** for full screen, **M** for flight audio and **P** to pause.
 
-## 三条推荐航线
+## Three routes to try
 
-### 01　穿越曙光站
+### 01 · Fly through Dawn Station
 
-在登机时按 **G** 开启航线辅助，按 **C** 看驾驶舱里的速度、推力和导航仪表。飞过第三个航标后再按一次 **C**，从机尾看星鸢号穿过空间站中央的圆环。手动加速或转向会接管飞船。
+Press **G** during boarding to engage flight assist. Once airborne, press **C** to watch the speed, thrust and navigation displays from the cockpit. After the third gate, press **C** again to watch the ship fly through the station’s central ring. Steer or change thrust to take over.
 
-### 02　去霁蓝星系看另一片星空
+### 02 · Cross the rift
 
-自由飞行时按 **J** 前往虫洞。靠近球面后再按 **J** 可取消引导，按住 **X** 刹停观察。手动穿过球面或再次按 **J**，即可进入约 12.7 秒的通道。按 **Enter** 可跳过通道动画。
+In free flight, press **J** to approach the wormhole. Press **J** again during the approach to resume manual control, then hold **X** to stop and watch the light bend. Fly through the sphere yourself or press **J** to resume guidance. The crossing takes about 12.7 seconds. **Enter** skips it.
 
-霁蓝星系开放远观飞行。出洞后沿原方向加速，靠近观测边界时会出现半透明能量场和距离提示。可以沿着屏障侧飞，或按 **J** 返回羲和星系。对端行星无法着陆。
+The Jilan system (霁蓝星系) is open for observation only. Fly straight ahead after exiting the wormhole to see a translucent energy field and a distance indicator at the edge of the flight zone. Fly along the boundary or press **J** to return to Xihe (羲和星系). Landings are available only in Xihe.
 
-### 03　同样的一跳，在四颗星球上有多高
+### 03 · Compare gravity on four worlds
 
-在羲和星系按 **L** 选择目的地，或用数字键直接进场。停稳后按 **E** 下船，朝信标走约 22 米完成勘测。找一块平地按 **空格** 跳跃，比较落地时间。
+In Xihe, press **L** to choose a destination or use the number keys below. After touchdown, press **E** to leave the ship. Walk about 22 metres toward the beacon to record a survey. Find level ground and press **Space** to jump.
 
-| 快捷键 | 着陆点 | 重力 | 平地起跳高度 | 推荐观察 |
+| Key | Landing site | Gravity | Jump height | What to look for |
 | :---: | --- | ---: | ---: | --- |
-| 1 | 沧澜星 · 潮汐海岸 | 1.00 G | 0.90 m | 礁石、浪花与棕榈树影 |
-| 2 | 赤霞星 · 风蚀峡谷 | 0.62 G | 1.45 m | 风蚀石拱和岩层明暗 |
-| 3 | 霜月 · 极光冰原 | 0.24 G | 3.75 m | 极光、冰晶和低重力滞空 |
-| 4 | 远望星 · 暮海玄武崖 | 0.83 G | 1.08 m | 暮光下的海面和玄武岩柱 |
+| 1 | Canglan (沧澜星) · Tidal Coast | 1.00 G | 0.90 m | Surf breaking on reefs and palm shadows on sand |
+| 2 | Chixia (赤霞星) · Wind-Carved Canyon | 0.62 G | 1.45 m | Rock arches and sunlit layers of stone |
+| 3 | Frost Moon (霜月) · Aurora Icefield | 0.24 G | 3.75 m | Auroras, ice crystals and long, slow jumps |
+| 4 | Yuanwang (远望星) · Basalt Cliffs | 0.83 G | 1.08 m | Twilight over the sea and columns of basalt |
 
-按 **H** 开启 18 倍光照延时，保持镜头不动，观察岩壁、机翼和宇航服的受光变化。再按一次恢复原速。按 **R** 自动返船，登船后按 **T** 起飞。
+Press **H** to speed up the sun’s apparent motion by 18×. Hold the camera still to see shadows move across the cliffs, wings and spacesuit. Press **H** again to restore normal lighting speed. Press **R** to return to the ship automatically, then **T** to take off.
 
-## 操控速查
+## Controls
 
-| 场景 | 操作 |
+| Mode | Keys and mouse |
 | --- | --- |
-| 模型展台 | **1 / 2 / 3** 切换联合展示、飞船、飞行员。拖动旋转，滚轮缩放，**0** 复位 |
-| 飞行姿态 | 鼠标拖动转向，**A / D** 偏航，**↑ / ↓** 俯仰，**Q / E** 翻滚，**空格 / Z** 上下平移 |
-| 动力 | **W / S** 增减推力，**Shift** 加力，**X** 制动悬停 |
-| 视角与导航 | **C** 切换座舱，右键拖动自由观察，**G** 航线辅助，**V** 星图，**J** 虫洞，**L** 着陆 |
-| 地表 | **WASD** 移动，**Shift** 奔跑，**空格** 跳跃，**E** 下船或就近登船，**R** 自动返船，**T** 起飞 |
-| 过场 | **Enter** 跳过当前动画，**P** 菜单中可重置航线或返回展台 |
+| Model viewer | **1 / 2 / 3** show both models, the ship or the pilot. Drag to rotate, scroll to zoom, **0** to reset |
+| Flight | Drag to steer, **A / D** yaw, **↑ / ↓** pitch, **Q / E** roll, **Space / Z** move up or down |
+| Engines | **W / S** increase or decrease thrust, **Shift** boost, **X** brake to a stop |
+| View and navigation | **C** cockpit view, right-drag to look around, **G** flight assist, **V** star map, **J** wormhole, **L** landing menu |
+| Surface | **WASD** walk, **Shift** run, **Space** jump, **E** disembark or board nearby, **R** return automatically, **T** take off |
+| Sequences | **Enter** skip the current sequence. Press **P** to restart the route or return to the model viewer from the pause menu |
 
-为便于现场演示，星际距离与轨道时间经过压缩。每个着陆点有半径约 63 米的步行区。切换窗口会自动暂停。
+Distances and orbital periods are compressed for the demo. Each landing site has a walkable radius of about 63 metres. Switching windows pauses the flight.
 
-## 从源码构建
+## Build from source
 
-[源代码](src/) 和 [单文件游戏](index.html) 对应同一版本。网页里的 JavaScript 直接可读。只想玩游戏时可以单独复制 `index.html`。要修改游戏，请保留整个仓库。
+The [source](src/) and [standalone game](index.html) are the same version. The JavaScript is readable in both. You only need `index.html` to play. Keep the full checkout for development.
 
-安装 Node.js 22 或更新版本，在仓库根目录运行以下命令。
+Install Node.js 22 or later and run these commands from the repository root.
 
 ```sh
 npm ci
@@ -64,20 +64,20 @@ npm test
 npm run build
 ```
 
-`npm test` 和 `npm run build` 会在需要时从仓库自带的 `index.html` 还原模型和贴图。也可以运行 `npm run assets` 单独还原。这一步只补齐 `public/` 中缺失的文件，已有文件会保留。首次还原前，请保留下载的 `index.html`。构建完成后直接打开新的 `index.html`。
+Keep the downloaded `index.html` until the first asset extraction. Both `npm test` and `npm run build` restore missing models and textures from this file. Run `npm run assets` to extract them separately. Existing files in `public/` are preserved. Open the rebuilt `index.html` to try your changes.
 
-| 想改什么 | 从哪里开始 |
+| To change | Start here |
 | --- | --- |
-| 启动页、展台与版本标识 | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
-| 飞行手感和驾驶舱 | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
-| 轨道、虫洞和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/barrier.js](src/barrier.js) |
-| 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
-| 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |
+| Model viewer, start screen and version | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
+| Flight controls and cockpit | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
+| Orbits, wormhole and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/barrier.js](src/barrier.js) |
+| Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
+| Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |
 
-构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。GLB 模型使用 gzip 压缩。八份运行素材只在 HTML 中存储一次。Blender 制作工程和渲染视频未随网页发布。
+The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the eight assets once, with gzip compression for GLB models. Blender project files and rendered videos are excluded.
 
-## 使用许可
+## Licenses
 
-- **自有程序代码** © 2026 yoshikizh，采用 [MIT License](LICENSE)。
-- **自有美术资产** 包括模型、角色动画和原创贴图，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。复用时请标注作者、作品和许可链接，说明做过的修改。署名可写为 [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
-- **第三方素材与组件** 保留原许可。[Three.js](https://github.com/mrdoob/three.js) 采用 MIT，完整声明已内嵌于网页。[Rock Face 03](https://polyhaven.com/a/rock_face_03) 来自 Poly Haven，摄影 Dario Barresi，处理 Rico Cilliers，采用 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)。
+- **Original code** © 2026 yoshikizh, under the [MIT License](LICENSE).
+- **Original artwork**, including models, character animations and original textures, is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the author and work, link to the license and indicate any changes. Suggested credit — [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Third-party components** retain their own licenses. [Three.js](https://github.com/mrdoob/three.js) is MIT licensed. The full notice is embedded in the HTML. [Rock Face 03](https://polyhaven.com/a/rock_face_03) from Poly Haven is [CC0](https://creativecommons.org/publicdomain/zero/1.0/), photographed by Dario Barresi and processed by Rico Cilliers.
