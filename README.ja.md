@@ -8,6 +8,18 @@
 
 **[ZIP をダウンロード](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip)** · [単体版 HTML を保存](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html) · [ソースからビルド](#ソースからビルド) · [ライセンス](#ライセンス)
 
+## プレイ映像
+
+[![球状のワームホールに接近し、トンネルを抜けて別の恒星系に出る KITE-07](media/rift-preview.webp)](media/wormhole.mp4)
+
+*ワームホール通過の様子を 3 倍速で再生しています。* 各タイトルからゲーム音声付きの **1080p MP4** をダウンロードできます。画像を選ぶと原寸で表示されます。
+
+| [▶ 海岸への着陸 · 0:14](media/tidal-landing.mp4?raw=true) | [▶ ワームホールを抜けて · 0:18](media/wormhole.mp4?raw=true) |
+| :---: | :---: |
+| [![砂浜の上で着陸用スラスターを噴射する KITE-07](media/tidal-landing.jpg)](media/tidal-landing.jpg) | [![青白い光の渦の中で機体を傾ける KITE-07](media/wormhole.jpg)](media/wormhole.jpg) |
+| **[▶ 霜月での低重力探査 · 0:12](media/frost-moon.mp4?raw=true)** | **[▶ 宇宙ステーションを通過 · 0:16](media/dawn-station.mp4?raw=true)** |
+| [![オーロラの下、氷の結晶の間を駆ける宇宙飛行士](media/frost-moon.jpg)](media/frost-moon.jpg) | [![コックピットから見た航路のゲートと宇宙ステーションのリング](media/dawn-station.jpg)](media/dawn-station.jpg) |
+
 ## はじめてのフライト
 
 1. ZIP を展開し、**index.html** をダブルクリックします。単体版のリンクを `index.html` という名前で保存しても遊べます。グラフィックアクセラレーションを有効にした PC 版の新しい Chrome または Edge をお使いください。オフラインで動作します。初回はモデルの展開に少し時間がかかります。
@@ -74,7 +86,7 @@ npm run build
 | 重力、光源、地形 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
 | 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |
 
-ビルド時に ES モジュールと Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。8 点の素材は HTML に各 1 回だけ格納し、GLB モデルは gzip で圧縮しています。Blender の制作ファイルとレンダリング済みの動画は配布物に含まれません。
+ビルド時に ES モジュールと Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。8 点の素材は HTML に各 1 回だけ格納し、GLB モデルは gzip で圧縮しています。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。
 
 ## ライセンス
 

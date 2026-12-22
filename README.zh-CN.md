@@ -8,6 +8,18 @@
 
 **[下载可运行版 ZIP](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip)** · [下载单文件 HTML](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html) · [从源码构建](#从源码构建) · [使用许可](#使用许可)
 
+## 实机演示
+
+[![星鸢号接近球形虫洞，穿过隧道后抵达霁蓝星系](media/rift-preview.webp)](media/wormhole.mp4)
+
+*虫洞穿越，3 倍速预览。* 点击标题获取带游戏原声的 **1080p MP4**，点击截图查看原图。
+
+| [▶ 沧澜星 · 海岸着陆 · 0:14](media/tidal-landing.mp4?raw=true) | [▶ 穿越虫洞 · 0:18](media/wormhole.mp4?raw=true) |
+| :---: | :---: |
+| [![星鸢号在潮汐海岸上方点燃降落推进器](media/tidal-landing.jpg)](media/tidal-landing.jpg) | [![星鸢号侧倾飞入蓝白色光流环绕的虫洞隧道](media/wormhole.jpg)](media/wormhole.jpg) |
+| **[▶ 霜月 · 低重力探索 · 0:12](media/frost-moon.mp4?raw=true)** | **[▶ 飞越曙光站 · 0:16](media/dawn-station.mp4?raw=true)** |
+| [![飞行员在极光下穿过冰晶，远处是沧澜星](media/frost-moon.jpg)](media/frost-moon.jpg) | [![从驾驶舱内望向航标和曙光站中央的圆环](media/dawn-station.jpg)](media/dawn-station.jpg) |
+
 ## 起飞前
 
 1. 下载 ZIP 并解压，双击 **index.html**。也可以将单文件链接另存为 `index.html` 后打开。模型、纹理、动画和程序都在网页里，运行时无需联网或启动本地服务。
@@ -74,7 +86,7 @@ npm run build
 | 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
 | 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |
 
-构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。GLB 模型使用 gzip 压缩。八份运行素材只在 HTML 中存储一次。Blender 制作工程和渲染视频未随网页发布。
+构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。GLB 模型使用 gzip 压缩。八份运行素材只在 HTML 中存储一次。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。
 
 ## 使用许可
 
