@@ -1,0 +1,102 @@
+/* Interstellar navigation and annotated orbital chart */
+#flight #system-map,#flight #f-jump,#flight #chart-jump{display:flex;align-items:center;gap:7px}
+#flight #system-map{border:1px solid #a5dfff4a;background:#061424a6;margin-top:12px;font-size:12px;padding:0 11px;height:30px;letter-spacing:.05em}
+#flight #system-map:hover,#flight #f-jump:hover{background:#342765d4;color:#fff}
+#flight #system-map svg{color:#8cefff}
+#flight #system-map kbd,#flight #f-jump kbd,#chart-jump kbd{border:1px solid #cabfff61;color:inherit;font:600 11px Consolas;border-radius:4px;padding:1px 4px}
+#flight #f-bottom #f-jump,#flight #chart-jump{background:linear-gradient(125deg,#392365e3,#291d57c9);border:1px solid #c0acff94;color:#e6dcff}
+#flight #f-bottom #f-jump:hover,#flight #chart-jump:hover{background:#6044a7}
+#flight #f-hint,#flight.abroad :is(#f-land,#f-steps,#f-assist),#flight:is(.boarding,.exploring,.jumping) #system-map,#flight:is(.boarding,.exploring,.jumping) #sky-tags{display:none}
+#sky-tags{position:absolute;inset:0;pointer-events:none}
+#flight #sky-tags button{position:absolute;left:0;top:0;margin:0;line-height:1;padding:0 9px;display:flex;align-items:center;gap:5px;color:#edf8ff;background:#04101d9c;box-shadow:0 1px 5px #03091e57;height:22px;font-size:11px;font-weight:600;letter-spacing:.06em;border-radius:6px;backdrop-filter:blur(6px);text-shadow:0 1px 3px #040916}
+#flight.abroad #f-guide.edge:before{background:#c6a3ff}
+#flight.abroad #f-guide:not(.edge){display:none}
+#flight #sky-tags button[hidden]{display:none}
+#flight #sky-tags button:hover{background:#0a1e35;outline:1px solid var(--body)}
+#sky-tags i,.map-row i{width:6px;height:6px;border-radius:50%;background:var(--body);box-shadow:0 0 9px var(--body)}
+#sky-tags kbd{font:600 11px Consolas;opacity:.85;color:var(--body)}
+#flight #sky-tags .lunar,#flight #sky-tags .vortex{color:var(--body);border:1px solid color-mix(in srgb,var(--body) 55%,transparent);height:26px;letter-spacing:.08em;font-size:13px;background:#061427ce}
+#flight #sky-tags .vortex{font:600 11px var(--font);letter-spacing:.02em}
+#flight.charting>:not(#system-sheet){display:none}
+#flight #system-sheet{position:absolute;inset:0;background:radial-gradient(ellipse at 35% 46%,#0c213bdd,#040a1af5 79%);backdrop-filter:blur(18px);display:grid;place-items:center;pointer-events:auto;padding:3vh 5vw;overflow:auto}
+#flight #system-sheet[hidden]{display:none}
+.orrery{width:min(1100px,100%);margin:auto}
+#sky-layout{display:grid;grid-template-columns:1.86fr 1fr;align-items:center;gap:4%;margin:1vh 0}
+#planetarium{width:100%;height:auto;max-height:68vh;aspect-ratio:1.22449;object-fit:contain}
+#catalog>small{display:block;font-weight:600;color:#93c9eb;font-size:13px;letter-spacing:.12em}
+#world-items{margin:14px 0 22px}
+#flight .map-row{display:flex;align-items:center;gap:12px;height:clamp(46px,7.3vh,65px);width:100%;border:0;border-radius:0;border-bottom:1px solid #92b4d92e;background-color:transparent;color:white;padding:0 5px;white-space:nowrap}
+#flight button.map-row:hover{background:#9ddcff1a}
+.map-row i{width:12px;height:12px;--body:var(--ink)}
+.map-row b{font-size:16px}.map-row small{color:#afc6d9;font-size:12px;font-weight:500}
+.map-row em{margin-left:auto;color:var(--ink);font:600 13px Consolas,var(--font)}
+#chart-jump{width:100%;height:43px;font-size:14px;justify-content:center}
+.map-key{display:flex;gap:20px;color:#adbfda;font-size:12px;border-top:1px solid #aabbe92c;padding-top:14px}
+.map-key span:first-child{color:#fff}.map-key span:nth-child(2){color:#d5afff}.map-key span:last-child{margin-left:auto}
+#flight:not(.jumping) #passage,#flight.jumping :is(#fly-readings,#f-camera,#compass,#f-status,#f-toast){display:none}
+#flight.jumping .fly-top{justify-content:flex-end}
+#passage{position:absolute;left:var(--gutter);right:var(--gutter);bottom:var(--gap);display:flex;align-items:center;gap:24px}
+#passage strong{display:block;font-size:22px;margin-top:6px}
+#passage small{font:600 13px var(--font);color:#c6d3ff;letter-spacing:.13em}
+#jump-distance{font:600 17px Consolas}
+.jump-line{flex:1;height:3px;background:#dcb7ff50}
+.jump-line i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ae84ff,#9cf3ff);box-shadow:0 0 12px #b192ff}
+#flight #jump-skip{font-size:13px}
+#flight.at-lens:not(.exploring):not(.cockpit) #f-toast{top:auto;bottom:calc(var(--gap) + 102px)}
+#flight #f-toast{top:calc(var(--gap) + 77px);font-size:12px;letter-spacing:.04em}
+@media(max-width:960px){
+ #flight #f-bottom button{padding:0 10px}
+ #flight #f-bottom{gap:5px}
+ #flight #system-map{height:27px;font-size:11px;margin-top:8px}
+}
+@media(max-width:720px){
+ #flight #f-bottom button{padding:0 8px;font-size:11px}
+ #flight #f-bottom button svg{display:none}
+ #flight #f-bottom{width:max-content}
+ #flight #f-toast{top:24%}
+ #flight #jump-skip{padding:0 10px}
+ #passage{gap:11px}#passage strong{font-size:17px}#passage small{font-size:11px}
+ #jump-distance{font-size:13px}
+ #sky-layout{grid-template-columns:1.28fr 1fr;gap:12px}
+ #flight .map-row{gap:7px}
+ .map-row b{font-size:13px}.map-row em{font-size:11px}
+ .map-row small{font-size:10px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #sky-layout{display:block}
+ #planetarium{max-height:38vh}
+ #flight .map-row{height:35px}
+ #world-items{margin:8px 0 12px}
+ .map-key{font-size:10px;gap:8px}
+ #catalog>small{font-size:11px}
+ #passage .jump-line{display:none}
+ #passage{justify-content:space-between}
+ #passage small{letter-spacing:.01em}
+ #flight #f-assist{font-size:10px}
+}
+@media(min-width:455px) and (max-width:610px) and (min-height:516px){
+ #flight.cockpit #f-bottom{top:calc(var(--gap) + 48px);bottom:auto;right:var(--gutter);left:auto;transform:none}
+ #flight.cockpit .touch-keys{top:calc(var(--gap) + 87px);bottom:auto;right:var(--gutter);left:auto;transform:none}
+ #flight.cockpit #f-toast{top:28%}
+}
+@media(max-width:650px) and (min-height:516px){
+ #flight:not(.cockpit):not(.exploring) #f-toast{top:19.7%}
+}
+@media(max-height:515px){
+ #flight #system-map{height:22px;margin-top:5px}
+ #flight #f-bottom button{height:28px}
+ #flight.cockpit #f-bottom{top:62px}
+ #flight.cockpit .touch-keys{top:94px}
+ #flight .map-row{height:32px}
+ #flight #f-toast{top:30%}
+ #planetarium{max-height:60vh}
+ #world-items{margin:8px 0}
+}
+#flight #field-warning{pointer-events:none;position:absolute;top:calc(var(--gap) + 51px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:7px 13px;white-space:nowrap;border-radius:5px;background:linear-gradient(95deg,#092a42ed,#060f20d9);border:1px solid #7adbf581;box-shadow:0 0 20px #55ccff17;color:#93f1ff;font-size:12px;letter-spacing:.055em}
+#flight #field-warning.contact{border-color:#ffc48294;color:#ffce91}
+#flight #field-warning i{width:13px;height:15px;clip-path:polygon(0 0,100% 0,92% 66%,50% 100%,8% 66%);background:repeating-linear-gradient(-45deg,currentColor 0 2px,transparent 2px 4px)}
+#field-warning span{font-weight:650}
+#field-warning b{color:#e8f7ff;font-weight:500}
+#flight #field-warning[hidden],#flight:is(.charting,.boarding,.jumping,.exploring) #field-warning{display:none}
+#flight:has(#field-warning:not([hidden])) #f-toast{top:calc(var(--gap) + 97px)}
+@media(max-width:760px){#flight #field-warning{top:25%;font-size:11px;gap:6px;padding:5px 9px}}

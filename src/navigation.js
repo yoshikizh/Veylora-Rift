@@ -1,0 +1,214 @@
+import {Vector3 as V} from 'three'
+import {clearance,warningRange} from './barrier.js'
+import {systems,observationRadius} from './systems.js'
+const by=id=>document.getElementById(id)
+const put=(el,v)=>{if(el.textContent!==v)el.textContent=v}
+const dist=d=>d>1000?(d/1000).toFixed(2)+' km':Math.ceil(d)+' m'
+const svg=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5">'+d+'</svg>'
+const logo=svg('<ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-27 12 12)"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="6" r="1.75" fill="currentColor"/>')
+const vortex=svg('<path d="M1 12C6-1 22 3 19 12S5 22 5 13 17 7 15 13 8 13 11 12M23 12c-4 12-20 11-21 2"/>')
+export function navigation(sim,cam,{jump,land,chart,skip}){
+ const panel=by('flight')
+ by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="system-map" title="星系图 V">'+logo+'<span></span><kbd>V</kbd></button>')
+ by('f-land').insertAdjacentHTML('afterend','<button class="glass" id="f-jump">'+vortex+'<span></span><kbd>J</kbd></button>')
+ panel.insertAdjacentHTML('beforeend',`
+   <div id="sky-tags"></div>
+   <div id="field-warning" hidden><i></i><span>能量屏障</span><b></b></div>
+   <div id="passage">
+     <div><small id="jump-path"></small><strong id="jump-phase"></strong></div>
+     <div class="jump-line"><i></i></div><span id="jump-distance"></span>
+     <button id="jump-skip" class="glass">手动接管 J</button>
+   </div>
+   <div id="system-sheet" hidden>
+     <div class="orrery">
+       <div class="route-h"><div><div class="nav-id">KITE  /  ORBITAL CHART</div><h2></h2></div><button class="glass" id="close-map">返回飞行　×</button></div>
+       <div id="sky-layout"><canvas id="planetarium" width="1200" height="980" aria-label="俯视轨道和飞船位置"></canvas>
+         <div id="catalog"><small></small><div id="world-items"></div><button id="chart-jump">${vortex}<span></span><kbd>J</kbd></button></div>
+       </div>
+       <div class="map-key"><span>▲　飞船</span><span>◎　虫洞</span><span>轨道俯视图　·　天体尺寸已夸大</span></div>
+     </div>
+   </div>`)
+ const button=by('f-jump'),system=by('system-map'),sheet=by('system-sheet')
+ const root=by('sky-tags'),path=by('jump-path'),leg=by('jump-phase'),left=by('jump-distance')
+ button.onclick=jump;system.onclick=chart;by('close-map').onclick=chart;by('chart-jump').onclick=jump
+ by('jump-skip').onclick=skip
+ let last=-1
+ const objects=systems.map((sys,i)=>[...sys.planets,sys.star,sys.gate].map((body,j)=>{
+    const star=j===4,gate=j===5,moon=body.type===2
+    const node=document.createElement('button')
+    node.className='celestial'+(moon?' lunar':gate?' vortex':'')
+    node.style.setProperty('--body',body.color||(gate?'#ceb2ff':i?'#a6eaff':'#ffcd81'))
+    node.innerHTML='<i></i><span></span>'+(!i&&!gate&&!star?'<kbd>'+(j+1)+'</kbd>':'')
+    node.title=gate?'引导穿越虫洞':star||i?'查看星系图':'着陆 '+body.name
+    node.onclick=gate?jump:star||i?chart:()=>land(j)
+    node.hidden=true;root.append(node)
+    return {body,node,label:node.querySelector('span'),moon,star,gate}
+ }))
+ const screen=new V(),dir=new V(),eye=new V(),portal=new V()
+ function tags(index){
+   cam.updateMatrixWorld()
+   const w=innerWidth,h=innerHeight
+   const placed=[]
+   const list=objects[index]
+   const throat=list[5].body
+   portal.copy(throat.centre).sub(sim.pos).applyMatrix4(cam.matrixWorldInverse)
+   const depth=-portal.z
+   const focal=h/(2*Math.tan(cam.fov*Math.PI/360))
+   const gx=w*.5+focal*portal.x/Math.max(.1,depth)
+   const gy=h*.5-focal*portal.y/Math.max(.1,depth)
+   const rad=depth<=0?0:throat.r*focal/Math.sqrt(Math.max(.01,depth*depth-throat.r**2))
+   const inspecting=rad>h*.155&&Math.hypot(gx-w*.5,gy-h*.5)<rad+h*.27
+   panel.classList.toggle('at-lens',inspecting)
+   const priority=index?[5,4,0,1,2,3]:[2,5,4,0,1,3]
+   for(const j of priority){
+     const {body,node,label,moon,star,gate}=list[j]
+     const delta=dir.copy(body.centre).sub(sim.pos)
+     const range=delta.length()
+     eye.copy(delta).sub(cam.position).normalize()
+     screen.copy(delta).applyMatrix4(cam.matrixWorldInverse)
+     const radius=body.r*h/(-2*screen.z*Math.tan(cam.fov*Math.PI/360))
+     node.hidden=true
+     if(screen.z>-.1||range<body.r*1.26||radius<5||(w<650&&!moon&&!gate&&!star))continue
+     const obscured=list.some(({body:b,gate:isGate})=>{
+        if(body===b||isGate)return false
+        const axis=screenTemp.copy(b.centre).sub(sim.pos).sub(cam.position)
+        const d=axis.dot(eye)
+        return d>0&&d<range&&axis.lengthSq()-d*d<b.r*b.r
+     })
+     if(obscured)continue
+     screen.copy(delta).project(cam)
+     const x=(screen.x+1)*w*.5,y=(1-screen.y)*h*.5
+     if(x<4||x>w-4||y<0||y>h)continue
+     const width=gate?118:star?86:74
+     const anchorX=Math.max(12+width*.5,Math.min(w-12-width*.5,x))
+     const limit=panel.classList.contains('cockpit')?h*.585:h*.765
+     const high=y-radius-15,low=y+radius+15
+     const options=star&&!index||gate&&cam.aspect<1.3?[high,low]:[low,high]
+     for(const yy of options){
+        // Labelling the undistorted sky inside the throat would misidentify
+       // the transmitted planets. Keep the nearby optical field clear.
+       if(!gate&&rad>0&&Math.hypot(Math.max(0,Math.abs(anchorX-gx)-width/2),Math.max(0,Math.abs(yy-gy)-13))<rad*(inspecting?1.9:1.085))continue
+       if(gate&&inspecting&&Math.abs(yy-gy)<rad+13)continue
+       if(Math.abs(anchorX-w*.5)<w*.225&&yy>h*.55&&yy<h*.738)continue
+        if(yy<52||yy>limit||Math.abs(yy-h*.39)<25&&Math.abs(x-w*.5)<54)continue
+        if(yy<153&&anchorX<205||yy<95&&anchorX>w-212||yy<95&&Math.abs(anchorX-w*.5)<90)continue
+        if(panel.classList.contains('cockpit')&&yy<184&&anchorX>w-377)continue
+        if(!warning.hidden&&Math.abs(anchorX-w*.5)<190&&yy<143)continue
+        if(placed.some(a=>Math.abs(anchorX-a[0])<(a[2]+width)*.5+6&&Math.abs(yy-a[1])<28))continue
+        placed.push([anchorX,yy,width]);node.hidden=false
+        node.style.transform='translate('+Math.round(anchorX)+'px,'+Math.round(yy)+'px) translate(-50%,-50%)'
+        put(label,gate?'虫洞　'+dist(range):star?body.name+' · 恒星':body.name)
+        break
+     }
+   }
+ }
+ const warning=by('field-warning'),remaining=warning.querySelector('b')
+ const screenTemp=new V()
+ function read(trip){
+   const index=sim.system,sys=systems[index]
+   if(last!==index){
+      last=index;for(const obj of objects.flat())obj.node.hidden=true
+      panel.classList.toggle('abroad',!!index)
+      put(button.querySelector('span'),index?'虫洞返航':'虫洞穿梭')
+      put(system.querySelector('span'),sys.name+' · 星图')
+   }
+   panel.classList.toggle('jumping',!!trip)
+   const margin=clearance(sim)
+   warning.hidden=!!trip||margin>=warningRange
+   if(!warning.hidden){
+      warning.classList.toggle('contact',margin<110)
+      put(remaining,margin<5?'暂不可进入　转向或按 J 返航':dist(margin)+'　暂不可进入')
+   }
+   if(trip){
+      const guided=trip.mode==='approach'
+      put(path,systems[trip.origin].name+'　　 → 　　'+trip.target.name)
+      put(leg,guided?'正在接近虫洞':trip.u<.19?'进入虫洞':trip.u<.82?'星际穿梭':'抵达'+trip.target.name)
+      put(left,guided?dist(sim.pos.distanceTo(trip.mouth.centre)):Math.round(trip.u*100)+'%')
+      put(by('jump-skip'),guided?'手动接管  J':'跳过穿梭  ↵')
+      by('passage').querySelector('i').style.width=(guided?trip.u*.43:.43+trip.u*.57)*100+'%'
+   }else if(sheet.hidden){
+      if(index)put(by('f-distance'),dist(sim.pos.distanceTo(sys.gate.centre)))
+      tags(index)
+   }
+ }
+ function map(open){
+    panel.classList.toggle('charting',open);sheet.hidden=!open
+    if(!open)return
+    const id=sim.system,sys=systems[id]
+    put(sheet.querySelector('h2'),sys.name)
+    put(by('catalog').querySelector('small'),id?'远观航区　/　不可着陆':'探索航区　/　选择天体着陆')
+    put(by('chart-jump').querySelector('span'),'穿越至'+systems[1-id].name)
+    const items=by('world-items');items.replaceChildren()
+    for(const [j,b] of sys.planets.entries()){
+       const row=document.createElement(id?'div':'button')
+       row.className='map-row';row.style.setProperty('--ink',b.color)
+       row.innerHTML='<i></i><b>'+b.name+'</b><small>'+(b.satellite?'绕沧澜星':'绕'+sys.star.name)+'</small><em>'+(id?dist(b.centre.distanceTo(sim.pos)):(j+1)+' ↗')+'</em>'
+       if(!id)row.onclick=()=>land(j)
+       items.append(row)
+    }
+    diagram(by('planetarium'),sys,sim)
+ }
+ function reset(){
+   map(false);last=-1
+   panel.classList.remove('jumping','abroad','at-lens')
+   for(const obj of objects.flat())obj.node.hidden=true
+ }
+ return {map,read,reset,get open(){return !sheet.hidden}}
+}
+function diagram(canvas,sys,sim){
+ const c=canvas.getContext('2d'),origin=sys.star.centre
+ const range=Math.max(...sys.planets.map(b=>b.orbit.a),origin.distanceTo(sim.pos),origin.distanceTo(sys.gate.centre))
+ const scale=(sim.system?333:395)/range
+ const project=p=>[600+(p.x-origin.x)*scale,477+(p.z-origin.z)*scale]
+ c.clearRect(0,0,1200,980)
+ c.lineWidth=1.8
+ for(let r=90;r<550;r+=90){
+   c.strokeStyle='#a0c7ef1a';c.beginPath();c.arc(600,477,r,0,Math.PI*2);c.stroke()
+ }
+ for(const body of sys.planets){
+    const {P,B,parent}=body.orbit
+    const p=new V()
+    c.strokeStyle=body.color+'8a';c.lineWidth=2.4
+    if(body.satellite)c.setLineDash([6,7])
+    c.beginPath()
+    for(let i=0;i<=240;i++){
+       const t=Math.PI*i/120
+       p.copy(parent.centre).addScaledVector(P,Math.cos(t)).addScaledVector(B,Math.sin(t))
+       const [x,y]=project(p)
+       if(!i)c.moveTo(x,y);else c.lineTo(x,y)
+    }
+    c.stroke();c.setLineDash([])
+ }
+ const text=(name,x,y,col,align)=>{
+   c.textAlign=align;c.font='600 27px "Microsoft Yahei", sans-serif'
+   c.strokeStyle='#081929';c.lineWidth=7;c.strokeText(name,x,y)
+   c.fillStyle=col;c.fillText(name,x,y)
+ }
+ if(sim.system){
+    const [x,y]=project(new V())
+    c.fillStyle='#97d4ff1b';c.strokeStyle='#97d4ffb7';c.lineWidth=2
+    c.beginPath();c.arc(x,y,observationRadius*scale,0,2*Math.PI);c.fill();c.stroke()
+    text('远观航区',x,y-observationRadius*scale-13,'#a3dfff','center')
+ }
+ for(const [i,body] of [sys.star,...sys.planets].entries()){
+   const [x,y]=project(body.centre),color=body.color||(sys.star.cool?'#95e4ff':'#ffbe66')
+   const rad=i===0?46:body.satellite?12:21
+   const light=c.createRadialGradient(x,y,.2*rad,x,y,rad*3.2)
+   light.addColorStop(0,color+'ba');light.addColorStop(1,color+'00')
+   c.fillStyle=light;c.fillRect(x-rad*3.2,y-rad*3.2,rad*6.4,rad*6.4)
+   const ball=c.createRadialGradient(x-rad*.31,y-rad*.43,0,x,y,rad*1.1)
+   ball.addColorStop(0,'#fff');ball.addColorStop(.45,color);ball.addColorStop(1,i===0?color:'#14304f')
+   c.beginPath();c.arc(x,y,rad,0,Math.PI*2);c.fillStyle=ball;c.fill()
+   const side=body.satellite||x>=600?1:-1
+   text(body.name,x+side*(rad+11),y+9,color,side===1?'left':'right')
+ }
+ const [x,y]=project(sys.gate.centre),[a,b]=project(sim.pos)
+ c.strokeStyle='#d9b4ff';c.lineWidth=4
+ for(const r of [10,17]){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
+ c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.setLineDash([6,8]);c.stroke();c.setLineDash([])
+ text('虫洞',x-25,y-12,'#dabdff','right')
+ c.save();c.translate(a,b);c.rotate(Math.atan2(sim.forward.x,-sim.forward.z))
+ c.beginPath();c.moveTo(0,-20);c.lineTo(13,14);c.lineTo(0,8);c.lineTo(-13,14);c.closePath()
+ c.fillStyle='#fff';c.fill();c.restore()
+ text('星鸢号',a+26,b+27,'#f0faff','left')
+}

@@ -1,0 +1,72 @@
+import * as T from 'three'
+const V=T.Vector3
+// Eastings, initial sunlight and local sidereal rate. Time is compressed and
+// latitude is chosen to keep the field expedition on the illuminated side.
+const sites=[
+ [-.85,.61,.39,.012], [.89,.38,-.52,-.016],
+ [-.93,.33,-.31,.009], [.58,.207,.82,-.011]
+]
+const up=new V(0,1,0)
+export function siteLight(w){
+ const [x,y,z,rate]=sites[w.reef?3:w.type]
+ const initial=new V(x,y,z).normalize()
+ const relative=new V().subVectors(w.star.centre,new V(...w.xyz)).normalize()
+ const local=new T.Quaternion().setFromUnitVectors(relative,initial)
+ const ray=new V()
+ return seconds=>{
+   ray.subVectors(w.star.centre,w.centre).normalize().applyQuaternion(local)
+   const altitude=T.MathUtils.clamp(initial.y+.18*(ray.y-initial.y)+.087*Math.sin(rate*seconds*1.45),.163,.79)
+   ray.y=0
+   if(ray.lengthSq()<1e-9)ray.copy(initial).setY(0)
+   return ray.setLength(Math.sqrt(1-altitude*altitude)).applyAxisAngle(up,seconds*rate).setY(altitude)
+ }
+}
+
+// Panorama for indirect diffuse and specular light. The panorama contains
+// sky and local albedo only. Three prefilters it once per landing site.
+function bounce(w){
+ const W=128,H=64,data=new Uint16Array(W*H*4)
+ const sky=new T.Color(w.sky),haze=new T.Color(w.mist),ground=new T.Color(w.soil[1]),col=new T.Color()
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+    const h=Math.sin(Math.PI*((j+.5)/H-.5)),a=(i+.5)/W*Math.PI*2
+    if(h>0){
+       const veil=(.07+.055*Math.cos(a*5+h*16)+.057*Math.sin(3*a-h*7))*(1-h)
+       col.lerpColors(haze,sky,(1-Math.exp(-3.9*h))*(1-veil)).multiplyScalar(1.68)
+    }else col.lerpColors(ground,haze,.48*Math.exp(12*h)).multiplyScalar(.67)
+    const o=4*(j*W+i)
+    col.toArray().concat(1).forEach((component,k)=>{data[o+k]=T.DataUtils.toHalfFloat(component)})
+ }
+ const t=new T.DataTexture(data,W,H,T.RGBAFormat,T.HalfFloatType)
+ t.mapping=T.EquirectangularReflectionMapping;t.minFilter=t.magFilter=T.LinearFilter
+ t.needsUpdate=true
+ return t
+}
+export function daylight(scene,w){
+ const k=w.reef?3:w.type,rayAt=siteLight(w),direction=rayAt(0)
+ scene.environment=bounce(w);scene.environmentIntensity=[.49,.37,.56,.39][k]
+ const sky=new T.HemisphereLight([0xb5e3ff,0xffdccc,0x9cc9ff,0xb0caff][k],w.soil[1],[.53,.49,.57,.43][k])
+ const sun=new T.DirectionalLight(w.sun)
+ sun.name=w.star.name+' / '+w.site
+ const s=sun.shadow
+ sun.castShadow=true;s.mapSize.set(2048,2048)
+ const radius=19
+ Object.assign(s.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:163})
+ s.camera.updateProjectionMatrix();s.normalBias=.011;s.bias=-.000047;s.radius=1.65
+ scene.add(sun,sky,sun.target)
+ const r=new V(),v=new V(),pitch=radius*2/s.mapSize.x
+ let time=0
+ function update(dt,focus){
+   time+=dt;rayAt(time)
+   sun.intensity=[4.23,4.85,3.81,4.52][k]*(.81+.43*direction.y)
+   // Stabilize the shadow projection on a light-space texel when walking.
+   r.crossVectors(up,direction).normalize();v.crossVectors(direction,r)
+   const origin=sun.target.position.copy(focus)
+   for(const axis of [r,v]){
+     const c=axis.dot(focus)
+     origin.addScaledVector(axis,Math.round(c/pitch)*pitch-c)
+   }
+   sun.position.copy(origin).addScaledVector(direction,81)
+ }
+ update(0,new V())
+ return {direction,update}
+}

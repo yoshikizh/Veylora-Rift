@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict'
+import {Vector3 as V,PerspectiveCamera,Group} from 'three'
+import {systems,home,other,locate,gateEntry,systemSolids,gateRoute,exitPoint,observationRadius} from '../src/systems.js'
+import {energyField,clearance,standoff,warningRange} from '../src/barrier.js'
+import {Jump,duration} from '../src/passage.js'
+import {FlightDynamics,obstacles,rocks} from '../src/dynamics.js'
+import {worlds,Passage,contact} from '../src/survey.js'
+
+const sim=new FlightDynamics(obstacles(rocks()))
+assert.equal(worlds.length,4)
+assert.equal(home.planets[2].orbit.parent,home.planets[0])
+assert(home.planets[2].r/home.planets[2].centre.length()>.14)
+for(const [index,sys] of systems.entries()){
+  const obstacles=systemSolids(sys)
+  for(const b of sys.planets){
+    assert(b.orbit.parent===sys.star||b.satellite)
+    if(!index)assert.equal(worlds[b.type].centre,b.centre)
+    assert(obstacles.some(s=>s.p===b.centre))
+  }
+  // Projected discs at launch and at the scenic overlook must stay separate.
+  const eye=index?exitPoint(sys):new V()
+  const anchors=[sys.star,...sys.planets,...(index?[]:[sys.gate,{centre:new V(0,0,-2260),r:320}])]
+  for(const [i,b] of anchors.entries()){
+     const v=b.centre.clone().sub(eye)
+     assert(v.z<0)
+     for(const c of anchors.slice(i+1)){
+        const u=c.centre.clone().sub(eye)
+        const free=v.angleTo(u)-Math.asin(b.r/v.length())-Math.asin(c.r/u.length())
+        assert(free>.043,'Opening sky overlap: '+b.name+' / '+c.name+' '+free)
+     }
+  }
+  const mouth=sys.gate
+  const a=mouth.centre.clone().add(new V(0,0,345))
+  const b=mouth.centre.clone().sub(new V(0,0,345))
+  assert(gateEntry(mouth,a,b)&&gateEntry(mouth,b,a))
+  a.x+=mouth.r;b.x+=mouth.r
+  assert(!gateEntry(mouth,a,b))
+  // Crossing the visible sphere off-centre must engage without flying to its centre.
+  a.x-=mouth.r*.06;b.x-=mouth.r*.06
+  assert(gateEntry(mouth,a,b))
+  const minClear=observationRadius+6300
+  if(index)for(let t=0;t<48000;t+=60){
+    locate(sys,t)
+    for(const o of [sys.star,...sys.planets])assert(o.centre.length()-o.r>minClear)
+  }
+  for(let t=0;t<=5400;t+=120){
+     locate(sys,t)
+     for(const [i,d] of sys.planets.entries()){
+        assert(Math.abs(d.centre.distanceTo(d.orbit.parent.centre)-d.orbit.a)<.001)
+        for(const other of [sys.star,sys.gate,...sys.planets.slice(i+1)]){
+           assert(d.centre.distanceTo(other.centre)>d.r+other.r+80,d.name+' orbit conflict')
+        }
+     }
+     const starts=[new V(),new V(7020,-830,-24950)]
+     if(!index)for(const site of worlds){
+        sim.reset()
+        const pass=new Passage(site,sim)
+        pass.release(sim)
+        assert(!contact(sim.pos))
+        starts.push(sim.pos.clone())
+     }
+     for(const start of starts){
+        if(obstacles.some(o=>o.p.distanceTo(start)<o.r+30))continue
+        const curve=gateRoute(sys,start).route
+        for(let k=0;k<=120;k++){
+           const p=curve.getPoint(k/120)
+           assert(p.toArray().every(Number.isFinite))
+           for(const o of [sys.star,...sys.planets])assert(p.distanceTo(o.centre)>o.r+12,'Gate approach intersects '+o.name+' @ '+t)
+        }
+        if(!index)for(const site of worlds){
+           sim.reset();sim.pos.copy(start)
+           const pass=new Passage(site,sim)
+           for(let k=0;k<=90;k++){
+              pass.position(k/90,false,sim)
+              for(const o of [sys.star,...sys.planets]){
+                 assert(sim.pos.distanceTo(o.centre)>o.r+10,'Approach to '+site.name+' intersects '+o.name+' @ '+t)
+              }
+           }
+        }
+     }
+  }
+  locate(sys,0)
+}
+console.log('Stellar orbits, ice moon, paired mouths and 90 minutes of sampled flight paths OK')
+const fieldScene=new Group(),drawBarrier=energyField(fieldScene,{value:0})
+const shell=fieldScene.children[0]
+assert(shell.material.transparent&&!shell.material.depthWrite)
+assert.equal(shell.geometry.parameters.radius,observationRadius+standoff)
+const traveller={system:1,pos:new V()}
+for(const dir of [new V(0,0,-1),new V(2,1,4).normalize(),new V(0,1,0)]){
+ for(const gap of [warningRange+1,warningRange/2,54,0]){
+   traveller.pos.copy(dir).multiplyScalar(observationRadius-gap)
+   drawBarrier(traveller,true)
+   assert(Math.abs(clearance(traveller)-gap)<.00001)
+   assert.equal(shell.visible,gap<warningRange)
+   if(shell.visible){
+     const {nearest,proximity}=shell.material.uniforms
+     assert(Math.abs(nearest.value.distanceTo(traveller.pos)-gap-standoff)<.00001)
+     assert(proximity.value>0&&proximity.value<=1)
+   }
+ }
+}
+drawBarrier(traveller,false);assert(!shell.visible)
+traveller.system=0;drawBarrier(traveller,true);assert(!shell.visible)
+console.log('Observation membrane, display range and home-system exclusion OK')
+// No impact or bounce, even under sustained boost toward the nearest planet.
+for(const fps of [15,30,60,120]){
+ const view=new FlightDynamics(systemSolids(other))
+ view.system=1;view.pos.copy(exitPoint(other))
+ let warnings=0
+ for(let i=0;i<fps*32;i++){
+    view.update(1/fps,{accel:1,boost:true})
+    if(view.events.includes('vista'))warnings++
+    assert(view.pos.length()<=observationRadius+.00001)
+ }
+ assert.equal(warnings,1)
+ assert.equal(view.shield,100)
+ assert(view.vel.length()<.1&&view.pos.length()>observationRadius-1)
+ for(let i=0;i<fps*3;i++)view.update(1/fps,{yaw:-1,accel:1})
+ assert(view.pos.length()<observationRadius-40)
+}
+console.log('Clear angular separation, spherical entry, remote safety buffer and soft speed limit OK')
+const cam=new PerspectiveCamera(),frame=new Group()
+for(const fps of [15,30,60,120]){
+ sim.reset()
+ sim.checkpoint=3;sim.elapsed=19
+ for(let n=0;n<4;n++){
+    const index=sim.system
+    cam.aspect=[.85,1.78,.64,1.3][n]
+    if(n>1)sim.pos.copy(systems[index].gate.centre)
+    const warp=new Jump(sim,n>1)
+    let toggles=0,captureFrames=0
+    for(let i=0;i<fps*24&&!warp.done;i++){
+       if(warp.mode==='tunnel')captureFrames++
+       const prev=sim.system
+       warp.step(sim,1/fps);warp.camera(cam,frame,sim)
+       toggles+=+(prev!==sim.system)
+       assert(cam.position.toArray().every(Number.isFinite)&&cam.projectionMatrix.elements.every(Number.isFinite))
+       assert(Math.abs(frame.quaternion.length()-1)<.001)
+    }
+    assert.equal(duration,12.7)
+    assert(Math.abs(captureFrames/fps-duration)<=1.001/fps)
+    assert(warp.done&&toggles===1&&sim.system===1-index)
+    const dest=systems[sim.system]
+    assert(!gateEntry(dest.gate,sim.pos,sim.pos))
+    sim.solids=sim.system?systemSolids(other):obstacles(rocks())
+    sim.update(1/fps,{})
+    assert(!sim.wrecked&&!sim.events.includes('impact'))
+    assert.equal(sim.checkpoint,3)
+    if(sim.system)assert.equal(sim.elapsed,19)
+    else assert(!contact(sim.pos))
+    sim.elapsed=19
+ }
+}
+console.log('Guided and manual round trips, flight controls and checkpoint preservation OK')

@@ -1,0 +1,132 @@
+import * as T from 'three'
+import {scatter,vegetation,path,lattice,noise} from './landforms.js'
+import {sampleHeight,shoreAt} from './survey.js'
+const {sin,cos,pow,hypot,abs}=Math,tau=Math.PI*2,C=T.Color,V=T.Vector3
+const lit=()=>new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72})
+// Leaves are curved, folded strips with edge lighting and darker tips on older fronds.
+function canopy(){
+ const xyz=[],rgb=[],index=[]
+ function blade(start,angle,reach,rise,sag,width,curl,color,count=5,fold=.44){
+    const dx=cos(angle),dz=sin(angle),root=xyz.length/3
+    for(let j=0;j<=count;j++){
+       const t=j/count,l=reach*t,h=rise*t-sag*t*t,w=width*(.015+pow(Math.max(0,sin(Math.PI*(.038+.962*t))),.67))
+       for(let i=-1;i<=1;i++){
+          const b=curl*t*t+w*i,a=abs(i)
+          xyz.push(start.x+l*dx-dz*b,start.y+h-w*fold*a,start.z+l*dz+dx*b)
+          const m=(.42+.69*t)*(1+.24*cos(2.8*t))*(a===0?1.27:i<0?.74:1)
+          rgb.push(color.r*m,color.g*m,color.b*m)
+       }
+       if(j===0)continue
+       const k=root+(j-1)*3
+       index.push(k,k+1,k+3,k+1,k+4,k+3,k+1,k+2,k+4,k+2,k+5,k+4)
+    }
+ }
+ function mesh(){
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+    g.setIndex(index);g.computeVertexNormals()
+    return g
+ }
+ return {blade,mesh}
+}
+const bend=(v,b)=>new V(b*(1-cos(v*1.85)),v*5.55-.12,b*.3*sin(v*3))
+function palm(scene,items,rnd,b){
+ const bark=new C(0x78543c),silver=new C(0xb7966b)
+ const stem=lattice(11,104,(u,v,i,j)=>{
+    const a=u*tau,core=bend(v,b)
+    const r=(.117+.062*pow(1.-v,2)+.126*pow(1-v,18)+.067*pow(v,23))*(j%3===1?1.13:1)
+    const tone=.18+.23*cos(j*.47)+.42*rnd()
+    const c=bark.clone().lerp(silver,tone).multiplyScalar(j%3===0?.5:1)
+    return [core.x+r*cos(a),core.y+.025*sin(a*2+v*9),core.z+r*sin(a),c]
+ },true)
+ scatter(scene,stem,new T.MeshStandardMaterial({vertexColors:true}),items,'Ringed palm trunks')
+ const {blade,mesh}=canopy(),tip=bend(.99,b)
+ for(let j=0;j<16;j++){
+    const a=j*2.4+.31*rnd(),age=j/15
+    const reach=.88+1.99*pow(age,.44)+.41*rnd()
+    const rise=2.48+1.51*age,sag=.64+4.9*age+.52*rnd(),curl=.43*rnd()-.22
+    const green=new C().lerpColors(new C(0xa2bc32),new C(0x146235),.27+.68*age).multiplyScalar(.64+.64*rnd())
+    if(j>13)green.lerp(new C(0x97642a),.61)
+    blade(tip,a,reach,rise,sag,.051,curl,new C(0x839435),13)
+    for(let i=0;i<23;i++)for(const sign of [-1,1]){
+       const t=.11+.87*(i+.63*rnd())/23,l=t*reach
+       const start=new V(tip.x+l*cos(a)-curl*t*t*sin(a),tip.y+rise*t-sag*t*t,tip.z+l*sin(a)+curl*t*t*cos(a))
+       const width=(.32+.36*sin(t*Math.PI))*(1.04-.41*t)*(.67+.49*rnd())
+       const tone=green.clone().multiplyScalar(.54+.63*rnd())
+       blade(start,a+sign*(1.58-1.02*t+.21*rnd()),width,.15+.25*width,.32+.52*t+.27*rnd(),.049+.03*rnd(),.087*sign,tone,3)
+    }
+ }
+ scatter(scene,mesh(),lit(),items,'Pinnate canopy')
+}
+function rosette(rnd,dry,flowers){
+ const {blade,mesh}=canopy(),base=new V()
+ for(let i=0;i<19;i++){
+    const a=i*2.4,t=i/18
+    const tint=new C().lerpColors(new C(dry?0x907850:0xbfc73e),new C(dry?0x3e6557:0x1f7129),.28+.67*rnd())
+    const root=base.clone().set(.078*cos(a),.07,.078*sin(a))
+    blade(root,a,.18+.72*t,1.33+.43*t,(dry?.24:.39)+.99*t,.085+rnd()*(dry?.04:.114),.15*rnd(),tint,6,dry?-.57:.77)
+ }
+ if(flowers)for(let j=0;j<3;j++){
+    const u=j*2.3,h=.81+.53*rnd()
+    blade(base,u,.39,h,0,.027,0,new C(0x76a041))
+    const bud=new V(.39*cos(u),h,.39*sin(u))
+    for(let i=0;i<9;i++){
+       const t=i/9
+       const hue=new C().lerpColors(new C(0xc02b0d),new C(0xffbc1f),t)
+       blade(bud,i*2.4,.23*(1.-t),.22+.18*t,.07,.067,.04,hue,4)
+    }
+ }
+ return mesh()
+}
+function tuft(rnd,dry){
+ const {blade,mesh}=canopy()
+ for(let j=0;j<14;j++){
+    const a=rnd()*tau,t=rnd()*.34
+    const root=new V(cos(a)*t,-.068,sin(a)*t)
+    const c=new C().lerpColors(new C(dry?0xbb8449:0x417627),new C(dry?0xf7cf88:0xbac243),rnd())
+    blade(root,a,.1+rnd()*.62,.63+.66*rnd(),.23+rnd()*.39,.021+.043*rnd(),.23*rnd(),c,2)
+ }
+ return mesh()
+}
+export function grow(scene,w,solids,rnd){
+ const dry=w.type===1
+ if(w.type===2||w.reef)return
+ const ground=(x,z)=>sampleHeight(w.type,x,z)
+ const trees=[[],[]],plants=[[],[]],grass=[]
+ function tree(x,z,t,i){
+    if(shoreAt(x,z)>40)return
+    trees[i%2].push([x,ground(x,z),z,t,t,t,0,rnd()*tau,0])
+    solids.push([x,z,.22*t])
+ }
+ function sprout(x,z,t,list){
+    list.push([x,ground(x,z)-.038*t,z,t,t*(.72+.34*rnd()),t,0,rnd()*tau,0,new C().setScalar(.58+.78*rnd())])
+ }
+ if(!dry){
+   for(const [x,z,t,i] of [[-11.2,-22,1.42,1],[-12.9,-20.6,.98,0],[-13.7,-24.8,.8,1],[.2,-15.9,1.26,0],[1.9,-15,.73,1],[9.6,-28,1.79,1],[-21,14,1.8,1],[-14,16,1.3,0],[13.7,12,1.29,0],[16.2,13,.72,1]])tree(x,z,t,i)
+   for(let i=0;i<29;i++){
+      const a=rnd()*tau,d=19+31*rnd(),x=cos(a)*d,z=sin(a)*d
+      if(abs(x+3)<8.4||vegetation(x,z,d)<.52)continue
+      for(let j=0;j<3;j++)tree(x+sin(j*2.38)*2,z+cos(j*2.38)*2,.64+1.02*rnd(),j)
+   }
+   trees.forEach((items,i)=>palm(scene,items,rnd,i?.87:-.59))
+ }
+ for(let i=0;i<(dry?2150:17200);i++){
+    const a=rnd()*tau,r=7+Math.sqrt(rnd())*46,x=r*cos(a),z=r*sin(a),patch=noise(x*.24,z*.24)*.39+.61*noise(x*.62,z*.62)
+    if(!dry&&shoreAt(x,z)>42)continue
+    const cover=dry?Number(r>11)*path(x,z)*Math.max(0,2*patch-.86):vegetation(x,z,r)
+    if(rnd()>cover||abs(x)<6&&z>0&&z<12)continue
+    const h=.12+pow(rnd(),2)*.48
+    if(i%11===0&&patch>.42){
+       sprout(x,z,dry?.23+.56*rnd():.23+.92*rnd(),plants[i%6===0?1:0])
+    }else sprout(x,z,(dry?.74:1)*h*(.51+.89*patch),grass)
+ }
+ for(const [px,pz] of [[-8.45,-10.32],[-1.62,-13.6],[-8.81,-18.24],[-1.78,-26.7],[-11.54,-23]]){
+    for(let i=0;i<16;i++){
+      const x=px+2.1*rnd()-1,z=pz+3*rnd()-1.55
+      if(abs(x+5.3)>2.4)sprout(x,z,.26+rnd()*(dry?.39:.59),i===0?plants[1]:i<4?plants[0]:grass)
+    }
+ }
+ const mat=lit()
+ plants.forEach((items,i)=>scatter(scene,rosette(rnd,dry,i),mat,items,dry?'Desert agaves':'Coastal bromeliads'))
+ scatter(scene,tuft(rnd,dry),mat,grass,'Meadow tufts',false)
+}

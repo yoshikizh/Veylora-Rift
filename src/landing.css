@@ -1,0 +1,139 @@
+#flight #f-land{color:#ffc594;background-color:#3823179e;border:1px solid #faa57483}
+#f-land svg{height:17px;width:17px}
+#flight.choosing>:not(#atlas),#flight.exploring :is(#fly-readings,#f-camera,#compass,#f-status){display:none}
+#flight.exploring .fly-top{justify-content:flex-end}
+#flight.exploring:before{background:linear-gradient(#021021b5,transparent 24%,transparent 71%,#030c1ac9)}
+#flight.exploring #f-toast{top:14%}
+#atlas{position:absolute;inset:0;pointer-events:auto;overflow:auto;display:grid;place-items:center;background:linear-gradient(155deg,#031120d9,#060d1de3);backdrop-filter:blur(14px);padding:4vh 5vw}
+.routes{width:min(940px,100%);margin:auto}
+.route-h,.route-foot,.condition,.transfer,#transition,#foot-actions,#parked>div{display:flex;justify-content:space-between;align-items:center}
+.nav-id,#surface small{font:600 12px/1.4 Consolas,var(--font);letter-spacing:.13em;color:var(--site,#ff9565);display:block}
+.route-h h2{font-size:clamp(24px,3.2vw,36px);letter-spacing:.06em;margin:7px 0 0}
+#atlas-back{height:37px;font-size:13px}
+.dest-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.55vw,25px);margin:clamp(14px,4.2vh,42px) 0 22px}
+#flight .dest{width:100%;height:auto;display:block;position:relative;text-align:left;border:1px solid #869ebe45;padding:22px;border-radius:19px;overflow:hidden;background:radial-gradient(ellipse at 50% 36%,color-mix(in srgb,var(--local) 16%,transparent),transparent 56%),linear-gradient(#0c1a2b,#081425bd);transition:transform .24s,border-color .24s;box-shadow:0 18px 56px #02060f43}
+#flight .dest:hover,#flight .dest:focus-visible{border-color:var(--local);transform:translateY(-5px)}
+.dest canvas{display:block;width:calc(100% + 36px);height:auto;max-height:34vh;object-fit:contain;margin:9px -18px 14px;cursor:pointer;filter:drop-shadow(0 12px 16px #020613);transition:.5s}
+.dest:hover canvas{transform:scale(1.07)}
+.index{font:600 13px Consolas,monospace;color:var(--local);letter-spacing:.1em}
+.log{color:var(--local);float:right;font-size:12px}
+.dest strong{font-size:clamp(20px,2.2vw,26px);color:white;letter-spacing:.09em}
+.station-name{font-size:13px;font-weight:500;margin-left:10px;color:#afc2d8}
+.condition{margin:14px 0 19px;color:#c2d1e0;font-size:13px;font-weight:400}
+.condition b{font:600 15px Consolas,monospace;color:var(--local)}
+.transfer{border-top:1px solid #ffffff21;padding-top:16px;color:var(--local)}
+.transfer span{font-size:19px}
+.route-foot{font-size:13px;letter-spacing:.03em;color:#c4d2e2}
+#exp-play{height:39px;padding:0 19px;font-size:14px}#exp-play svg,#surface #exp-stop svg{width:14px;height:14px}
+#surface #exp-stop{position:absolute;left:50%;top:var(--gap);transform:translateX(-50%);font-size:12px;color:white;letter-spacing:.06em;height:37px;padding:0 16px}
+#surface #exp-stop svg{color:var(--orange)}
+#logged{white-space:pre;color:#eefaff}
+#site-label{position:absolute;top:var(--gap);left:var(--gutter);border-left:2px solid var(--site);padding-left:15px}
+#site-label strong,#transition strong,#survey strong{display:inline-block;font-weight:650;font-size:clamp(20px,2vw,31px);margin-top:6px;letter-spacing:.06em;white-space:pre}
+#grav{font:600 15px Consolas,monospace;margin-left:16px;color:var(--site)}
+#transition,#on-foot{position:absolute;left:var(--gutter);right:var(--gutter);bottom:var(--gap)}
+#transition{gap:28px}#transition strong{font-size:clamp(18px,1.8vw,25px)}
+#surface .seq-line i{background:var(--site)}
+#surface button{font-size:14px;border-radius:25px;height:45px}
+#surface .glass,.exploring .f-buttons{background-color:#0917299e}
+#surface kbd,#f-land kbd{font:600 12px var(--font);border:1px solid currentColor;line-height:17px;padding:0 4px;border-radius:5px;opacity:.74}
+#radar{text-align:right}#radar b{white-space:nowrap;font:600 22px Consolas,monospace}
+#parked{position:absolute;bottom:var(--gap);left:50%;transform:translateX(-50%);text-align:center}
+#parked>div{margin-top:13px;gap:13px}
+#on-foot{display:flex;align-items:flex-end;justify-content:space-between}
+#survey strong{font-size:18px}#survey small{font-size:12px}
+#walk-help{white-space:pre;font-size:13px;font-weight:500;padding-bottom:9px}
+#foot-actions{gap:10px}
+#poi{position:absolute;left:0;top:0}
+#poi i{display:block;width:13px;height:13px;border:2px solid #f7ffff;margin:-6px;box-shadow:0 0 5px #001929, inset 0 0 5px #001929}
+#poi.outside i{background:#fff;clip-path:polygon(0 0,100% 50%,0 100%,19% 50%)}
+#poi span{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);color:#effaff;font-size:12px;white-space:nowrap;font-weight:550;text-shadow:0 1px 3px #001527,0 0 8px #001426;background:#07162d77;padding:4px 8px;border-radius:6px}
+#pad-controls{display:none}
+@media(max-width:1260px){body:not(.tour) .hint{display:none}}
+@media(max-width:940px){
+ #flight #f-hint{display:none}
+ #flight .dest{padding:15px}.station-name{display:block;margin:4px 0}
+ #walk-help{position:absolute;left:50%;bottom:53px;transform:translateX(-50%)}
+}
+@media(max-width:715px){
+ #route-note{display:none}
+ #surface #exp-stop{top:calc(var(--gap) + 60px);height:30px;font-size:11px}
+ #flight.exploring #f-toast{top:calc(var(--gap) + 98px)}
+}
+@media(max-width:610px){
+ #atlas{padding:18px}
+ .nav-id{font-size:9px}
+ .route-h h2{font-size:22px;margin-top:2px}
+ #atlas-back{font-size:11px;padding:0 12px}
+ .dest-list{grid-template-columns:1fr;gap:10px}
+ #flight .dest{display:grid;grid-template-columns:35% 1fr auto;grid-template-rows:auto auto auto;align-items:center;gap:2px 9px;padding:12px}
+ .dest canvas{grid-column:1;grid-row:1/4;width:calc(100% + 24px);margin:0 -12px}
+ .index{grid-column:3;grid-row:1}.log{grid-column:3;grid-row:2;font-size:10px}
+ .dest strong{grid-column:2;grid-row:1;font-size:17px}.station-name{grid-column:2;grid-row:2;font-size:12px}
+ .condition{grid-column:2/4;grid-row:3;margin:4px 0 0;font-size:11px}.condition b{font-size:13px}
+ .transfer{display:none}.route-foot{font-size:11px;gap:10px}#exp-play{font-size:12px;padding:0 13px}
+ #transition{gap:8px;flex-wrap:wrap}#transition .seq-line{order:5;flex-basis:100%}#radar b{font-size:14px}
+ #site-label{padding-left:9px}#surface small{font-size:10px}#grav{font-size:12px;margin-left:7px}
+ #surface button{height:37px;font-size:12px;padding:0 12px}#surface kbd,#f-land kbd{display:none}
+ #survey strong{font-size:14px}#walk-help{font-size:11px}#transition strong{font-size:15px}
+ #flight #f-bottom button{padding:0 10px;font-size:11px;gap:4px}#flight #f-bottom{bottom:13px}
+ #flight:not(.cockpit) :is(#f-speed,#f-levels){bottom:59px}
+ #actions{gap:5px}#actions button{padding:0 11px;font-size:12px;gap:5px}#actions button svg{width:15px}
+}
+@media(max-height:560px) and (min-width:611px){
+ .dest canvas{max-height:25vh;margin:0 -18px}.route-h h2{font-size:21px}
+ .dest-list{margin:12px 0}.condition,.transfer{margin:4px 0;padding:0}.station-name{display:inline;margin-left:6px}
+ #atlas{padding:12px}#flight .dest{padding:10px}.route-foot{font-size:11px}
+ #actions button{padding:0 8px;gap:3px}#dock{gap:0}#dock button{width:30px}
+}
+@media(pointer:coarse){
+ #flight:not(.cockpit) #f-bottom{bottom:69px}
+ #flight:not(.cockpit) :is(#f-speed,#f-levels){bottom:114px}
+ #pad-controls{display:flex;gap:5px;position:absolute;left:0;bottom:0}
+ #pad-controls button{width:40px;padding:0;background:#0b1c30b0}
+ #survey{position:absolute;bottom:56px;left:0}
+ #walk-help{display:none}
+ #foot-actions{margin-left:auto}
+}
+@media(max-width:380px){#actions button svg{display:none}#pad-controls button{width:31px}#surface #foot-actions button{padding:0 8px}}
+@media(max-width:670px) and (orientation:landscape){#actions button svg{display:none}#actions button{padding:0 8px}#dock button{width:25px}#dock{padding-inline:3px}}
+
+/* Flight controls stay on screen during free flight, with mouse and keyboard feedback. */
+#flight #f-camera{width:auto;padding:0 15px;gap:8px;color:#d3eeff;font-size:13px;white-space:nowrap}
+#flight #f-camera.active{color:#8af6ff}
+#flight #f-land.aimed{color:#92fbea;background:#083f41e0;border-color:#4cc5c3}
+#flight .touch-keys{display:flex;position:absolute;align-items:center;justify-content:center;gap:4px;bottom:calc(var(--gap) + 45px);left:50%;right:auto;transform:translateX(-50%);padding:3px;border:1px solid #aac9e132;pointer-events:auto;background:#071420d9}
+#flight .touch-keys button{background:transparent;padding:0 11px;height:34px;min-width:0;font:600 12px var(--font);width:auto;touch-action:none;white-space:nowrap;gap:6px}
+#flight .touch-keys button:is(:active,.pushed){background:#e86c32;color:white}
+#flight .touch-keys button.hot{color:#ff926b}
+#f-camera kbd,.touch-keys kbd{font:600 11px var(--font);padding:1px 5px;border:1px solid #cfe7ff5c;color:#b4e7fb;border-radius:5px}
+#flight:not(.boarding) #f-bottom,#flight.cockpit #f-bottom{top:auto;left:50%;transform:translateX(-50%);bottom:var(--gap);right:auto}
+#flight:is(.boarding,.exploring,.choosing) .touch-keys{display:none}
+.routes{width:min(1150px,100%)}
+@media(min-width:611px){
+ #flight.cockpit #f-bottom{top:calc(var(--gap) + 51px);bottom:auto;right:var(--gutter);left:auto;transform:none}
+ #flight.cockpit .touch-keys{top:calc(var(--gap) + 96px);bottom:auto;right:var(--gutter);left:auto;transform:none}
+}
+@media(max-width:960px){
+ #flight #f-camera{font-size:12px;padding:0 9px}
+ #flight .touch-keys button{padding:0 7px;gap:4px;font-size:11px}
+ #flight .touch-keys kbd{padding-inline:4px;font-size:10px}
+ #flight .dest{padding:13px}
+ .condition{font-size:11px;flex-wrap:wrap}
+}
+@media(max-width:725px){
+ #flight .touch-keys button{padding:0 6px}
+ #flight .touch-keys{gap:0}
+ #flight #f-speed,#flight #f-levels{width:114px}
+}
+@media(max-width:610px){
+ #flight .touch-keys{bottom:10px}
+ #flight:not(.boarding) #f-bottom,#flight.cockpit #f-bottom{bottom:57px}
+ #flight #f-speed,#flight #f-levels{bottom:101px}
+ #flight #f-camera kbd{display:inline}
+}
+#surface #day-speed{position:absolute;top:calc(var(--gap) + 57px);right:var(--gutter);height:33px;display:flex;align-items:center;gap:7px;padding:0 12px;border-radius:18px;font-size:12px;white-space:nowrap;color:#f4f8ff;border:1px solid #c6e7ff49;background:#071728cc}
+#surface #day-speed svg{color:#ffca78}
+#surface #day-speed[aria-pressed=true]{color:#ffe0ac;border-color:#f1bb73a3;background:#392318dc}
+#surface #day-speed[hidden],#surface:has(#exp-stop:not([hidden])) #day-speed{display:none}
+@media(max-width:610px){#surface #day-speed{top:calc(var(--gap) + 47px);height:30px;font-size:11px}}

@@ -1,0 +1,20 @@
+{
+  "name": "veylora-rift",
+  "version": "0.1.17",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "assets": "node tools/assets.mjs",
+    "build": "node tools/build.mjs",
+    "pretest": "node tools/assets.mjs",
+    "test": "node tools/check-motion.mjs && node tools/check-flight.mjs && node tools/check-exploration.mjs && node tools/check-systems.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.25.10",
+    "three": "^0.180.0"
+  }
+}

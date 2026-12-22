@@ -1,0 +1,75 @@
+// All sound is synthesized locally and only started by a user gesture.
+export class EngineAudio{
+ constructor(){this.enabled=true}
+ init(){
+   if(this.ctx){this.ctx.resume().catch(()=>{});return}
+   if(!window.AudioContext){this.enabled=false;return}
+   const c=this.ctx=new AudioContext()
+   const main=this.main=c.createGain()
+   main.gain.value=0;main.connect(c.destination)
+   const buffer=this.buffer=c.createBuffer(1,c.sampleRate*2,c.sampleRate)
+   const noise=buffer.getChannelData(0)
+   for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1
+   const src=c.createBufferSource();src.buffer=buffer;src.loop=true
+   const filter=this.filter=c.createBiquadFilter();filter.type='lowpass';filter.frequency.value=190
+   const rush=this.rush=c.createGain();rush.gain.value=.18
+   src.connect(filter).connect(rush).connect(main);src.start()
+   this.bass=[1,1.018,2.01,3.005].map((f,i)=>{
+     const o=c.createOscillator(),gain=c.createGain()
+     o.type=i===2?'triangle':'sine';o.frequency.value=48*f
+     gain.gain.value=[.082,.058,.032,.009][i]
+     o.connect(gain).connect(main);o.start();return {o,f,gain,amp:gain.gain.value}
+   })
+ }
+ level(on,thrust=0,boost=0,internal=false,quiet=false,wind=0){
+    if(!this.ctx)return
+    const t=this.ctx.currentTime
+    this.main.gain.setTargetAtTime(this.enabled&&on?(internal?.34:.51):0,t,.056)
+    this.rush.gain.setTargetAtTime(quiet?.052:.14+thrust*.21+boost*.16+wind*.26,t,.1)
+    this.filter.frequency.setTargetAtTime((quiet?615:205+thrust*555+boost*1280+wind*1370)*(internal?.6:1),t,.16)
+    for(const {gain,amp} of this.bass)gain.gain.setTargetAtTime(quiet?.03*amp:amp,t,.18)
+    for(const {o,f} of this.bass)o.frequency.setTargetAtTime(f*(37+27*thrust+boost*38),t,.12)
+ }
+ cue(name){
+   const c=this.ctx;if(!c||!this.enabled)return
+   const tone=(delay,a,b,len,volume)=>{
+      const t=c.currentTime+delay
+      const o=c.createOscillator(),v=c.createGain()
+      o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+len)
+      v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(volume,t+.016);v.gain.exponentialRampToValueAtTime(.0001,t+len)
+      o.connect(v).connect(this.main);o.start(t);o.stop(t+len)
+   }
+   if(name==='align'){
+     tone(0,183,366,.63,.135);tone(.16,275,550,.73,.075)
+   }else if(name==='transit'){
+     for(let i=0;i<5;i++)tone(.035*i,49*(1+i*.499),732+i*93,1.46+i*.19,.091)
+     tone(.26,144,24,2.78,.27)
+     tone(.53,196,294,3.9,.07)
+   }else if(name==='fold'||name==='release'){
+     const exit=name==='release'
+     tone(0,exit?258:114,31,.96,.26);tone(.061,64,28,1.62,.23)
+     tone(0,exit?545:144,exit?97:633,.81,.089)
+     tone(.042,exit?330:91,exit?58:406,1.26,.077)
+   }else if(name==='arrival'){
+     tone(0,52,31,.91,.23);tone(0,392,392,1.07,.091);tone(.14,493.88,493.88,1.27,.08);tone(.31,739.99,739.99,1.53,.062)
+   }else if(name==='step'){
+     tone(0,132,38,.123,.148)
+     const src=c.createBufferSource(),g=c.createGain()
+     src.buffer=this.buffer;g.gain.setValueAtTime(.071,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.151)
+     src.connect(g).connect(this.main);src.start();src.stop(c.currentTime+.16)
+   }else if(name==='hop'){tone(0,58,175,.15,.091)}
+   else if(name==='impact'){
+     tone(0,131,24,.68,.54);tone(.16,272,201,.25,.09)
+     const src=c.createBufferSource(),g=c.createGain()
+     src.buffer=this.buffer;g.gain.setValueAtTime(.23,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.41)
+     src.connect(g).connect(this.main);src.start();src.stop(c.currentTime+.42)
+   }else if(name==='gate'||name==='finish'){
+     tone(0,659,659,.46,.11);tone(.11,988,988,.55,.08)
+     if(name==='finish')tone(.29,1318,1318,.64,.1)
+   }else if(name==='hatch'){
+     tone(0,195,452,1.5,.061);tone(1.49,172,41,.22,.21)
+   }else if(name==='ignition'){
+     tone(.06,32,184,2,.135);tone(.16,356,900,.91,.06)
+   }else tone(0,612,792,.18,.061)
+ }
+}

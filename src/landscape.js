@@ -1,0 +1,103 @@
+import * as T from 'three'
+import {earthwork,formations} from './landforms.js'
+import {grow} from './flora.js'
+import {downwash} from './particles.js'
+import {landscapeSky} from './weather.js'
+import {seeded} from './dynamics.js'
+import {stationXZ} from './survey.js'
+import {observatory} from './station.js'
+import {daylight} from './daylight.js'
+const V=T.Vector3
+// Static contact occlusion extends past the moving sun shadow frustum.
+function contactMap(scene){
+ const size=1536,meters=144,ppm=size/meters
+ const data=new Uint8Array(size*size)
+ const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3()
+ const direction=new T.Vector3()
+ scene.traverse(o=>{
+    if(!o.isInstancedMesh||!(/^(Scree|Talus|Glacial crystals|Weathered cliffs|Basalt|Loose sediment)/.test(o.name)))return
+    for(let i=0;i<o.count;i++){
+       o.getMatrixAt(i,m);m.decompose(p,q,scale)
+       if(scale.x<.09||Math.abs(p.x)>73||Math.abs(p.z)>73)continue
+       const cx=(.5*meters+p.x)*ppm,cz=(.5*meters+p.z)*ppm
+       direction.set(1,0,0).applyQuaternion(q)
+       const a=Math.atan2(direction.z,direction.x),c=Math.cos(a),s=Math.sin(a)
+       const w=scale.x*ppm+.47,d=scale.z*ppm+.47,extent=Math.ceil(Math.max(w,d)*1.83)
+       const power=Math.min(.62,scale.y*.49+.19)
+       for(let y=Math.max(0,Math.floor(cz)-extent);y<=Math.min(size-1,cz+extent);y++){
+          for(let x=Math.max(0,Math.floor(cx)-extent);x<=Math.min(size-1,cx+extent);x++){
+             const u=x+.5-cx,v=y+.5-cz
+             const r2=((u*c+v*s)/w)**2+((v*c-u*s)/d)**2
+             if(r2>=3.24)continue
+             const contact=power*Math.exp(-1.27*r2)
+             data[y*size+x]=Math.max(data[y*size+x],Math.round(contact*255))
+          }
+       }
+    }
+ })
+ const map=new T.DataTexture(data,size,size,T.RedFormat)
+ map.name='Stone contact / 144 m'
+ map.magFilter=T.LinearFilter;map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.needsUpdate=true
+ return map
+}
+function ground(scene,w){
+ const shadows=contactMap(scene)
+ const soil=earthwork(scene,w),minerals=soil.onBeforeCompile
+ const walker={value:new V(0,100,0)},flyer={value:new V(0,100,0)}
+ // Multiply the soft contact term into the lit material, following the deformed ground.
+ soil.onBeforeCompile=shader=>{
+    minerals(shader)
+    shader.uniforms.footprints={value:shadows}
+    shader.uniforms.walker=walker;shader.uniforms.flyer=flyer
+    shader.vertexShader='varying vec3 floorPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n floorPos=position;')
+    shader.fragmentShader='varying vec3 floorPos;uniform vec3 walker, flyer;uniform sampler2D footprints;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+       vec2 delta=floorPos.xz-flyer.xz;
+       float lift=max(0.,flyer.y-1.56);
+       vec2 wing=vec2(abs(delta.x),delta.y)-vec2(2.6,2.);
+       float body=exp(-dot(delta*vec2(.36,.19),delta*vec2(.36,.19)));
+       float fin=exp(-dot(wing*vec2(.32,.29),wing*vec2(.32,.29)));
+       float block=max(fin,body)*exp(-lift*.28);
+       float shoe=length(floorPos.xz-walker.xz);
+       float high=max(.0,walker.y-floorPos.y);
+       float contact=exp(-shoe*shoe*4.6-high*.91);
+       float base=length(floorPos.xz-vec2(-5.3,-27.));
+       outgoingLight*=1.-.69*max(max(block,contact),exp(-base*base*.74));
+       outgoingLight*=1.-texture2D(footprints,.5+floorPos.xz/144.).r;
+       #include <opaque_fragment>
+    `)
+ }
+ return (ship,pilot)=>{flyer.value.copy(ship);if(pilot)walker.value.copy(pilot);else walker.value.y=100}
+}
+export function landscape(w){
+ if(w.reef)w={...w,type:0}
+ const scene=new T.Scene(),k=w.type,rnd=seeded(w.reef?83174:57154+17*k),solids=[[...stationXZ,.69]]
+ const solar=daylight(scene,w)
+ scene.fog=new T.FogExp2(w.mist,[.0056,.0094,.0067][k])
+ const sky=landscapeSky(scene,w,solar.direction)
+ formations(scene,w,solids,rnd)
+ const contact=ground(scene,w);grow(scene,w,solids,rnd)
+ const updateBeacon=observatory(scene,w,solids)
+ const wash=downwash(scene,w)
+ const flakes=new Float32Array(1350*3)
+ for(let j=0;j<flakes.length;j++)flakes[j]=(rnd()-.5)*(j%3===1?36:94)
+ const flakeGeo=new T.BufferGeometry()
+ flakeGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
+ const motes=new T.Points(flakeGeo,new T.PointsMaterial({color:[0xfff2bd,0xffca76,0xbbf4ff][k],size:[.034,.036,.059][k],depthWrite:false,transparent:true,opacity:k===2?.84:.5}))
+ scene.add(motes)
+ function tick(clock,dt,cam,focus,thrust,sampled,ship,pilot,sunRate=1){
+   contact(ship,pilot)
+   sky(clock,cam);updateBeacon(clock,sampled)
+   solar.update(dt*sunRate,focus)
+   wash(clock,dt,ship,thrust)
+   for(let i=0;i<flakes.length;i+=3){
+      flakes[i]+=dt*(k===1?4.3:.54);flakes[i+1]-=dt*(k===2?1.24:.18)
+      if(flakes[i]>focus.x+47)flakes[i]-=94
+      if(flakes[i]<focus.x-47)flakes[i]+=94
+      if(flakes[i+1]<-4)flakes[i+1]+=34
+      if(flakes[i+2]>focus.z+47)flakes[i+2]-=94
+      if(flakes[i+2]<focus.z-47)flakes[i+2]+=94
+   }
+   flakeGeo.attributes.position.needsUpdate=true;motes.frustumCulled=false
+ }
+ return {scene,solids,tick}
+}

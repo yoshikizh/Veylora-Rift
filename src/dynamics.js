@@ -1,0 +1,168 @@
+import {Vector3 as V,Quaternion as Q,MathUtils as M} from 'three'
+import {home,systemSolids,observationRadius} from './systems.js'
+const {clamp,damp}=M
+const Z=new V(0,0,1)
+export const station=[0,0,-2260]
+export const course=[
+  [0,0,-285,43],[0,6,-632,46],[67,34,-1040,50],[117,10,-1440,49],[46,-28,-1840,48],[...station,113]
+]
+export const bodies=home.planets
+export function seeded(seed){
+ return ()=>{seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
+}
+export function rocks(){
+ const random=seeded(407)
+ const result=[]
+ for(let i=0;i<222;i++){
+   const z=i<45?45-random()*2600:1300-random()*6800
+   const y=i<45?(random()-.5)*315:(random()-.5)*1900
+   const x=i<45?(random()-.5)*560:(random()-.5)*6200
+   const r=2+random()**3*(i<45?17:73)
+   const point=new V(x,y,z)
+   if(point.length()<190||Math.hypot(x,y)<r+48||point.distanceTo(new V(...station))<r+289)continue
+   if(course.some(([gx,gy,gz,gr])=>Math.hypot(x-gx,y-gy,z-gz)<r+gr+32))continue
+   if(x>0&&x<186&&Math.abs(y)<80&&z<-655&&z>-1890)continue
+   // Clear sight lines to the satellite, the jump aperture and the station.
+   if(z<0){
+      const anchors=[home.star,home.gate,...home.planets]
+      if(anchors.some(b=>{
+         const u=b.centre,s=-u.z
+         return Math.hypot(x/(-z)-u.x/s,y/(-z)-u.y/s)<b.r/s*1.19+.041+r/(-z)
+      }))continue
+   }
+   if(home.gate.centre.distanceTo(point)<r+480)continue
+   result.push({p:point,r})
+ }
+ for(const [x,y,z,r] of [[-108,9,-122,5],[134,-9,-155,4],[-103,-131,-258,5],[86,-102,-198,5],[-218,70,-336,6],[247,11,-427,6]]){
+    result.push({p:new V(x,y,z),r})
+ }
+ return result
+}
+export function obstacles(asteroids){
+ const all=asteroids.map(a=>({p:a.p,r:a.r*.94}))
+ all.push(...systemSolids(home))
+ for(let i=0;i<80;i++){
+   const a=i*Math.PI/40
+   all.push({p:new V(149*Math.cos(a),149*Math.sin(a),station[2]),r:17})
+   if(i%10===0)for(const r of [175,204,232])all.push({p:new V(r*Math.cos(a),r*Math.sin(a),station[2]),r:19})
+   if(i%10===0)for(let d of [-1,1])for(let n of [26,44]){
+     const u=204*Math.cos(a)-d*n*Math.sin(a),v=204*Math.sin(a)+d*n*Math.cos(a)
+     all.push({p:new V(u,v,station[2]),r:17})
+   }
+ }
+ return all
+}
+// Optional heading & throttle assistance. Uses the same inputs as manual flight.
+export function guidance(sim){
+ const next=course[sim.checkpoint]
+ if(!next)return {}
+ const delta=new V(...next.slice(0,3)).sub(sim.pos)
+ const range=delta.length()
+ const local=delta.clone().applyQuaternion(sim.q.clone().invert()).normalize()
+ const error=Math.acos(clamp(-local.z,-1,1))
+ const yaw=Math.atan2(local.x,-local.z)
+ const pitch=Math.asin(clamp(local.y,-1,1))
+ // Hold course as the nose passes through the target instead of steering back to its centre.
+ const transit=range<next[3]*.65 && sim.forward.dot(delta)>0
+ const cruise=error>.96?.02:error>.36?.37:.8
+ return {yaw:transit?0:clamp(yaw*1.82,-1,1),pitch:transit?0:clamp(pitch*1.82,-1,1),
+         accel:clamp((cruise-sim.throttle)*8,-1,1),brake:!transit&&error>1.2}
+}
+export class FlightDynamics{
+ constructor(solids=[]){
+    this.solids=solids
+    this.pos=new V();this.vel=new V();this.q=new Q();this.renderQ=new Q()
+    this.forward=new V();this.up=new V();this.delta=new V();this.aim=new V();this.old=new V()
+    this.reset()
+ }
+ reset(){
+    this.pos.set(0,0,0);this.vel.set(0,0,-29)
+    this.q.identity();this.renderQ.identity()
+    this.forward.set(0,0,-1);this.up.set(0,1,0)
+    this.pitch=this.yaw=this.roll=this.bank=0
+    this.energy=this.shield=100;this.throttle=.22;this.boost=0;this.hot=false
+    this.cooldown=this.quiet=this.kick=0;this.checkpoint=0;this.elapsed=0;this.finish=0;this.wrecked=false
+    this.system=0;this.events=[];this.limiting=false
+ }
+ update(dt,inputs){
+    this.events.length=0
+    if(this.wrecked)return
+    const n=Math.ceil(dt*120)
+    for(let i=0;i<n&&!this.wrecked;i++)this.step(dt/n,inputs)
+ }
+ step(dt,k){
+    if(this.system===0)this.elapsed+=dt
+    this.pitch=damp(this.pitch,clamp(k.pitch||0,-1,1)*1.04,5.8,dt)
+    this.yaw=damp(this.yaw,-clamp(k.yaw||0,-1,1)*1.02,5.6,dt)
+    this.roll=damp(this.roll,-(k.roll||0)*1.85,6,dt)
+    this.bank=damp(this.bank,this.yaw*.48,4.2,dt)
+    const turn=new Q().set(this.pitch*dt/2,this.yaw*dt/2,this.roll*dt/2,1).normalize()
+    this.q.multiply(turn).normalize()
+    this.renderQ.copy(this.q).multiply(turn.setFromAxisAngle(Z,this.bank))
+    this.forward.set(0,0,-1).applyQuaternion(this.q)
+    this.up.set(0,1,0).applyQuaternion(this.q)
+    this.throttle=clamp(this.throttle+(k.accel||0)*.59*dt,-.38,1)
+    if(k.brake)this.throttle=0
+    if(this.energy>=27)this.hot=false
+    const afterburn=k.boost&&!k.brake&&!this.hot
+    this.energy=clamp(this.energy+(afterburn?-23:10)*dt,0,100)
+    if(this.energy<=0)this.hot=true
+    this.boost=damp(this.boost,+!!afterburn,4.4,dt)
+    const targetSpeed=132*this.throttle*(1-this.boost)+305*this.boost
+    this.aim.copy(this.forward).multiplyScalar(targetSpeed).addScaledVector(this.up,(k.lift||0)*48)
+    if(k.brake)this.aim.setScalar(0)
+    this.vel.lerp(this.aim,1-Math.exp(-dt*(k.brake?5.8:2.74)))
+    if(k.brake&&this.vel.length()<.1)this.vel.setScalar(0)
+    this.old.copy(this.pos);this.pos.addScaledVector(this.vel,dt)
+    this.quiet+=dt;this.cooldown=Math.max(0,this.cooldown-dt)
+    this.kick*=Math.exp(-5*dt)
+    if(this.quiet>5)this.shield=Math.min(100,this.shield+dt*4.5)
+    for(const {p,r} of this.solids){
+      const radius=r+6
+      if(this.pos.distanceToSquared(p)>radius*radius)continue
+      const normal=this.delta.subVectors(this.pos,p)
+      if(normal.lengthSq()<1e-8)normal.copy(this.forward).negate()
+      normal.normalize()
+      const closing=-normal.dot(this.vel)
+      this.pos.copy(p).addScaledVector(normal,radius+.02)
+      if(closing<=0)continue
+      this.vel.addScaledVector(normal,closing*1.36+4)
+      this.throttle=0;this.boost=0
+      if(!this.cooldown){
+        this.shield=Math.max(0,this.shield-6-Math.min(61,closing*.28))
+        this.kick=1;this.quiet=0;this.cooldown=1.1;this.events.push('impact')
+        if(this.shield===0)this.wrecked=true
+      }
+    }
+    const goal=this.system===0&&course[this.checkpoint]
+    if(goal){
+      const [x,y,z,r]=goal
+      if((this.old.z-z)*(this.pos.z-z)<=0 && this.old.z!==this.pos.z){
+        const f=(z-this.old.z)/(this.pos.z-this.old.z)
+        const dist=Math.hypot(M.lerp(this.old.x,this.pos.x,f)-x,M.lerp(this.old.y,this.pos.y,f)-y)
+        if(dist<r){
+           this.checkpoint++;this.events.push('gate')
+           if(this.checkpoint===course.length){this.finish=this.elapsed;this.events.push('finish')}
+        }
+      }
+    }
+    // Scenic flying volume. Remove radial speed only, retaining lateral steering.
+    if(this.system){
+       const dist=this.pos.length(),margin=observationRadius-dist
+       if(margin>365)this.limiting=false
+       if(margin<250){
+          const outward=this.delta.copy(this.pos).normalize()
+          const closing=this.vel.dot(outward)
+          const cap=Math.max(0,margin*1.22)
+          if(closing>cap)this.vel.addScaledVector(outward,cap-closing)
+          if(margin<0)this.pos.setLength(observationRadius)
+          if(margin<110&&closing>0&&!this.limiting){
+             this.limiting=true;this.events.push('vista')
+          }
+       }
+    }else if(this.pos.length()>43200){
+       this.pos.setLength(43195);this.vel.copy(this.pos).setLength(-18);this.throttle=0;this.boost=0
+       if(!this.cooldown){this.events.push('limit');this.cooldown=1}
+    }
+ }
+}

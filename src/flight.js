@@ -1,0 +1,392 @@
+import * as T from 'three'
+import {FlightDynamics,rocks,obstacles,course,guidance} from './dynamics.js'
+import {expedition} from './expedition.js'
+import {systems,locate,systemSolids,gateEntry} from './systems.js'
+import {Jump,lens,duration,pulseAt} from './passage.js'
+import {navigation} from './navigation.js'
+import {sector} from './sector.js'
+import {cabin,smooth} from './cockpit.js'
+import {EngineAudio} from './engine-audio.js'
+import {instruments} from './flight-ui.js'
+const {clamp,lerp,damp}=T.MathUtils, V=T.Vector3, Q=T.Quaternion
+const $=id=>document.getElementById(id),PI=Math.PI
+const keysUsed=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','KeyX','Space','KeyZ','ControlLeft','ControlRight','ShiftLeft','ShiftRight','AltLeft','AltRight']
+const distLabel=d=>d>1000?(d/1000).toFixed(2)+' km':Math.round(d)+' m'
+export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exhaust,exit}){
+ const ui=instruments(),audio=new EngineAudio(),cockpit=cabin(ship,pilot)
+ const canvas=renderer.domElement,cam=new T.PerspectiveCamera(56,1,.3,82000)
+ const world=new T.Scene(),frame=new T.Group(),model=new T.Group(),orbit=new Q()
+ const asteroids=rocks(),sim=new FlightDynamics(obstacles(asteroids))
+ world.environment=showcase.environment;world.environmentIntensity=.48
+ model.rotation.y=PI;frame.add(model);world.add(frame)
+ world.add(new T.HemisphereLight(0xc6e2ff,0x435977,.62))
+ const warpBlue=new T.Color(0x6dc6ff)
+ const key=new T.DirectionalLight(0xffebcf,2.8)
+ key.position.set(12,22,-14);key.castShadow=true;key.shadow.mapSize.set(2048,2048)
+ Object.assign(key.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:4,far:64})
+ key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.009;key.shadow.bias=-.00021
+ const rim=new T.DirectionalLight(0x68bafe,2.34);rim.position.set(-9,5,4)
+ const fill=new T.DirectionalLight(0xffccb0,.83);fill.position.set(7,5,12)
+ const pulse=new T.PointLight(0x44cfff,0,3);pulse.position.set(0,1.7,-2.06);frame.add(pulse)
+ const instrumentLight=new T.PointLight(0xffecd4,0,1.47)
+ instrumentLight.position.set(-.32,1.26,-1.66);frame.add(instrumentLight)
+ world.add(key,rim,fill)
+ let background
+ const keys=new Set(),touchKeys=new Map()
+ let assisted=false,state='',paused=false,first=false,t=0,clock=0,drag=null,lookX=0,lookY=0,zoom=0,boosting=false
+ const on=(...names)=>names.some(k=>keys.has(k)||[...touchKeys.values()].includes(k))
+ function clear(){keys.clear();touchKeys.clear();drag=null}
+ function sound(){ui.sound(audio.enabled);audio.level(!!state&&!paused,Math.abs(sim.throttle),sim.boost,first)}
+ const survey=expedition({renderer,space:world,frame,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,
+    blocked:()=>paused||state!=='flight'||sim.wrecked,
+    prepare:()=>{
+       assisted=first=boosting=false;zoom=lookX=lookY=0;clear()
+       cockpit.glass.visible=true;ui.show(state)
+    },
+    release:()=>{orbit.copy(sim.renderQ);frame.quaternion.copy(sim.renderQ);ui.show(state)}
+ })
+ const localSolids=sim.solids,deepSolids=systemSolids(systems[1])
+ let trip=null,restoreView=false
+ const prior=new V()
+ const nav=navigation(sim,cam,{jump:()=>bridge(),land:i=>{
+    if(trip||paused||sim.system||survey.active||state!=='flight')return
+    nav.map(false);survey.key('Digit'+(i+1))
+ },chart:chartSystem,skip:()=>trip?.mode==='approach'?stopApproach():skipJump()})
+ function chartSystem(){
+    if(paused||trip||state!=='flight'||survey.active||survey.choosing)return
+    clear();nav.map(!nav.open);audio.cue('click')
+    document.activeElement?.blur()
+ }
+ function resetSpace(){
+    trip=null;restoreView=false
+    nav.reset()
+    for(const sys of systems)locate(sys,0)
+    sim.solids=localSolids;sim.system=0
+ }
+ function bridge(manual=false){
+    if(paused||state!=='flight'||survey.active||survey.choosing||sim.wrecked)return
+    if(trip){
+       if(trip.mode==='approach')stopApproach()
+       return
+    }
+    nav.map(false)
+    assisted=false;restoreView=first;first=false;lookX=lookY=0;clear()
+    trip=new Jump(sim,manual);ui.show(state)
+    cockpit.glass.visible=true
+    audio.cue(trip.mode==='tunnel'?'transit':'align')
+    document.activeElement?.blur()
+ }
+ function skipJump(){if(trip?.mode==='tunnel')trip.t=duration}
+ function stopApproach(){
+    if(!trip||trip.mode!=='approach')return
+    trip.stop(sim);trip=null;first=restoreView;orbit.copy(sim.renderQ)
+    clear();ui.show(state);nav.read(null);ui.toast('手动驾驶　J 继续穿梭',1.6)
+ }
+ function warp(dt){
+    const before=trip.mode,phase=trip.u
+    trip.step(sim,dt)
+    if(trip.mode!==before)audio.cue('transit')
+    if(before==='tunnel'&&!trip.done){
+       if(phase<.19&&trip.u>=.19)audio.cue('fold')
+       if(phase<.744&&trip.u>=.744)audio.cue('release')
+    }
+    if(trip.done){
+       const remote=sim.system===1
+       sim.solids=remote?deepSolids:localSolids
+       trip=null;clear();first=restoreView;orbit.copy(sim.renderQ);zoom=0
+       ui.show(state);audio.cue('arrival')
+       ui.toast(remote?'霁蓝星系  ·  远观航区　J 返航':'已返回羲和星系　L 星球着陆',3.6)
+       return
+    }
+    cockpit.pose(10,clock,false)
+    trip.camera(cam,frame,sim)
+    nav.read(trip)
+ }
+ function start(explore=false){
+    if(state)return
+    document.activeElement?.blur()
+    state='boarding';paused=false;first=false;assisted=false;clock=t=0;lookX=lookY=zoom=0
+    resetSpace();clear();audio.init();sim.reset();sound()
+    ui.show(state);ui.queued(false);ui.pause(false);audio.cue('ignition')
+    if(!background)background=sector(world,asteroids,renderer,cam)
+    mixer.stopAllAction()
+    model.add(ship);cockpit.mount()
+    frame.quaternion.identity()
+    orbit.identity()
+    cockpit.pose(0,0,false)
+    cockpit.draw(sim)
+    if(explore){takeoff();survey.chart(true)}
+ }
+ function leave(){
+    if(!state)return
+    survey.reset();resetSpace();state='';clear();paused=false
+    sound();ui.pause(false);ui.show('')
+    cockpit.unmount();hull.add(ship);person.add(pilot)
+    exit()
+ }
+ function pause(value){
+    if(survey.choosing||nav.open)return
+    paused=value;clear()
+    ui.pause(value,sim.wrecked,state==='boarding',survey.active,sim.system,trip)
+    sound()
+    if(!value)document.activeElement?.blur()
+ }
+ function takeoff(){
+    survey.reset();resetSpace()
+    assisted=state==='boarding'&&assisted
+    state='flight';t=10;boosting=false
+    sim.reset();clear();first=false;lookX=lookY=zoom=0
+    orbit.identity();frame.quaternion.identity()
+    pause(false);ui.show(state);audio.cue('ignition')
+    if(assisted)ui.toast('航线辅助已开启   ·   操纵即可接管',2)
+ }
+ function changeCamera(){
+    if(state!=='flight'||paused||trip||nav.open)return
+    first=!first;lookX=lookY=0;drag=null
+    audio.cue('click');ui.toast(first?'驾驶舱视角':'第三人称视角',1.2)
+ }
+ function toggleSound(){audio.enabled=!audio.enabled;sound();if(audio.enabled)audio.cue('click')}
+ function assist(){
+    if(!state||sim.finish||paused||survey.active||survey.choosing||sim.system||trip||nav.open)return
+    assisted=!assisted
+    clear();audio.cue('click')
+    if(state==='boarding'){ui.queued(assisted);return}
+    ui.toast(assisted?'航线辅助已开启   ·   操纵即可接管':'已切回手动驾驶',2)
+ }
+ const controls={
+   'f-land':()=>{if(!sim.system&&!trip)survey.land()},'f-assist':assist,'f-queue':assist,
+   'f-skip':takeoff,'f-camera':changeCamera,'f-sound':toggleSound,'f-pause':()=>pause(true),
+   'f-resume':()=>pause(false),'f-exit':leave,'f-retry':takeoff,'f-hint':()=>pause(true)
+ }
+ for(const [id,fn] of Object.entries(controls))$(id).onclick=()=>{fn();$(id).blur()}
+ for(const b of document.querySelectorAll('[data-hold]')){
+    b.onpointerdown=e=>{survey.stop();e.preventDefault();b.setPointerCapture(e.pointerId);touchKeys.set(e.pointerId,b.dataset.hold)}
+    b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>touchKeys.delete(e.pointerId)
+ }
+ window.addEventListener('keydown',e=>{
+   if(!state||e.metaKey)return
+   if(!paused&&nav.open){
+      e.preventDefault()
+      if(e.repeat)return
+      if(['KeyV','Escape'].includes(e.code))chartSystem()
+      else if(e.code==='KeyJ')bridge()
+      else if(!sim.system&&/^Digit[1234]$/.test(e.code)){nav.map(false);survey.key(e.code)}
+      return
+   }
+   if(!paused&&survey.choosing){
+      if(e.code==='KeyL'||e.code==='Escape'||/^Digit[1234]$/.test(e.code)){
+         e.preventDefault();if(!e.repeat)survey.key(e.code)
+      }
+      if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey)$('full').click()
+      return
+   }
+   if(e.code==='Escape'||e.code==='KeyP'){
+     e.preventDefault();if(!e.repeat&&!sim.wrecked)pause(!paused);return
+   }
+   if(paused)return
+   if(trip){
+      if(!e.repeat&&e.code==='KeyJ')bridge()
+      if(!e.repeat&&e.code==='Enter'){e.preventDefault();skipJump()}
+      if(!e.repeat&&e.code==='KeyM')toggleSound()
+      if(!e.repeat&&e.code==='KeyF')$('full').click()
+      return
+   }
+   if(state==='flight'&&!survey.active){
+      if(e.code==='KeyJ'){if(!e.repeat)bridge();return}
+      if(e.code==='KeyV'){if(!e.repeat)chartSystem();return}
+      if(sim.system&&(e.code==='KeyL'||/^Digit[1234]$/.test(e.code)||e.code==='KeyG')){
+         if(!e.repeat)ui.toast('远观航区，按 J 返回羲和星系后可着陆',2.6)
+         return
+      }
+   }
+   if(e.code==='KeyG'&&!e.repeat)assist()
+   if(e.code==='KeyM'&&!e.repeat)toggleSound()
+   if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey)$('full').click()
+   if(state==='boarding'){
+      if(e.code==='Enter'&&!e.repeat){e.preventDefault();takeoff()}
+      return
+   }
+   if(survey.active||e.code==='KeyL'||/^Digit[1234]$/.test(e.code)){
+      if(!e.repeat)survey.key(e.code)
+      if(e.code==='Enter'||e.code==='Space')e.preventDefault()
+      if(survey.mode!=='walk')return
+   }
+   if(e.code==='KeyC'&&!e.repeat&&!survey.active)changeCamera()
+   if(keysUsed.includes(e.code)){e.preventDefault();keys.add(e.code)}
+ })
+ window.addEventListener('keyup',e=>keys.delete(e.code))
+ window.addEventListener('blur',()=>{clear();if(state&&!paused)pause(true)})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state&&!paused)pause(true)})
+ canvas.addEventListener('pointerdown',e=>{
+   if(state!=='flight'||paused||drag||survey.choosing||trip||nav.open)return
+   const view=e.altKey||e.button===2
+   canvas.setPointerCapture(e.pointerId)
+   drag={pid:e.pointerId,view,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,dx:0,dy:0}
+ })
+ canvas.addEventListener('contextmenu',e=>{if(state)e.preventDefault()})
+ canvas.addEventListener('pointermove',e=>{
+   if(!drag||drag.pid!==e.pointerId)return
+   if(survey.active)survey.look(e.clientX-drag.x,e.clientY-drag.y)
+   drag.x=e.clientX;drag.y=e.clientY
+   const scale=clamp(Math.min(innerWidth,innerHeight)*.2,72,185)
+   drag.dx=(drag.x-drag.x0)/scale;drag.dy=(drag.y-drag.y0)/scale
+ })
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{if(drag?.pid===e.pointerId)drag=null})
+ canvas.addEventListener('wheel',e=>{if(survey.active&&!paused){survey.wheel(e.deltaY);return}if(state==='flight'&&!paused&&!survey.choosing)zoom=clamp(zoom+e.deltaY*.013,-4,11)},{passive:true})
+ const thrustButtons=[...document.querySelectorAll('#fly-readings [data-hold]')]
+ function input(){
+   for(const b of thrustButtons)b.classList.toggle('pushed',on(b.dataset.hold)||b.dataset.hold==='ShiftLeft'&&on('ShiftRight'))
+   const axis=x=>Math.sign(x)*clamp((Math.abs(x)-.04)/.96,0,1)
+   const mouse=drag&&!drag.view?drag:null
+   return {
+     accel:+on('KeyW')-on('KeyS'),yaw:clamp(+on('KeyD','ArrowRight')-on('KeyA','ArrowLeft')+axis(mouse?.dx||0),-1,1),
+     pitch:clamp(+on('ArrowUp')-on('ArrowDown')-axis(mouse?.dy||0),-1,1),
+     roll:+on('KeyE')-on('KeyQ'),lift:+on('Space')-on('ControlLeft','ControlRight','KeyZ'),boost:on('ShiftLeft','ShiftRight'),brake:on('KeyX')
+   }
+ }
+ // Coordinates for the boarding dolly, keyed in seconds in the local ship frame.
+ const shot=[
+   [0,-11,6.3,-13, -2.65,1.49,-2.4],
+   [1.36,-8.6,3.57,-8.7,-5.21,2.24,-4.53],
+   [3.22,-5.04,3.99,-5.33,-1.42,2.11,-1.73],
+   [4.6,-3.25,3.23,-3.95,-.49,1.84,-1.508],
+   [6.14,-2.19,2.24,-3.21,0,1.11,-1.41],
+   [7.79,-3.64,2.38,-4.55,0,1.08,-1.35],
+   [8.96,-12,6.15,3.14,0,.44,-.1],
+   [10,0,5.9,20.7,0,3.01,0]
+ ]
+ const path=[1,4].map(i=>new T.CatmullRomCurve3(shot.map(a=>new V(...a.slice(i,i+3)))))
+ const target=new V(),base=new V(),camOffset=new V(),swing=new Q()
+ function dolly(){
+   let j=0
+   while(j<shot.length-2&&t>shot[j+1][0])j++
+   const f=(t-shot[j][0])/(shot[j+1][0]-shot[j][0])
+   const u=(j+lerp(f,smooth(f,0,1),j===shot.length-2?.68:.23))/(shot.length-1)
+   path[0].getPoint(u,cam.position);path[1].getPoint(u,target)
+   const wide=lens(cam.aspect),align=smooth(t,8.65,10)
+   cam.position.sub(target).multiplyScalar(lerp(Math.max(1,.97/cam.aspect),wide.range,align)).add(target)
+   cam.position.y+=wide.rise*wide.range*align;target.y+=wide.rise*wide.range*align
+   cam.near=.04;cam.fov=lerp(47,wide.fov,align);cam.up.set(0,1,0)
+   cam.lookAt(target);cam.updateProjectionMatrix()
+ }
+ function chase(dt){
+   const {range:multiplier,fov,rise}=lens(cam.aspect)
+   cam.near=first?.037:.42
+   const free=drag?.view
+   lookX=damp(lookX,free?clamp(drag.dx*1.18,-PI,PI):0,10,dt)
+   lookY=damp(lookY,free?clamp(drag.dy,-.97,1.15):0,10,dt)
+   orbit.slerp(sim.renderQ,1-Math.exp(-dt*8.5))
+   cam.fov=(first?Math.max(75,fov):fov)+sim.boost*16+Math.min(5,sim.vel.length()*.028)
+   if(first){
+      cam.position.set(0,1.23,-1.413).applyQuaternion(sim.renderQ)
+      cam.quaternion.copy(sim.renderQ)
+      cam.rotateY(-clamp(lookX,-1.33,1.33));cam.rotateX(-.079-clamp(lookY,-.58,.63))
+   }else{
+      swing.copy(orbit).multiply(new Q().setFromEuler(new T.Euler(-lookY,-lookX,0,'YXZ')))
+      camOffset.set(0,5.9+rise+sim.boost*.97,20.7+zoom+sim.boost*3.4).multiplyScalar(multiplier).applyQuaternion(swing)
+      cam.position.copy(camOffset)
+      cam.quaternion.copy(swing);cam.rotateX(-.14)
+   }
+   const jitter=(sim.kick*.22+sim.boost*.014)*(first?.21:1)
+   cam.position.x+=jitter*Math.sin(clock*103);cam.position.y+=jitter*Math.sin(clock*126)
+   cam.updateProjectionMatrix()
+ }
+ const projected=new V()
+ function targetInfo(){
+    cam.updateMatrixWorld()
+    const W=innerWidth,H=innerHeight
+    projected.copy(sim.forward).multiplyScalar(500).project(cam)
+    const rx=(projected.x+1)*W*.5,ry=(1-projected.y)*H*.5
+    const info={rx,ry,x:0,y:0,angle:0,edge:false,hide:true,distance:''}
+    const goal=sim.system?systems[1].gate.centre.toArray():course[sim.checkpoint]
+    if(!goal)return info
+    const p=base.set(goal[0],goal[1],goal[2]).sub(sim.pos)
+    info.distance=distLabel(p.length())
+    const local=projected.copy(p).applyMatrix4(cam.matrixWorldInverse)
+    const behind=local.z>=-.01
+    const slope=Math.tan(cam.fov*PI/360)
+    let x=local.x*H/(2*slope*Math.max(.01,Math.abs(local.z))),y=-local.y*H/(2*slope*Math.max(.01,Math.abs(local.z)))
+    const maxX=W*.43,maxY=first?H*.188:H*.32
+    if(behind||Math.abs(x)>maxX||Math.abs(y)>maxY){
+      if(behind&&Math.abs(x)<2&&Math.abs(y)<10){x=1;y=0}
+      const m=Math.max(Math.abs(x)/maxX,Math.abs(y)/maxY,.000001)
+      x/=m;y/=m;info.edge=true;info.angle=Math.atan2(y,x)
+    }
+    info.x=W*.5+x;info.y=H*.5+y
+    info.hide=!info.edge&&Math.hypot(info.x-rx,info.y-ry)<22
+    return info
+ }
+ function tick(dt){
+    if(!state)return
+    if(paused||survey.choosing||nav.open)dt=0
+    cam.aspect=innerWidth/innerHeight
+    clock+=dt
+    if(state==='boarding'){
+       const before=t;t+=dt
+       if((before<.48&&t>=.48)||(before<6.21&&t>=6.21))audio.cue('hatch')
+       if(before<5.94&&t>=5.94)audio.cue('click')
+       if(t>=10)takeoff()
+       else{ui.sequence(t);cockpit.pose(t,clock,false);dolly()}
+    }
+    const pathState=survey.active?survey.tick(dt,clock):null
+    if(trip)warp(dt)
+    const active=state==='flight'&&!pathState&&!trip
+    if(pathState)ui.elapse(dt)
+    if(active){
+        let data=input()
+        if(assisted && Object.values(data).some(Boolean)){
+           assisted=false;ui.toast('手动驾驶已接入',1.25)
+        }
+        if(assisted)data=guidance(sim)
+        const sys=systems[sim.system]
+        prior.copy(sim.pos)
+        if(dt>0){
+           locate(sys,sys.time+dt)
+           sim.update(dt,data)
+        }
+        if(dt>0)for(const ev of sim.events){
+           if(ev==='impact'){assisted=false;audio.cue('impact');ui.toast('发生碰撞   /   推力已切断')}
+           if(ev==='gate'&&!sim.finish){audio.cue('gate');ui.toast('已通过航标  0'+sim.checkpoint+' / 05',1.32)}
+           if(ev==='finish'){assisted=false;audio.cue('finish');ui.toast('抵达曙光站   ·   用时 '+sim.finish.toFixed(1)+' 秒',5)}
+           if(ev==='limit')ui.toast('已到达航区边界，请转向')
+        }
+        if(sim.hot&&!boosting)ui.toast('能量不足   ·   加力冷却中')
+        boosting=sim.hot
+        frame.quaternion.copy(sim.renderQ)
+        cockpit.pose(10,clock,first,data.yaw,data.pitch)
+        if(first)cockpit.draw(sim)
+        cockpit.glass.visible=!first
+        chase(dt)
+        ui.read(sim,dt,targetInfo(),first,drag&&!drag.view?drag:null,sim.hot,assisted)
+        if(sim.wrecked&&!paused)pause(true)
+        if(!sim.wrecked&&dt>0){
+           if(gateEntry(sys.gate,prior,sim.pos))bridge(true)
+           else if(!sim.system)survey.near()
+        }
+        if(!survey.active)nav.read(trip)
+    }
+    const star=systems[sim.system].star
+    key.position.copy(star.centre).sub(sim.pos).setLength(29)
+    key.color.set(star.cool?0xc5e2ff:0xffe2bf)
+    rim.color.set(star.cool?0xc891ff:0x68bafe)
+    fill.color.set(star.cool?0xbdeaff:0xffdfc3)
+    const tunnel=trip?.mode==='tunnel',v=tunnel?trip.u:0
+    const flash=tunnel?pulseAt(v,.215,.064)+pulseAt(v,.772,.041):0
+    if(tunnel){
+       const cold=trip.origin?1-v:v
+       fill.color.set(0xff874b).lerp(warpBlue,cold)
+       rim.color.set(0x9584ff).lerp(warpBlue,flash)
+    }
+    rim.intensity=tunnel?2.34+flash*8+Math.sin(v*PI)*1.8:2.34
+    fill.intensity=trip?2.27+flash*5.7:1.28
+    world.environmentIntensity=(trip?.81:.54)+flash*.45
+    const force=trip?1.4+.46*Math.sin(trip.u*PI):pathState?pathState.force:active?clamp(.38+sim.vel.length()/198,.28,1.7):.34*smooth(t,0,1.4)+smooth(t,8.32,10)*.38
+    pulse.intensity=trip?.49:first?.099:.088
+    instrumentLight.intensity=first&&!trip&&!pathState?.285:0
+    exhaust(clock,force)
+    if(!paused)audio.level(!survey.choosing&&!nav.open,force,trip?1:(pathState?.boost??sim.boost),first,pathState?.quiet,tunnel?.36+flash*.99+.27*Math.sin(v*PI):pathState?.wind)
+    if(!pathState||pathState.scene===world)background(sim,dt,active,trip)
+    else renderer.render(pathState.scene,cam)
+ }
+ return {get active(){return !!state},tick,start}
+}

@@ -1,0 +1,354 @@
+import {readResources} from './resources.js'
+import {loadCabin} from './avionics.js'
+import {loadRock} from './geology.js'
+import {drives} from './particles.js'
+import {flight} from './flight.js'
+import {startAtZero} from './animation.js'
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+import {orbit} from './orbit.js'
+import {icon} from './icons.js'
+
+const $=id=>document.getElementById(id), V=T.Vector3, clamp=T.MathUtils.clamp, lerp=T.MathUtils.lerp
+const views=[...document.querySelectorAll('[data-view]')]
+const titles=[
+ ['01  /  ORBITAL DUO','KITE-','07','星鸢号 <i>×</i> PIP-07 飞行员'],
+ ['02  /  SPACECRAFT','KITE-','07','星鸢号 <i>/</i> 轨道穿梭机'],
+ ['03  /  PILOT','PIP-','07','星际飞行员 <i>/</i> PIP']
+]
+const choices={Idle:'待机',Wave:'挥手',Salute:'敬礼',Walk:'行走',Run:'跑步',Flight_check:'全套动作'}
+const canvas=$('space')
+const err=e=>{console.error(e);$('loading').hidden=false;$('loading').style.opacity=1;$('progress').textContent='加载失败 · '+(e.message||String(e))+'。请用开启硬件加速的 Edge 或 Chrome 打开。'}
+main().catch(err)
+async function main(){
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
+ renderer.outputColorSpace=T.SRGBColorSpace
+ renderer.toneMapping=T.ACESFilmicToneMapping
+ renderer.toneMappingExposure=1.015
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-8,8,5,-5,.1,200)
+ camera.position.z=60
+ const redraw=orbit(renderer,scene)
+ const env=new T.PMREMGenerator(renderer),room=new RoomEnvironment()
+ scene.environment=env.fromScene(room,.04).texture
+ scene.environmentIntensity=.76
+ room.dispose();env.dispose()
+ scene.add(new T.HemisphereLight(0xe6f4ff,0x7590b8,.72))
+ const light=(c,power,x,y,z)=>{let o=new T.DirectionalLight(c,power);o.position.set(x,y,z);scene.add(o);return o}
+ const keyLight=light(0xfff2df,2.85,-18,30,23);keyLight.castShadow=true;keyLight.shadow.mapSize.set(2048,2048)
+ Object.assign(keyLight.shadow.camera,{left:-13,right:13,top:14,bottom:-15,near:2,far:85});keyLight.shadow.camera.updateProjectionMatrix();keyLight.shadow.bias=-.00016;keyLight.shadow.normalBias=.014
+ light(0x8bcfff,3.7,1,4,-5);light(0x9abbff,.84,6,0,2)
+ let W,H,aspect,mobile
+ function resize(){
+    W=innerWidth;H=innerHeight;aspect=W/H
+    mobile=matchMedia('(max-width:800px),(max-aspect-ratio:4/5)').matches && !matchMedia('(max-height:560px) and (orientation:landscape)').matches
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt(4500000/(W*H))))
+    renderer.setSize(W,H,false)
+    camera.left=-5*aspect;camera.right=5*aspect;camera.updateProjectionMatrix()
+    redraw()
+ }
+ resize();window.addEventListener('resize',resize)
+ const loader=new GLTFLoader()
+ async function asset(s){
+    const data=Uint8Array.from(atob(s),v=>v.charCodeAt(0))
+    const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
+    return loader.parseAsync(await new Response(stream).arrayBuffer(),'')
+ }
+ const {models:MODELS,rocks:ROCKS,cabin:CABIN}=readResources()
+ const [craft,character]=await Promise.all([...MODELS.map(asset),loadRock(ROCKS),loadCabin(CABIN)])
+ MODELS.length=0
+ const ship=craft.scene,pilot=character.scene
+ const hull=new T.Group(),person=new T.Group()
+ hull.add(ship);person.add(pilot);scene.add(person,hull)
+ pilot.position.y=-3.13
+ const mats=new Set()
+ scene.traverse(o=>{
+    if(!o.isMesh)return
+    o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true
+    const m=o.material
+    if(m.name.includes('Pressure glass')){
+       m.transparent=true;m.opacity=.161;m.depthWrite=false;m.side=T.FrontSide
+       m.roughness=.14;m.metalness=.23;m.envMapIntensity=1.18
+       o.castShadow=false;o.renderOrder=1
+    }
+    if(m.name.includes('Skin / commander')){
+       m.color.set(0xf4ded4);m.envMapIntensity=.66;m.roughness=.61
+    }
+    if(mats.has(m))return
+    mats.add(m)
+    if(/sapphire|Cobalt/i.test(m.name)){m.metalness=.58;m.roughness=.16;m.envMapIntensity=1.05}
+    if(m.map){
+      const samples=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+      for(const tex of [m.map,m.normalMap,m.roughnessMap])if(tex)tex.anisotropy=samples
+      if(m.name.includes('Flight alloy'))m.envMapIntensity=1.36
+      if(m.name.includes('worn plating'))m.envMapIntensity=1.19
+    }
+    if(/tungsten|alloy|titanium/i.test(m.name))m.envMapIntensity=1.3
+ })
+ const separated=[]
+ for(const o of ship.children){
+   if(o.name==='KITE_Hatch')continue
+   let key=o.name.replace('KITE_','')
+   const s=key.endsWith('_L')?-1:1
+   const v=key.startsWith('Wing')?new V(s*3,-.25,.8):key.startsWith('Fin')?new V(s*1.58,2.15,-.45):
+     key=='Drive_centre'?new V(0,-.55,-2.85):key.startsWith('Drive')?new V(s*1.56,.43,-.64):
+     key=='Canopy'?new V(0,2,1):new V()
+   const pts=[]
+   o.traverse(m=>{
+     if(!m.isMesh)return
+     const p=m.geometry.attributes.position
+     for(let i=0;i<p.count;i+=Math.max(1,Math.floor(p.count/110)))pts.push(new V().fromBufferAttribute(p,i))
+   })
+   separated.push({o,v,pts})
+ }
+ const mixer=new T.AnimationMixer(pilot)
+ const clips={}
+ character.animations.forEach(clip=>{
+    clips[clip.name]=mixer.clipAction(startAtZero(clip))
+ })
+ let active,mode=0,spin=false,wire=false,tags=false,power=false,split=false,tour=false,tourAt=0,stage=-1,phase=0
+ let shipScale,personScale,shipPos=new V(),personPos=new V()
+ let rotX=0,rotY=0,zoom=1,tx=0,ty=0,tz=1,thrust=0,dist=0,time=0,drag=null
+ let actionId='Idle',detail=false,focus=0
+ function detailTitle(){
+    $('detail').hidden=mode===0||tour
+    $('detail').innerHTML=icon(detail?'home':'zoom')+(detail?'返回全景':mode===1?'涂装特写':'头盔与面部')
+    pressed('detail',detail)
+ }
+ function act(name,fade=.28){
+    const next=clips[name];if(!next)return
+    if(active!==next){
+       if(active)active.fadeOut(fade)
+       next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(active?fade:0).play()
+       active=next
+    }else next.reset().play()
+    actionId=name
+ }
+
+ const exhaust=drives(ship)
+ const sim=flight({renderer,showcase:scene,ship,pilot,hull,person,mixer,clips,exhaust,exit:()=>{
+    active=null
+    view(0)
+    thrust=dist=rotX=rotY=0
+    paint(.001,true)
+ }})
+ function launch(explore=false){
+    if(sim.active)return
+    reset();showTags(false);wireMode(false)
+    spin=power=split=false;dist=0
+    for(const part of separated)part.o.position.setScalar(0)
+    focus=0;sim.start(explore)
+ }
+ const pressed=(id,value)=>{const o=$(id);o.classList.toggle('on',value);o.setAttribute('aria-pressed',String(value))}
+ for(const id of ['full','spin','mesh','tags','minus','plus','home'])$(id).innerHTML=icon(id)
+ $('hint').innerHTML=icon('mouse')+'拖动旋转<i></i>'+icon('zoom')+'滚轮缩放'
+ const annotations=[]
+ let skeleton
+ pilot.traverse(obj=>{if(obj.isSkinnedMesh)skeleton=obj.skeleton})
+ function tag(label,object,x,y,z){
+    let el=document.createElement('div');el.className='tag';el.textContent=label
+    $('overlay').append(el)
+    const point=new V(x,y,z),role=object===pilot
+    if(role&&skeleton){
+       const boneName=y>5?'Head':y>2?'Thorax':'BootL'
+       const i=skeleton.bones.findIndex(b=>b.name.replace('.','')===boneName)
+       if(i>=0){object=skeleton.bones[i];point.applyMatrix4(skeleton.boneInverses[i])}
+    }
+    annotations.push({el,object,point,role})
+ }
+ tag('驾驶舱',ship.getObjectByName('KITE_Canopy')||ship,0,1.72,1.95)
+ tag('离子推进器',ship.getObjectByName('KITE_Drive_R')||ship,2.53,.28,-5)
+ tag('后掠翼',ship.getObjectByName('KITE_Wing_R')||ship,5.72,.29,-3.82)
+ tag('头盔铰链',pilot,-.36,5.594,.04)
+ tag('喷气背包',pilot,-.22,4.28,-.58)
+ tag('飞行靴',pilot,.3,.23,.34)
+ function actions(){
+   const pane=$('actions')
+   pane.innerHTML=''
+   function btn(label,img,on,fn,selected=on){
+     const b=document.createElement('button')
+     b.className=on?'main':'shade';b.innerHTML=(img?icon(img):'')+label
+     b.setAttribute('aria-pressed',String(selected))
+     b.onclick=()=>{fn();if(sim.active)return;actions();pane.children[idx]?.focus({preventScroll:true})}
+     const idx=pane.children.length;pane.append(b)
+   }
+   if(mode!==2){
+      btn('启动引擎','engine',true,launch,false)
+      btn('星球探索','planet',false,()=>launch(true))
+      if(mode===0)btn(actionId==='Wave'?'恢复待机':'挥手致意','wave',false,()=>act(actionId==='Wave'?'Idle':'Wave'),actionId==='Wave')
+      else btn(split?'合拢机体':'结构拆解','parts',false,()=>{split=!split;if(split)power=false},split)
+   }else for(const [id,label] of Object.entries(choices))btn(label,'',actionId===id,()=>act(id))
+ }
+ function showTags(v){tags=v;pressed('tags',v)}
+ function spinMode(v){spin=v;pressed('spin',v)}
+ function wireMode(v){wire=v;pressed('mesh',v);for(let m of mats){m.wireframe=v;m.needsUpdate=true}}
+ function reset(){detail=false;detailTitle();tx=ty=0;tz=1;spinMode(false);rotY=T.MathUtils.euclideanModulo(rotY+Math.PI,Math.PI*2)-Math.PI}
+ function view(n){
+   mode=n;document.body.dataset.mode=n
+   views.forEach((v,i)=>{v.classList.toggle('on',n===i);v.setAttribute('aria-pressed',String(n===i))})
+   const [cat,first,last,sub]=titles[n]
+   $('category').textContent=cat;$('title').innerHTML=first+'<span>'+last+'</span>';$('subtitle').innerHTML=sub
+   power=split=false;reset();showTags(false);wireMode(false)
+   act('Idle');actions()
+ }
+ function demo(v){
+    tour=v;stage=-1;tourAt=0
+    document.body.classList.toggle('tour',v);$('tourbar').hidden=!v
+    $('demo').innerHTML=icon(v?'stop':'play')+(v?'结束演示':'自动演示');pressed('demo',v)
+    if(!v)view(0)
+ }
+ function tourStep(dt){
+    tourAt+=dt
+    const t=tourAt
+    if(t>=32){demo(false);return}
+    let k=t<5?0:t<9?1:t<14?2:t<28?3:4
+    if(k!==stage){
+       stage=k
+       view([0,1,1,2,0][k])
+       if(k===0)act('Wave')
+       if(k===1||k===4)power=true
+       if(k===2)split=true
+       if(k===3)act('Flight_check',.1)
+       if(k===4)act('Salute')
+       $('tourtext').textContent=['01   /   联合展示','02   /   推进系统','03   /   机体结构','04   /   飞行员动作','05   /   准备出发'][k]
+    }
+    if(k===0)ty=.25*Math.sin(t*.8)
+    if(k===1){ty=-2.12*Math.sin((t-5)*Math.PI/4);tx=-.21*Math.sin((t-5)*Math.PI/4)}
+    if(k===2){ty=.39*Math.sin((t-9)*1.1);tx=.11}
+    if(k===3){ty=t<19?-.12:.9*Math.sin(Math.PI*(t-19)/9)}
+    $('tourbar').querySelector('i').style.width=t/32*100+'%'
+ }
+ function manual(fn){return (...args)=>{if(tour)demo(false);fn(...args)}}
+ views.forEach((v,i)=>v.onclick=manual(()=>view(i)))
+ $('demo').onclick=()=>demo(!tour)
+ $('spin').onclick=manual(()=>spinMode(!spin))
+ $('mesh').onclick=manual(()=>wireMode(!wire))
+ $('tags').onclick=manual(()=>showTags(!tags))
+ $('home').onclick=manual(reset)
+ $('detail').onclick=manual(()=>{
+    if(detail){reset();return}
+    reset();detail=true;detailTitle()
+    tz=mode===2?2.54:2.07
+    if(mode===1){split=false;actions();tx=.095;ty=.14}
+    $('detail').blur()
+ })
+ const scale=f=>tz=clamp(tz*f,.48,3.4)
+ $('plus').onclick=manual(()=>scale(1.2));$('minus').onclick=manual(()=>scale(1/1.2))
+ $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').title='请使用 F11 进入全屏'}}
+ document.addEventListener('fullscreenchange',()=>{$('full').innerHTML=icon(document.fullscreenElement?'exit':'full')})
+ const down=new Map()
+ function startDrag(){
+    let [a,b]=down.values()
+    drag=b?{distance:a.distanceTo(b),z:tz}:a?{pt:a,x:tx,y:ty}:null
+ }
+ canvas.onpointerdown=e=>{if(tour||sim.active)return;canvas.setPointerCapture(e.pointerId);spinMode(false);down.set(e.pointerId,new T.Vector2(e.clientX,e.clientY));startDrag()}
+ canvas.onpointermove=e=>{
+    if(!down.has(e.pointerId)||!drag)return
+    down.set(e.pointerId,new T.Vector2(e.clientX,e.clientY))
+    let [a,b]=down.values()
+    if(b)tz=clamp(drag.z*a.distanceTo(b)/Math.max(1,drag.distance),.48,3.4)
+    else{ty=drag.y+(a.x-drag.pt.x)*.008;tx=clamp(drag.x+(a.y-drag.pt.y)*.007,-1.96,1.1)}
+ }
+ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{down.delete(e.pointerId);startDrag()}
+ canvas.addEventListener('wheel',e=>{e.preventDefault();if(!tour&&!sim.active)scale(Math.exp(-clamp(e.deltaY,-150,150)*.00145))},{passive:false})
+ window.addEventListener('keydown',e=>{
+   if(sim.active||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
+   if(e.key==='Escape'&&tour)demo(false)
+   const key=e.key.toLowerCase()
+   const ids={r:'spin',w:'mesh',h:'tags',f:'full','0':'home','+':'plus','=':'plus','-':'minus',d:'demo'}
+   if(ids[key])$(ids[key]).click()
+   if(['1','2','3'].includes(key))views[+key-1].click()
+   if(key==='arrowright'||key==='arrowleft')views[(mode+(key==='arrowright'?1:2))%3].click()
+   if(key===' '&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();$('demo').click()}
+ })
+ demo(false)
+ const pos=(x,y,z=0)=>new V((x-.5)*10*aspect,(.5-y)*10,z)
+ // Sample visible surfaces, including moving wingtips, to fit the presentation area.
+ let savedFit,fitID
+ const temp=new V(),offset=new V(),fitBox=new T.Box3(),attitude=new T.Quaternion()
+ function frameCraft(yaw,pitch,roll,area){
+    const id=[aspect,pitch,yaw,roll,...area,dist.toFixed(4)].join('|')
+    if(id===fitID)return [savedFit[0],savedFit[1].clone()]
+    fitID=id
+    fitBox.makeEmpty()
+    attitude.setFromEuler(new T.Euler(pitch,yaw,roll,'ZXY'))
+    for(const {v,pts} of separated){
+      offset.copy(v).multiplyScalar(dist)
+      for(const pt of pts)fitBox.expandByPoint(temp.copy(pt).add(offset).applyQuaternion(attitude))
+    }
+    const [left,top,right,bottom]=area
+    const bounds=fitBox.getSize(temp)
+    const scale=Math.min((right-left)*aspect*10/bounds.x,(bottom-top)*10/bounds.y)
+    const center=fitBox.getCenter(temp)
+    const dest=pos((left+right)*.5,(top+bottom)*.5)
+    dest.x-=center.x*scale
+    dest.y-=center.y*scale
+    savedFit=[scale,dest.clone()];return [scale,dest]
+ }
+ function paint(dt,instant){
+    if(sim.active){sim.tick(dt);return}
+    if(tour)tourStep(dt)
+    const ease=instant?1:1-Math.exp(-dt*5.7),fast=instant?1:1-Math.exp(-dt*12)
+    if(spin)ty+=dt*.38
+    time+=dt;phase+=dt*(power?2:1)
+    zoom=lerp(zoom,tz,fast);rotX=lerp(rotX,tx,fast);rotY=lerp(rotY,ty,fast)
+    thrust=lerp(thrust,+power,ease);dist=lerp(dist,+split,ease)
+    let duo=mode===0
+    const narrow=mobile&&aspect<.74
+    let area=duo?[.078,.192,.681,.811]:[.207,.16,.925,.844]
+    let px=duo?.812:.516,py=duo?.518:.503
+    let ps=duo?Math.min(.748,.487*aspect):1.102
+    if(mobile){
+       area=narrow?(duo?[.045,.276,.95,.56]:[.055,.28,.945,.793]):(duo?[.037,.335,.663,.762]:[.052,.333,.948,.783])
+       px=duo?(narrow?.668:.813):.5;py=duo?(narrow?.685:.554):.557
+       ps=duo?(narrow?.36:Math.min(.495,.48*aspect)):Math.min(.78,1.58*aspect)
+    }else if(aspect<1.31){
+       area[1]=duo?.31:.265;py=duo?.545:.514
+    }
+    if(H<=560&&aspect>1){area[1]=.215;area[3]=.793;ps*=.87}
+    const pitch=.388+(tour||spin?rotX:0),yaw=-.954+(tour||spin?rotY:0)
+    let [sx,shipTarget]=frameCraft(yaw,pitch,.133,area)
+    focus=lerp(focus,+(detail&&mode===2),ease)
+    pilot.position.y=-3.13-2.025*focus
+    const personTarget=pos(px,py,14)
+    if(mode===2){sx=0;shipTarget.x=-7*aspect}
+    if(mode===1){ps=0;personTarget.x=7*aspect}
+    shipScale=lerp(shipScale??sx,sx*zoom,ease)
+    personScale=lerp(personScale??ps,ps*zoom,ease)
+    shipPos.lerp(shipTarget,ease);personPos.lerp(personTarget,ease)
+    hull.visible=shipScale>.002;person.visible=personScale>.002
+    hull.position.copy(shipPos);hull.position.y+=Math.sin(time*.81)*.063;hull.position.x-=thrust*.24
+    person.position.copy(personPos);person.position.y+=Math.sin(time*1.34+.1)*(duo?.113:.027)
+    hull.rotation.set(.388+rotX,-.954+rotY,.133+.012*Math.sin(time*.61),'ZXY')
+    hull.scale.setScalar(shipScale)
+    person.rotation.set(.047+rotX,(duo?-.3:-.12)+rotY,(duo?-.113:0)+.018*Math.sin(time),'ZXY')
+    person.scale.setScalar(personScale)
+    for(const c of separated)c.o.position.copy(c.v).multiplyScalar(dist)
+    exhaust(phase,thrust)
+    mixer.update(dt)
+    renderer.render(scene,camera)
+    function project(obj,p){
+       const point=p.clone().applyMatrix4(obj.matrixWorld).project(camera)
+       return [(point.x+1)*W/2,(1-point.y)*H/2]
+    }
+    const pin=$('pin')
+    pin.hidden=mobile||!duo||tags||tour||zoom>1.15
+    if(!pin.hidden){
+       const [x,y]=project(person,new V(0,-3.72,0))
+       pin.style.transform='translate('+Math.round(x-pin.offsetWidth*.5)+'px,'+Math.round(y)+'px)'
+    }
+    for(let a of annotations){
+       const role=a.role
+       a.el.hidden=!tags||(role?mode===1:mode===2)||(duo&&!role&&a.point.x>5)
+       if(!a.el.hidden){
+          const [x,y]=project(a.object,a.point)
+          a.el.style.left=clamp(x,8,W-a.el.offsetWidth-8)+'px';a.el.style.top=clamp(y,70,H-80)+'px'
+       }
+    }
+ }
+ paint(.01,true)
+ $('loading').style.opacity='0';setTimeout(()=>$('loading').hidden=true,500)
+ let last=performance.now()
+ renderer.setAnimationLoop(now=>{const dt=clamp((now-last)*.001,0,.1);last=now;paint(dt,false)})
+}

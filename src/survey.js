@@ -1,0 +1,167 @@
+import {Vector3 as V,Quaternion as Q,MathUtils as M,Matrix4} from 'three'
+import {home,corridor} from './systems.js'
+import {bodies} from './dynamics.js'
+const {clamp,smoothstep:step,damp,lerp}=M
+export const worlds=[
+ {site:'潮汐海岸',gravity:1,sky:0x085aa2,mist:0xa2def1,sun:0xffedcd,accent:'#6ce2e5',sample:'潮间带水文',atmos:'海洋云层',soil:[0x294721,0x888846,0xe6c995]},
+ {site:'风蚀峡谷',gravity:.62,sky:0x683343,mist:0xfab07e,sun:0xffd9a6,accent:'#ffac66',sample:'风蚀岩层',atmos:'赤色沙尘',soil:[0x732d23,0xb9502c,0xf3a462]},
+ {site:'极光冰原',gravity:.24,sky:0x080f2d,mist:0x4f81ac,sun:0xc6e6ff,accent:'#94f8dc',sample:'冰芯成分',atmos:'高空冰晶',soil:[0x336381,0x94c4de,0xdaedff]},
+ {site:'暮海玄武崖',gravity:.83,sky:0x263f76,mist:0xffac80,sun:0xffb578,accent:'#ee9e85',sample:'玄武岩成分',atmos:'暮光海雾',soil:[0x313746,0x4f4f5b,0x887775],reef:true}
+].map((w,i)=>({...bodies[i],...w}))
+export const pad=1.56, radius=63, spawn=new V(-5.3,0,-4.6)
+export const stationXZ=[-5.3,-27]
+// The tidal inlet curls towards the parked ship. Shore coordinate is also
+// evaluated by the ocean shader for wave run-up and shallows.
+export function shoreAt(x,z){
+ const r=Math.hypot(x,z)
+ return r+Math.sin(x*.096+z*.048)*3+Math.sin(z*.136)*2+32*step((z*.77+x*.64)/Math.max(.1,r),.26,.96)*step(r,4,37)
+}
+export function sampleHeight(type,x,z){
+ const r=Math.hypot(x,z)
+ const edge=step(r,9,36)
+ let h=(1.14*Math.sin(.116*x-.8)*Math.sin(.103*z+.57)+.37*Math.sin(.26*x+.151*z)+.26*Math.cos(.21*x-.29*z)
+   +.062*Math.sin(.91*x)*Math.cos(.69*z)+.083*Math.cos(.48*x-.57*z))*edge
+ if(type===0||type===3){
+    const shore=shoreAt(x,z)
+    h=(Math.max(-.28,h)+.33*edge)*(1-step(shore,38,54))
+     -.49*step(shore,49,66)-step(r,64,83)*6
+ }else if(type===1)h+=edge*(.42*Math.sin(x*.2+z*.05)+.11*Math.sin(x*.11+z*.73))
+ else h*=.63
+ // Slight wind-carved ripples belong to the collision surface as well as the rendered mesh.
+ return h+step(r,7,14)*(1-step(r,51,62))*(.047*Math.sin(2.11*x+.38*z+Math.sin(.76*z))+.018*Math.cos(x*.62-2.7*z))
+}
+export const approachHeight=w=>Math.max(315,w.r*.22)
+export function contact(pos){
+ let next,ratio=1
+ for(const w of worlds){
+    const r=(pos.distanceTo(w.centre)-w.r)/approachHeight(w)
+    if(r<ratio){ratio=r;next=w}
+ }
+ return next
+}
+// Leave the course intact while a star-to-surface passage is in progress.
+const Y=new V(0,1,0)
+function facing(dir){
+ return new Q().setFromRotationMatrix(new Matrix4().lookAt(new V(),dir,Math.abs(dir.y)>.985?new V(1,0,0):Y))
+}
+export class Passage{
+ constructor(w,sim){
+   this.w=w
+   this.start=sim.pos.clone()
+   this.original=sim.renderQ.clone()
+   const v=this.start.clone().sub(w.centre)
+   this.range=v.length()
+   this.normal=v.normalize()
+   const {points}=corridor(home,this.start,w.centre,w.centre)
+   if(points.length>2){
+      this.normal.subVectors(points.at(-2),w.centre).normalize()
+      const end=w.centre.clone().addScaledVector(this.normal,w.r+Math.max(160,.038*w.r+22))
+      this.route=corridor(home,this.start,end,w.centre).route
+   }
+   this.inward=facing(this.normal.clone().negate())
+   this.escape=this.normal.clone()
+   const release=w.centre.clone().addScaledVector(this.normal,w.r+Math.max(800,w.r*.32))
+   if(contact(release)){
+     // The moon's departure corridor can intersect the larger ocean planet's
+     // upper atmosphere. Arc toward the station while climbing in that case.
+     this.escape.copy(w.centre).normalize().negate()
+   }
+   this.outward=facing(this.escape)
+   this.edge=w.r+Math.max(160,.038*w.r+22)
+   this.arc=clamp((this.range-w.r-440)*.146,0,1260)
+   if(!this.route){
+      for(const body of [home.star,...home.planets]){
+         if(body.centre===w.centre)continue
+         const off=body.centre.clone().sub(w.centre)
+         const distance=clamp(off.dot(this.normal),this.edge,this.range)
+         const clearance=off.addScaledVector(this.normal,-distance).length()-body.r*1.055-45
+         this.arc=Math.min(this.arc,Math.max(0,clearance))
+      }
+   }
+   this.up=new V(0,1,0).applyQuaternion(this.inward)
+   this.duration=lerp(3.35,6.2,step(this.range-w.r,400,5400))
+ }
+ position(u,out,sim){
+   const {w,edge,range,normal}=this
+   const eased=1-(1-u)**3*(1+3*u)
+   const d=out?lerp(edge,w.r+Math.max(800,w.r*.32),u*(2-u)):lerp(range,edge,eased)
+   const arc=out?0:this.arc*Math.sin(Math.PI*u)**2*(1-.92*u)
+   const radial=out?normal.clone().lerp(this.escape,step(u,0,.81)).normalize():normal
+   sim.pos.copy(w.centre).addScaledVector(radial,d).addScaledVector(this.up,arc)
+   if(!out&&this.route){
+     this.route.getPoint(eased,sim.pos)
+     this.inward.copy(facing(w.centre.clone().sub(sim.pos).normalize()))
+   }
+   if(out)sim.q.copy(this.outward)
+   else sim.q.slerpQuaternions(this.original,this.inward,step(u,0,.37))
+   sim.renderQ.copy(sim.q)
+   sim.renderQ.multiply(new Q().setFromAxisAngle(new V(0,0,1),(out?-.28:.39)*Math.sin(u*Math.PI)))
+   sim.forward.set(0,0,-1).applyQuaternion(sim.q)
+   sim.up.set(0,1,0).applyQuaternion(sim.q)
+   sim.vel.copy(sim.forward).multiplyScalar(out?260*(1-step(u,.57,1)):75+220*step(u,.04,.71))
+ }
+ release(sim){
+    this.position(1,true,sim)
+    sim.pitch=sim.yaw=sim.roll=sim.bank=sim.boost=sim.kick=sim.throttle=0
+    sim.vel.setScalar(0)
+    sim.events.length=0
+ }
+}
+export const hullBounds=[
+  [0,-6.25,.94],[0,-4.55,1.48],[0,-2.3,1.66],[0,0,2.47],[0,2.65,2.19],[0,4.77,1.35],
+  ...[-1,1].flatMap(s=>[[s*2.52,-1.25,1.26],[s*2.52,1.04,1.43],[s*2.52,3.23,1.49],[s*2.54,5,1.14],[s*4.35,1.88,1.27],[s*5.65,2.78,1.13],[s*6.86,3.69,.74]])
+]
+export class Walker{
+ constructor(w,solids=[]){
+   this.world=w
+   this.solids=[...hullBounds,...solids]
+   this.pos=spawn.clone()
+   this.vel=new V()
+   this.forward=new V(0,0,-1)
+   this.jump=false
+   this.ground=true
+   this.speed=0;this.yaw=Math.PI;this.air=0
+ }
+ get distance(){return Math.hypot(this.pos.x,this.pos.z)}
+ get nearby(){return this.distance<=10.5&&this.ground}
+ get toBeacon(){return Math.hypot(this.pos.x-stationXZ[0],this.pos.z-stationXZ[1])}
+ update(dt,side,forward,heading,run,jump){
+   const speed=run?4.6:1.48
+   const mag=speed/Math.max(1,Math.hypot(side,forward))
+   const vx=(side*Math.cos(heading)+forward*Math.sin(heading))*mag
+   const vz=(side*Math.sin(heading)-forward*Math.cos(heading))*mag
+   this.launched=this.landed=false
+   if(this.ground&&jump&&!this.jump){
+     this.ground=false;this.vel.y=4.2;this.launched=true
+   }
+   this.jump=jump
+   const g=9.81*this.world.gravity,p=this.pos,v=this.vel
+   const n=Math.ceil(dt*90)
+   for(let i=0;i<n;i++){
+      const h=dt/n
+      v.x=damp(v.x,vx,this.ground?13:3.9,h)
+      v.z=damp(v.z,vz,this.ground?13:3.9,h)
+      p.x+=v.x*h;p.z+=v.z*h
+      for(const [x,z,r] of this.solids){
+         const dx=p.x-x,dz=p.z-z,rr=r+.35
+         if(dx*dx+dz*dz>=rr*rr)continue
+         const d=Math.hypot(dx,dz)||.0001
+         p.x=x+dx*rr/d;p.z=z+dz*rr/d
+      }
+      const d=this.distance
+      if(d>radius){p.x*=radius/d;p.z*=radius/d}
+      const floor=sampleHeight(this.world.type,p.x,p.z)
+      if(!this.ground){
+         p.y+=v.y*h-.5*g*h*h;v.y-=g*h
+         if(p.y<=floor&&v.y<0){this.ground=true;this.landed=true}
+      }
+      if(this.ground){p.y=floor;v.y=0}
+      this.air=Math.max(0,p.y-floor)
+   }
+   this.speed=Math.hypot(v.x,v.z)
+   if(this.speed>.12){
+     const angle=Math.atan2(v.x,v.z)-this.yaw
+     this.yaw+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*14))
+   }
+ }
+}

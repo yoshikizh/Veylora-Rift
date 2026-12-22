@@ -1,0 +1,214 @@
+import assert from 'node:assert/strict'
+import {Vector3 as V,Group,PerspectiveCamera,MeshBasicMaterial} from 'three'
+import {accessLift} from '../src/access.js'
+import {worlds,Walker,Passage,approachHeight,contact,hullBounds,sampleHeight,radius,spawn,pad} from '../src/survey.js'
+import {approachRoute} from '../src/return-path.js'
+import {landscape} from '../src/landscape.js'
+import {FlightDynamics,rocks,obstacles} from '../src/dynamics.js'
+
+import {landingGear} from '../src/landing-gear.js'
+import {drives} from '../src/particles.js'
+
+// The lift must meet the ground actor and the seated rig in both directions.
+const hull=new Group(),chair=new Group(),door=new Group()
+const mats=Array.from({length:9},()=>new MeshBasicMaterial())
+const angles=new Map()
+const lift=accessLift(hull,chair,door,mats,(key,...values)=>angles.set(key,values))
+const platform=hull.getObjectByName('Port service lift')
+for(const ground of [true,false]){
+ const points=[]
+ for(let frame=0;frame<=180;frame++){
+    const u=frame/180
+    lift.ride(u,u*7.35,ground)
+    hull.updateMatrixWorld()
+    hull.traverse(o=>assert(o.matrixWorld.elements.every(Number.isFinite)))
+    assert([...angles.values()].flat().every(Number.isFinite))
+    if(frame===0){
+       assert(platform.visible&&door.rotation.z===0)
+       if(ground)assert(new V(-chair.position.x,pad+chair.position.y-.973,-chair.position.z).distanceTo(spawn)<.001)
+    }
+    if(u>.3&&u<.72)assert(door.rotation.z>1.63)
+    if(frame>0)assert(chair.position.distanceTo(points[frame-1])<.21)
+    points.push(chair.position.clone())
+ }
+ assert(!platform.visible&&door.rotation.z===0)
+ assert(chair.position.distanceTo(new V(0,.491,1.247))<1e-5)
+ for(let frame=180;frame>=0;frame--){
+    lift.ride(frame/180,12-frame/24,ground)
+    assert(chair.position.distanceTo(points[frame])<1e-5)
+ }
+}
+lift.hide()
+assert(!platform.visible)
+console.log('Hatch and lift, ground alignment, seated position and return OK')
+
+// Guard against restoring the old solid or crossed-plane jets.
+const mount=new Group(),gear=landingGear(mount),drive=drives(mount)
+mount.position.y=3.6
+gear(1,.92,.46);drive(.46,1)
+const exhaust=[]
+mount.traverse(o=>{if(o.name.startsWith('Exhaust'))exhaust.push(o)})
+assert.equal(exhaust.length,7)
+for(const o of exhaust){
+  assert(o.visible&&o.geometry.isInstancedBufferGeometry)
+  assert(o.geometry.instanceCount>800)
+  for(const name of ['launch','traits']){
+    const attr=o.geometry.getAttribute(name)
+    assert.equal(attr.count,o.geometry.instanceCount)
+    assert(attr.array.every(a=>a>=0&&a<=1))
+  }
+  assert.equal(o.material.depthWrite,false)
+  assert.equal(o.children[0].material.uniforms,o.material.uniforms)
+}
+const initial=exhaust.map(a=>a.material.uniforms.cycles.value)
+gear(1,.08,.46);drive(.46,.05)
+exhaust.forEach((o,i)=>assert.equal(o.material.uniforms.cycles.value,initial[i]))
+gear(0,0,.55);drive(.55,0)
+assert(exhaust.every(o=>!o.visible))
+console.log('Four lift jets, three engines, ignition, throttle and shutdown OK')
+
+const sim=new FlightDynamics(obstacles(rocks()))
+const hold=[],directions=[]
+for(const w of worlds){
+ const {scene,solids,tick}=landscape(w)
+ const cam=new PerspectiveCamera(),point=new V(),vessel=new V(0,2,0)
+ const stone=scene.getObjectByName('Talus 0')
+ assert(stone.geometry.index&&stone.geometry.index.count>11000)
+ assert(stone.geometry.index.count>stone.geometry.attributes.position.count*5)
+ assert(stone.geometry.attributes.normal.array.every(Number.isFinite))
+ assert(!stone.material.flatShading)
+ const spray=scene.getObjectByName('Ground spray')
+ assert(spray.geometry.isInstancedBufferGeometry&&spray.geometry.instanceCount>1000)
+ const station=scene.getObjectByName('Tracking antenna')
+ const heading=station.rotation.y
+ tick(.4,.04,cam,point,1,false,vessel,null)
+ assert(spray.visible&&heading!==station.rotation.y)
+ vessel.y=30
+ tick(.44,.04,cam,point,0,true,vessel,spawn)
+ assert(!spray.visible)
+ const sun=scene.children.find(o=>o.isDirectionalLight)
+ const ray=scene.children.find(o=>o.material?.uniforms?.zenith).material.uniforms.sun.value
+ const water=scene.getObjectByName('Shoaling waves')
+ if(w.type===0||w.reef){
+    assert(water.receiveShadow&&water.material.lights)
+    assert.equal(water.material.uniforms.sun.value,ray)
+ }
+ assert(scene.environment&&sun.castShadow&&stone.castShadow&&stone.receiveShadow)
+ const terrain=scene.getObjectByName('Survey terrain')
+ assert(terrain.castShadow&&terrain.receiveShadow)
+ const checkRay=()=>assert(new V().subVectors(sun.position,sun.target.position).normalize().distanceTo(ray)<1e-6)
+ checkRay()
+ const before=ray.clone()
+ for(const prior of directions)assert(prior.angleTo(before)>.29)
+ directions.push(before)
+ cam.position.set(-15,4,29)
+ tick(.44,0,cam,new V(9,0,4),0,true,vessel,spawn)
+ checkRay()
+ assert(before.distanceTo(ray)<1e-8,'moving camera changed star direction')
+ tick(1.44,1,cam,point,0,true,vessel,spawn,18)
+ checkRay()
+ assert(before.angleTo(ray)>.11&&ray.y>0,'solar lapse did not advance')
+ assert(scene.getObjectByName(['Pinnate canopy','Wind-carved bridge','Glacial crystals 0','Basalt colonnade'][w.type]))
+ // Return from the far side of the vehicle and from the survey marker.
+ for(const p of [new V(8,0,0),new V(0,0,11),new V(-5.3,0,-24),spawn.clone()]){
+    const walker=new Walker(w,solids)
+    walker.pos.copy(p);walker.update(.01,0,0,0,false,false)
+    const waypoints=approachRoute(walker.pos,walker.solids)
+    assert(waypoints&&waypoints.at(-1).equals(spawn),w.name+' unreachable from '+p.toArray())
+    for(let i=1;i<waypoints.length;i++){
+       const a=waypoints[i-1],b=waypoints[i]
+       for(let j=0;j<=100;j++){
+          const pos=a.clone().lerp(b,j/100)
+          assert(pos.length()<=radius+.001)
+          for(const [x,z,r] of walker.solids)assert(Math.hypot(pos.x-x,pos.z-z)>=r+.344)
+       }
+    }
+ }
+ const direct=new V().sub(w.centre).normalize()
+ const p=w.centre.clone().addScaledVector(direct,w.r+approachHeight(w))
+ assert(!contact(p.clone().addScaledVector(direct,1)))
+ assert.equal(contact(p.clone().addScaledVector(direct,-1)),w)
+ const geometries=new Set()
+ scene.traverse(o=>{
+   if(!o.isMesh||geometries.has(o.geometry))return
+   geometries.add(o.geometry)
+   const xyz=o.geometry.attributes.position.array
+   assert(xyz.every(Number.isFinite),'non-finite terrain vertex')
+   if(o.isInstancedMesh)assert(o.instanceMatrix.array.every(Number.isFinite),'non-finite transform')
+   for(const key of ['normal','color']){
+     const attr=o.geometry.attributes[key]
+     if(attr)assert(attr.array.every(Number.isFinite),'non-finite '+key)
+   }
+   const index=o.geometry.getIndex()
+   if(index)assert(index.array.every(i=>i<xyz.length/3),'bad triangle index')
+ })
+ const pass=new Passage(w,sim)
+ pass.release(sim)
+ hold.push(sim.pos.clone())
+ assert(!contact(sim.pos))
+ for(const fps of [15,30,60,120]){
+    const person=new Walker(w,solids)
+    assert(person.nearby)
+    let apex=0,land=0
+    for(let j=0;j<fps*5;j++){
+       person.update(1/fps,0,0,0,false,j===0)
+       apex=Math.max(apex,person.air)
+       if(person.landed)land=(j+1)/fps
+    }
+    assert(Math.abs(apex-4.2**2/(2*w.gravity*9.81))<.008)
+    assert(Math.abs(land-8.4/(w.gravity*9.81))<=1/fps+.0001)
+    assert(person.ground&&person.air===0)
+    if(fps===60)console.log(w.name,w.gravity+' g, jump',apex.toFixed(2)+' m, flight time',land.toFixed(2)+' s')
+    const dt=1/fps
+    for(let j=1;j<=8*fps;j++){
+       const t=j*dt
+       person.update(dt,0,+(t>.24&&person.toBeacon>2.95&&t<5.65),0,t>1.12,t>=1.64&&t-dt<1.64)
+    }
+    assert(person.toBeacon<3.65&&person.ground,'automatic survey failed at '+fps+' fps')
+    person.update(dt,0,0,0,false,false)
+    assert(!person.nearby)
+    for(let i=0;i<6*fps;i++){
+      person.update(dt,0,-1,0,true,false)
+      if(person.nearby)break
+    }
+    assert(person.nearby)
+    const edge=new Walker(w)
+    for(let i=0;i<15*fps;i++)edge.update(dt,-1,0,0,true,false)
+    assert(Math.abs(edge.distance-radius)<.001)
+    const toward=new Walker(w)
+    for(let j=0;j<2*fps;j++)toward.update(dt,1,0,0,true,false)
+    for(const [x,z,r] of hullBounds)assert(Math.hypot(x-toward.pos.x,z-toward.pos.z)>r)
+    assert(toward.pos.x<0)
+ }
+ if(!w.type||w.reef)for(let x=-radius;x<=radius;x++)for(let z=-radius;z<=radius;z++)
+    if(Math.hypot(x,z)<=radius)assert(sampleHeight(w.type,x,z)>-.62)
+}
+for(const start of [new V(),...hold])for(const w of worlds){
+ sim.reset()
+ sim.pos.copy(start)
+ sim.checkpoint=3
+ const pass=new Passage(w,sim)
+ const begin=sim.pos.clone()
+ pass.position(0,false,sim)
+ assert(sim.pos.distanceTo(begin)<1e-6)
+ let d=pass.range
+ for(let j=1;j<=240;j++){
+    pass.position(j/240,false,sim)
+    const r=sim.pos.distanceTo(w.centre)
+    assert(r<=d+.0001&&r>w.r)
+    d=r
+    assert(Math.abs(sim.q.length()-1)<1e-6)
+ }
+ const boundary=sim.pos.clone()
+ pass.position(0,true,sim)
+ assert(sim.pos.distanceTo(boundary)<1e-6)
+ pass.release(sim)
+ assert(!contact(sim.pos),'return location must not retrigger landing')
+ for(let i=0;i<60;i++)sim.update(1/60,{})
+ assert.equal(sim.checkpoint,3)
+ assert.equal(sim.shield,100)
+ assert.equal(sim.vel.length(),0)
+ sim.update(.5,{accel:1})
+ assert(sim.vel.length()>1)
+}
+console.log('Four sites, surface bounds, collision, flight recovery and all interplanetary transfers OK')

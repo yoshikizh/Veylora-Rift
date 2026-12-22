@@ -1,0 +1,389 @@
+import * as T from 'three'
+import {approachHeight,worlds,pad,contact,Passage,Walker,spawn,sampleHeight} from './survey.js'
+import {approachRoute} from './return-path.js'
+import {landscape} from './landscape.js'
+import {atmosphere} from './weather.js'
+import {landingUI} from './landing-ui.js'
+import {jetStream} from './particles.js'
+import {landingGear} from './landing-gear.js'
+const {smoothstep:s,clamp,lerp}=T.MathUtils,V=T.Vector3,PI=Math.PI
+const smoothAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t
+const parkAngle=-2.39,parkTilt=.224
+export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,prepare,release,blocked}){
+ const cache=[],visited=new Set(),surveyed=new Set()
+ const air=atmosphere(),gear=landingGear(frame)
+ air.plane.visible=false;frame.add(air.plane)
+ let autoplay=-1,walked=false,localSample=false,fastSun=false
+ // A short-throw visor light travels with the rig, not the camera.
+ let rig
+ pilot.traverse(o=>{if(o.isSkinnedMesh)rig=o.skeleton})
+ const head=rig?.bones.findIndex(b=>b.name==='Head')??-1
+ const visor=new T.PointLight(0xffebd2,.0037,.209)
+ visor.name='Visor reading light'
+ if(head>=0)visor.position.set(.061,5.871,.49).applyMatrix4(rig.boneInverses[head])
+ const view=landingUI(renderer,begin,()=>chart(false),id=>{if(id!=='pass-skip')stop();button(id)},()=>{stop();jumpQueued=true},play,stop)
+ function play(){
+    if(blocked()||!choosing)return
+    autoplay=0;begin(worlds[0])
+ }
+ function stop(){
+    if(autoplay<0)return
+    autoplay=-1;view.auto(-1)
+ }
+ const actor=new T.Group(),target=new V(),hip=new V(),offset=new V(),startCam=new V(),startFocus=new V()
+ const liftStart=new V(-9,3.75,-8.51),liftDuration=7.35
+ let legSeconds=0,route=[],routeLength=0
+ const jets=new T.Group();actor.add(jets)
+ const micro=[-1,1].map(s=>jetStream(jets,[s*.359,3.596,-.516],[s*.133,-1,-.095],.084,1.42,381,127+s))
+ jets.visible=false
+ let m='',choosing=false,site,level,pass,walker,t=0,span=0,force=0,boost=0,wind=0
+ const walkTilt=.077
+ let yaw=0,tilt=0,zoom=0,jumpQueued=false,stepCycle=0,pose='',lastTouch=-5
+ function chart(open){
+    if(m||blocked())return
+    choosing=open;clear();view.map(open,visited,surveyed);audio.cue('click')
+    document.activeElement?.blur()
+ }
+ function phase(name,seconds=0){
+   t=0;m=name;span=seconds;clear();view.mode(m,site)
+   if(!m||m==='in'||m==='out'){fastSun=false;view.solar(false)}
+   if(m==='walk'&&head>=0)rig.bones[head].add(visor)
+   else visor.removeFromParent()
+   document.activeElement?.blur()
+ }
+ function attach(parent){
+    if(frame.parent!==parent)parent.add(frame)
+ }
+ function reset(){
+    stop();choosing=false;view.map(false)
+    if(!m)return
+    mixer.stopAllAction()
+    cockpit.mount();cockpit.pose(10,0,false)
+    actor.removeFromParent();attach(space);frame.position.setScalar(0);frame.quaternion.identity()
+    cam.up.set(0,1,0);cam.far=82000
+    gear(0,0,0);air.plane.visible=jets.visible=false
+    phase('')
+ }
+ function begin(w){
+   if(!w||m||blocked())return
+   choosing=false;view.map(false);prepare()
+   site=w;pass=new Passage(w,sim);walked=false;localSample=false;view.auto(autoplay)
+   if(!cache[w.type])cache[w.type]=landscape(w)
+   level=cache[w.type]
+   phase('in',pass.duration+8.1);audio.cue('ignition')
+ }
+ function park(){
+    if(pilot.parent===actor){mixer.stopAllAction();actor.removeFromParent();cockpit.mount()}
+    phase('park');visited.add(site.type);audio.cue('gate')
+    yaw=parkAngle;tilt=parkTilt;zoom=19.5
+    attach(level.scene)
+    frame.position.set(0,pad,0);frame.quaternion.identity();air.plane.visible=jets.visible=false
+    cockpit.pose(10,0,false);gear(1,0,0)
+ }
+ function foot(){
+   phase('walk');walked=true;lastTouch=-5
+   jets.visible=false;cockpit.hideSeat()
+   cockpit.deploy(1)
+   walker=new Walker(site,level.solids)
+   level.scene.add(actor);actor.add(pilot)
+   actor.scale.setScalar(.303);actor.position.copy(spawn);actor.rotation.y=PI
+   pilot.position.set(0,0,0);pilot.rotation.set(0,0,0);pilot.scale.setScalar(1)
+   yaw=0;tilt=walkTilt;zoom=4.65;jumpQueued=false;stepCycle=0;pose=''
+   clips.Idle.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play()
+   pose='Idle';mixer.update(0)
+ }
+ function finish(){
+   const previous=autoplay
+   pass.release(sim);reset();release()
+   audio.cue('finish')
+   if(previous>=0){
+     if(previous+1<worlds.length){autoplay=previous+1;begin(worlds[autoplay])}
+     else chart(true)
+   }else ui.toast('已回到轨道   ·   按 L 选择下一颗星球',3.5)
+ }
+ function button(id){
+    if(blocked())return
+    if(id==='day-speed'&&(m==='walk'||m==='park')){
+      fastSun=!fastSun;view.solar(fastSun);audio.cue('click');return
+   }
+   if(id==='pass-skip'){
+       if(m==='in'||m==='enter')park()
+       else if(m==='exit')foot()
+       else if(m==='out')finish()
+       return
+    }
+    if(id==='lift'&&m==='park'){
+       startCam.copy(cam.position);phase('out',10.1);audio.cue('ignition')
+    }else if(id==='eva'&&m==='park'){
+       startCam.copy(cam.position);startFocus.set(0,pad,0)
+       phase('exit',liftDuration);audio.cue('hatch')
+    }else if(id==='board'&&m==='walk'){
+       if(!walker.ground){ui.toast('落地后再返船',1.6);return}
+       route=approachRoute(walker.pos,walker.solids)
+       if(!route){ui.toast('前方受阻，请走出岩缝后再返船',3);return}
+       routeLength=route.slice(1).reduce((d,p,i)=>d+p.distanceTo(route[i]),0)
+       legSeconds=routeLength<.14?0:Math.max(.38,routeLength/(routeLength>3?4.32:1.44))
+       jets.visible=false;startCam.copy(cam.position);startFocus.copy(target)
+       if(legSeconds===0)cockpit.deploy(1)
+       phase('enter',legSeconds+liftDuration)
+    }
+ }
+ function key(k){
+   if(m){
+     if(['KeyW','KeyA','KeyS','KeyD','KeyT','KeyE','KeyR','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Space'].includes(k))stop()
+     if(k==='KeyH'&&(m==='walk'||m==='park')){stop();button('day-speed')}
+     if(k==='Enter')button('pass-skip')
+     if(m==='walk'){
+        if(k==='Space')jumpQueued=true
+        if(k==='KeyE'&&walker.nearby||k==='KeyR')button('board')
+     }else if(m==='park'){
+        if(k==='KeyE')button('eva')
+        if(k==='KeyT'||k==='Space')button('lift')
+     }
+     return
+   }
+   if(k==='KeyL'||choosing&&k==='Escape')chart(!choosing)
+   if(/^Digit[1234]$/.test(k))begin(worlds[+k.at(-1)-1])
+ }
+ function look(dx,dy){
+    stop()
+    if(m==='park'){yaw-=dx*.006;tilt=clamp(tilt+dy*.005,.035,1.34)}
+    else if(m==='walk'){yaw+=dx*.005;tilt=clamp(tilt+dy*.004,-.15,1.23)}
+ }
+ function wheel(d){
+   stop()
+   if(m==='park')zoom=clamp(zoom+d*.009,11.5,31)
+   if(m==='walk')zoom=clamp(zoom+d*.003,2.7,8.4)
+ }
+ function camera(fov,near=.06,far=2200){
+    cam.near=near;cam.far=far;cam.fov=fov;cam.up.set(0,1,0);cam.lookAt(target);cam.updateProjectionMatrix()
+ }
+ function parkCamera(){
+    const dist=zoom*Math.max(1,1.23/cam.aspect)
+    target.set(0,pad,0)
+    cam.position.setFromSphericalCoords(dist,PI/2-tilt,yaw).add(target)
+    camera(48)
+ }
+ function spaceLeg(u,out,clock){
+    attach(space)
+    pass.position(u,out,sim);frame.position.setScalar(0);frame.quaternion.copy(sim.renderQ)
+    gear(0,0,clock)
+    const angle=out?2.48*(1-s(u,.32,1)):.36*Math.sin(u*PI)
+    const tilt=.21*Math.sin(PI*u)
+    const mul=Math.max(1,1.03/cam.aspect)
+    cam.position.set(Math.sin(angle)*20.7,5.9+tilt*17,Math.cos(angle)*20.7).multiplyScalar(mul).applyQuaternion(sim.renderQ)
+    target.set(0,2.35*mul,0).applyQuaternion(sim.renderQ)
+    cam.up.set(0,1,0).applyQuaternion(sim.renderQ)
+    cam.lookAt(target);cam.near=.32;cam.far=82000;cam.fov=57+16*Math.sin(u*PI);cam.updateProjectionMatrix()
+    force=out?1.65-1.3*s(u,.63,1):1.16+.53*Math.sin(u*PI);boost=force*.48
+    return sim.pos.distanceTo(site.centre)-site.r-7
+ }
+ // The deck boundary is fully occluded by the same cloud layer on both sides.
+ function lowLeg(u,out,clock){
+    attach(level.scene)
+    const v=out?u:1-u
+    const atEdge=pass.edge-site.r-7
+    const a=(atEdge-6)*Math.pow(v,2.42)+6*s(v,.012,.37)
+    const slide=out?-198*Math.pow(v,2.65):218*Math.pow(v,2.82)
+    frame.position.set(0,pad+a,slide)
+    frame.rotation.set((out?.73:-.47)*s(v,.19,.96),0,(out?-.22:.21)*Math.sin(v*PI),'YXZ')
+    const jet=s(v,.002,.069)*(.73+.27*s(v,.052,.23))*(1-s(v,.4,.72))
+    gear(1-s(v,.29,.55),jet,clock)
+    force=s(v,.06,.67)*(out?1.62:1.05);boost=out?v*.87:.28*v
+    const mul=Math.max(1,1.23/cam.aspect)
+    const arc=s(v,.02,.59)
+    const cameraAngle=parkAngle*(1-arc)
+    const elevation=parkTilt+(.77-parkTilt)*arc
+    offset.setFromSphericalCoords(lerp(19.5,23.2,arc)*mul,PI/2-elevation,cameraAngle)
+    if(out){
+       offset.copy(startCam);offset.y-=pad
+       offset.lerp(new V(-14*mul,6*mul,-15*mul),s(v,0,.29))
+       offset.lerp(new V(-7*mul,3*mul,21*mul),s(v,.31,.91))
+       offset.y+=Math.sin(PI*s(v,.31,.91))*12
+    }
+    const thrum=.095*Math.sin(clock*46)*s(v,.44,1)
+    cam.position.copy(frame.position).add(offset);cam.position.x+=thrum
+    target.copy(frame.position);target.y+=(out?4:1.5)*arc
+    camera(48+arc*13)
+    level.scene.fog.density=lerp([.0056,.0094,.0067,.0056][site.type],.0048,s(v,.35,.95))
+    return a
+ }
+ function flightPath(out,clock){
+    const u=clamp(t/span,0,1)
+    const boundary=out?5.7:pass.duration
+    const elapsed=t-boundary
+    const orbital=out?elapsed>=0:elapsed<0
+    const leg=t<boundary?t/boundary:clamp(elapsed/(span-boundary),0,1)
+    const h=orbital?spaceLeg(leg,out,clock):lowLeg(leg,out,clock)
+    air.set(site,clock,out?-elapsed:elapsed,out)
+    const name=out?(u<.14?'垂直起飞':elapsed<-1.55?'爬升加速':elapsed<1.45?'穿出大气层':'进入轨道'):
+       (elapsed< -1.52?'轨道接近':elapsed<1.5?'穿越大气层':elapsed<4?'低空进场':elapsed<6?'展开起落架':'垂直着陆')
+    view.pass(out?'ASCENT  /  02':'DESCENT  /  01',name,u,h)
+    cockpit.pose(10,clock,false)
+    wind=Math.max(0,1-Math.abs(elapsed)/3.6)
+    if(t>=span){if(out)finish();else park()}
+ }
+ function approachLift(dt){
+    const run=routeLength>3
+    const next=run?'Run':'Walk'
+    if(pose!==next){
+       clips[pose].fadeOut(.15)
+       clips[next].reset().setEffectiveTimeScale(run?1.51:1.66).setEffectiveWeight(1).fadeIn(.15).play()
+       pose=next
+    }
+    let d=routeLength*t/legSeconds,i=0
+    while(i<route.length-2&&d>route[i].distanceTo(route[i+1])){
+       d-=route[i].distanceTo(route[i+1]);i++
+    }
+    const p=route[i],q=route[i+1],left=legSeconds-t
+    actor.position.lerpVectors(p,q,clamp(d/Math.max(1e-6,p.distanceTo(q)),0,1))
+    actor.position.y=sampleHeight(site.type,actor.position.x,actor.position.z)
+    const turn=smoothAngle(Math.atan2(q.x-p.x,q.z-p.z),PI,1-s(left,0,.32))
+    actor.rotation.y=smoothAngle(actor.rotation.y,turn,1-Math.exp(-dt*14))
+    stepCycle+=dt*(run?4.5:3.07)
+    if(stepCycle>=1){stepCycle%=1;audio.cue('step')}
+    mixer.update(dt)
+    const f=s(t,0,Math.min(.68,legSeconds))
+    target.copy(startFocus).lerp(hip.copy(actor.position).add(new V(0,1.04,0)),f)
+    offset.copy(actor.position).add(new V(-3,3.1,-4.6)).lerp(liftStart,1-s(left,0,1.3))
+    cam.position.copy(startCam).lerp(offset,f)
+    cam.position.y=Math.max(cam.position.y,sampleHeight(site.type,cam.position.x,cam.position.z)+.5)
+    cockpit.deploy(Math.max(1-s(left,0,1.63),1-s(actor.position.distanceTo(spawn),.6,2.45)))
+    view.pass('PIP-07  /  RETURN','沿地面返船',t/span,null)
+    camera(52)
+ }
+ function transfer(out,clock,dt){
+    const approach=out?0:legSeconds
+    if(t<approach){approachLift(dt);return}
+    if(!out&&pilot.parent===actor){
+       mixer.stopAllAction();actor.removeFromParent();cockpit.mount();audio.cue('hatch')
+    }
+    const u=clamp((t-approach)/liftDuration,0,1),v=out?1-u:u
+    cockpit.transfer(v,clock)
+    const p=cockpit.seat.position
+    hip.set(-p.x,pad+p.y,-p.z)
+    target.copy(hip);target.y+=.15
+    cam.position.copy(liftStart).lerp(new V(-5.64,5.28,-5.79),s(v,.115,.414))
+       .lerp(new V(-2.47,4.12,-3.58),s(v,.4,.735))
+    const locked=s(v,.727,1)
+    offset.setFromSphericalCoords(19.5*Math.max(1,1.23/cam.aspect),PI/2-parkTilt,parkAngle).add(new V(0,pad,0))
+    cam.position.lerp(out?startCam:offset,locked)
+    target.lerp(new V(0,pad,0),locked)
+    if(out){
+       offset.set(spawn.x+.59,1.05,spawn.z)
+       target.lerp(offset,1-s(v,0,.21))
+       offset.y+=4.65*Math.sin(walkTilt);offset.z+=4.65*Math.cos(walkTilt)
+       cam.position.lerp(offset,1-s(v,0,.21))
+    }else if(approach===0){
+       cam.position.lerp(startCam,1-s(u,0,.167))
+       target.lerp(startFocus,1-s(u,0,.167))
+    }
+    camera(48+4*(1-s(v,.1,.5))+3*(1-s(v,0,.16)))
+    const stage=out?(u<.26?'开启舱盖':u<.64?'跨出驾驶席':'升降台下降'):(v<.4?'升降台对接':v<.74?'跨入驾驶席':'锁定舱盖')
+    view.pass(out?'PIP-07  /  EVA':'PIP-07  /  RETURN',stage,t/span,null)
+    if(t>=span){if(out)foot();else park()}
+ }
+ function stride(dt,clock){
+   const a=walker
+   const auto=autoplay>=0
+   const x=auto?0:+on('KeyD','ArrowRight')-on('KeyA','ArrowLeft')
+   const z=auto?+(t>.24&&a.toBeacon>2.95&&t<5.65):+on('KeyW','ArrowUp')-on('KeyS','ArrowDown')
+   if(auto)yaw=-1.54*s(t,5.68,7.67)
+   if(dt>0){
+      a.update(dt,x,z,yaw,auto?t>1.12:on('ShiftLeft','ShiftRight'),auto?t>=1.64&&t-dt<1.64:jumpQueued||on('Space'))
+      jumpQueued=false
+      if(a.launched)audio.cue('hop')
+      if(a.landed){audio.cue('step');lastTouch=clock}
+   }
+   const next=!a.ground?'Idle':a.speed>2.94?'Run':a.speed>.23?'Walk':'Idle'
+   if(next!==pose){
+      clips[pose].fadeOut(.14)
+      clips[next].reset().setEffectiveWeight(1).fadeIn(.14).play();pose=next
+   }
+   if(next!=='Idle'){
+      const rate=next==='Run'?1.56:1.66
+      clips[next].setEffectiveTimeScale(rate)
+      stepCycle+=dt*rate*(next==='Run'?3:1.85)
+      if(stepCycle>=1){stepCycle%=1;audio.cue('step')}
+   }
+   actor.position.copy(a.pos);actor.rotation.y=a.yaw
+   actor.position.y-=.091*(1-s(clock-lastTouch,0,.19))
+   mixer.update(dt)
+   if(!a.ground)cockpit.jumpPose(s(a.air,0,.53))
+   jets.visible=!a.ground&&a.vel.y>1.48
+   if(jets.visible)for(const j of micro)j(clock,.48,a.air/.303+3.4)
+   cockpit.deploy(1-s(a.pos.distanceTo(spawn),.6,2.45))
+   if(!localSample&&a.toBeacon<3.65){
+      localSample=true;surveyed.add(site.type);audio.cue('finish')
+      ui.toast(site.sample+'已记录   ·   '+(auto?autoplay+1:surveyed.size)+' / '+worlds.length,3.5)
+   }
+   const airborne=Math.min(1,a.air/3.75)
+   const viewTilt=Math.min(1.27,tilt+.21*airborne)
+   target.copy(a.pos);target.y+=1.05-Math.min(1.08,.53*a.air)
+   target.x+=.59*Math.cos(yaw);target.z+=.59*Math.sin(yaw)
+   offset.set(-Math.sin(yaw)*Math.cos(viewTilt),Math.sin(viewTilt),Math.cos(yaw)*Math.cos(viewTilt))
+   let distance=(zoom+2.96*airborne)*Math.max(1,.79/cam.aspect)
+   // Keep the camera on the pilot's side of the hull or a nearby outcrop.
+   for(const [cx,cz,r] of a.solids){
+      const dx=cx-target.x,dz=cz-target.z
+      if(dx*dx+dz*dz>(distance+r+1)**2)continue
+      const h=dx*offset.x+dz*offset.z
+      if(h<0)continue
+      const side=dx*offset.z-dz*offset.x
+      const foot=Math.cos(viewTilt)
+      const left=(r+.13)**2-(side/foot)**2
+      if(left>0&&a.air<1.56)distance=Math.min(distance,Math.max(1.24,h/(foot*foot)-Math.sqrt(left)/foot))
+   }
+   cam.position.copy(target).addScaledVector(offset,distance)
+   cam.position.y=Math.max(cam.position.y,sampleHeight(site.type,cam.position.x,cam.position.z)+.32)
+   camera(55)
+   view.walk(site,a,localSample,cam)
+ }
+ function tick(dt,clock){
+   t+=dt;force=boost=wind=0
+   if(dt>0&&autoplay>=0){
+      if(m==='park'&&t>1.74)button(walked?'lift':'eva')
+      if(m==='walk'&&t>8.04)button('board')
+   }
+   if(m==='in'||m==='out')flightPath(m==='out',clock)
+   else if(m==='exit'||m==='enter')transfer(m==='exit',clock,dt)
+   else if(m==='park')parkCamera()
+   else if(m==='walk')stride(dt,clock)
+   if(!m)return null
+   const local=frame.parent===level.scene
+   if(local){
+      const ptr=m==='walk'?walker.pos:frame.position
+      const power=m==='in'||m==='out'?s(frame.position.y-pad,0,.49)*(1-s(frame.position.y-pad,2.8,7.3)):0
+      level.tick(clock,dt,cam,ptr,power,localSample,frame.position,m==='walk'?walker.pos:null,fastSun?18:1)
+   }
+   return {scene:local?level.scene:space,force,boost,wind,quiet:m!=='in'&&m!=='out'}
+ }
+ let aimed=null
+ const tempDir=new V()
+ const toPlanet=document.getElementById('f-land')
+ function near(){
+    const w=contact(sim.pos)
+    if(w){begin(w);return}
+    let best=null,t=Infinity
+    for(const body of worlds){
+       const range=tempDir.copy(body.centre).sub(sim.pos).length()
+       const alignment=tempDir.normalize().dot(sim.forward)
+       const height=range-body.r
+       if(height<=approachHeight(body)+2450&&alignment>Math.sqrt(Math.max(0,1-(body.r/range)**2))&&height<t){
+          best=body;t=height
+       }
+    }
+    if(aimed!==best){
+       aimed=best
+       toPlanet.classList.toggle('aimed',!!aimed)
+       toPlanet.title=aimed?'直接着陆 '+aimed.name+' · L 选择其他星球':'选择着陆星球 (L)'
+    }
+    const label=aimed?aimed.name+' ↓ '+(t>1000?(t/1000).toFixed(1)+' km':Math.round(t)+' m'):'星球着陆'
+    const node=toPlanet.querySelector('.destination')
+    if(node.textContent!==label)node.textContent=label
+    toPlanet.querySelector('kbd').textContent=aimed?String(aimed.type+1):'L'
+ }
+ function land(){if(aimed)begin(aimed);else chart(true)}
+ return {tick,reset,key,look,wheel,chart,stop,land,near,
+   get active(){return !!m},get choosing(){return choosing},get mode(){return m}}
+}

@@ -1,0 +1,78 @@
+import * as T from 'three'
+
+// Rock Face 03 · Dario Barresi / Rico Cilliers, Poly Haven, CC0.
+// Embedded by build.mjs. Normals and ORM must remain in linear data space.
+let maps
+export const mineralImages=()=>maps
+export async function loadRock(images){
+ const loader=new T.TextureLoader()
+ maps=await Promise.all(images.map(async (data,i)=>{
+    const tex=await loader.loadAsync('data:image/jpeg;base64,'+data)
+    tex.wrapS=tex.wrapT=T.RepeatWrapping
+    tex.anisotropy=4
+    tex.colorSpace=i===0?T.SRGBColorSpace:T.NoColorSpace
+    tex.name=['Fissures / albedo','Fissures / GL normal','Fissures / ARM'][i]
+    return tex
+ }))
+ images.length=0
+}
+
+// Project in metres, not in each instance's UVs. Project the normal slopes
+// onto the actual surface tangent plane so normals agree across axis blends.
+const paint=`
+  vec3 stoneUV=p*.364;
+  vec3 weights=wt*wt;
+  weights/=dot(weights,vec3(1.));
+  vec3 mineral=rockSample(rockBase,stoneUV,weights);
+  vec2 aoRough=rockSample(rockARM,stoneUV,weights).rg;
+  vec2 slopeX=texture2D(rockNormal,stoneUV.zy).xy*2.-1.;
+  vec2 slopeY=texture2D(rockNormal,stoneUV.xz).xy*2.-1.;
+  vec2 slopeZ=texture2D(rockNormal,stoneUV.xy).xy*2.-1.;
+  vec3 perturb=vec3(0.,slopeX.yx)*weights.x+vec3(slopeY.x,0.,slopeY.y)*weights.y+vec3(slopeZ,0.)*weights.z;
+  perturb-=slope*dot(slope,perturb);
+  float reflectance=dot(mineral,vec3(.24,.67,.09));
+  float pores=clamp((reflectance-.154)*5.4+.98,.23,1.82);
+  float cavity=smoothstep(.44,.99,aoRough.x);
+  float ledge=smoothstep(.32,.86,slope.y+.64*(face.r-.51)+.26*(grain.r-.5)+.39*(pores-.96));
+  float hardness=1.14;
+  float stoneRoughness=aoRough.y;
+  vec3 rockColor=diffuseColor.rgb;
+  #if REGION==2
+     // Packed snow fills sheltered recesses, exposed blue ice reflects skylight.
+     float frost=ledge*smoothstep(.26,.71,grain.r+.23*face.r-.19*(pores-.94));
+     vec3 schist=mix(vec3(.028,.054,.083),rockColor,clamp(.32+.63*crag,.15,.89));
+     schist=mix(schist,vec3(.056,.228,.325),.46*smoothstep(.29,.74,hills.r)*cavity);
+     rockColor=mix(schist,vec3(.63,.804,.933)*(.62+.65*grain.r),frost);
+     rockColor+=vec3(.056,.157,.208)*smoothstep(.62,.83,face.r)*cavity;
+     hardness=mix(1.02,.52,frost);
+     stoneRoughness=mix(clamp(.31+(aoRough.y-.65)*.72,.28,.73),.84,frost);
+     pores=mix(pores,1.,.45*frost);
+  #elif REGION==1
+     rockColor=mix(rockColor,mineral*vec3(2.03,.861,.434),.23);
+     rockColor+=vec3(.103,.041,.018)*ledge;
+     stoneRoughness=clamp(aoRough.y+.046,.67,.98);
+  #else
+     vec3 bare=mineral*vec3(.46,.619,.812);
+     rockColor=mix(rockColor,bare,.32);
+     float wet=1.-smoothstep(-.45,.75,p.y+.14*grain.r);
+     stoneRoughness=mix(aoRough.y,.35,wet);
+     rockColor*=1.-.34*wet;
+  #endif
+  diffuseColor.rgb=rockColor*pores*(.53+.54*cavity);
+`
+export function applyRock(shader){
+ if(!maps)return
+ const [base,normal,arm]=maps
+ Object.assign(shader.uniforms,{rockBase:{value:base},rockNormal:{value:normal},rockARM:{value:arm}})
+ shader.fragmentShader=`
+ uniform sampler2D rockBase,rockNormal,rockARM;
+ vec3 rockSample(sampler2D tex,vec3 uv,vec3 w){
+    return texture2D(tex,uv.zy).rgb*w.x+texture2D(tex,uv.xz).rgb*w.y+texture2D(tex,uv.xy).rgb*w.z;
+ }
+ `+shader.fragmentShader
+ .replace('#include <roughnessmap_fragment>',paint+'\n#include <roughnessmap_fragment>\n roughnessFactor=stoneRoughness;')
+ .replace('#include <normal_fragment_maps>',`
+    #include <normal_fragment_maps>
+    normal=normalize(normal+mat3(viewMatrix)*perturb*hardness);
+ `)
+}

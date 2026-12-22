@@ -52,9 +52,31 @@
 
 为便于现场演示，星际距离与轨道时间经过压缩。每个着陆点有半径约 63 米的步行区。切换窗口会自动暂停。
 
-## 使用许可
+## 从源码构建
 
-此仓库发布可离线运行的构建产物。自有 JavaScript 经过混淆与封装，开发源码、Blender 工程和制作脚本保留在本地。
+[源代码](src/) 和 [单文件游戏](index.html) 对应同一版本。网页里的 JavaScript 直接可读。只想玩游戏时可以单独复制 `index.html`。要修改游戏，请保留整个仓库。
+
+安装 Node.js 22 或更新版本，在仓库根目录运行以下命令。
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+`npm test` 和 `npm run build` 会在需要时从仓库自带的 `index.html` 还原模型和贴图。也可以运行 `npm run assets` 单独还原。这一步只补齐 `public/` 中缺失的文件，已有文件会保留。首次还原前，请保留下载的 `index.html`。构建完成后直接打开新的 `index.html`。
+
+| 想改什么 | 从哪里开始 |
+| --- | --- |
+| 启动页、展台与版本标识 | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
+| 飞行手感和驾驶舱 | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
+| 轨道、虫洞和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/barrier.js](src/barrier.js) |
+| 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
+| 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |
+
+构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。GLB 模型使用 gzip 压缩。八份运行素材只在 HTML 中存储一次。Blender 制作工程和渲染视频未随网页发布。
+
+## 使用许可
 
 - **自有程序代码** © 2026 yoshikizh，采用 [MIT License](LICENSE)。
 - **自有美术资产** 包括模型、角色动画和原创贴图，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。复用时请标注作者、作品和许可链接，说明做过的修改。署名可写为 [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
