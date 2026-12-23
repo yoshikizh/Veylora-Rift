@@ -1,5 +1,5 @@
 import {Vector3 as V,MathUtils as M,Euler,Quaternion} from 'three'
-import {systems,gateRoute,heading,exitPoint} from './systems.js'
+import {systems,gateRoute,heading,exitPoint,spaceFar,cruiseSpeed,maxSpeed,speedFactor} from './systems.js'
 
 export const duration=12.7
 export function pulseAt(u,peak,width){return Math.exp(-(((u-peak)/width)**2))}
@@ -56,7 +56,7 @@ export class Jump {
           sim.forward.set(0,0,-1).applyQuaternion(sim.q)
           sim.up.set(0,1,0).applyQuaternion(sim.q)
        }
-       sim.vel.copy(this.dir).multiplyScalar(Math.min(305,(.09+10.92*u*(1-u)**2)*this.end*this.length/this.time))
+       sim.vel.copy(this.dir).multiplyScalar(Math.min(maxSpeed,(.09+10.92*u*(1-u)**2)*this.end*this.length/this.time))
        if(u===1||sim.pos.distanceTo(this.mouth.centre)<=this.mouth.r)this.capture(sim)
     }else{
        this.u=Math.min(1,this.t/duration)
@@ -70,7 +70,7 @@ export class Jump {
        if(this.u===1){
           this.done=true
           this.stop(sim)
-          sim.throttle=sim.system?.036:.16;sim.vel.copy(sim.forward).multiplyScalar(sim.throttle*132)
+          sim.throttle=(sim.system?.036:.16)/speedFactor;sim.vel.copy(sim.forward).multiplyScalar(sim.throttle*cruiseSpeed)
        }
     }
  }
@@ -80,7 +80,7 @@ export class Jump {
    const dive=tunnel?1:M.smoothstep(1-sim.pos.distanceTo(this.mouth.centre)/(this.mouth.r*6),0,.83)
    const rush=tunnel?pulseAt(u,.215,.09)+pulseAt(u,.772,.058):0
    const pivot=tunnel?this.orientation.clone().slerp(new Quaternion(),M.smoothstep(u,.28,.52)):sim.renderQ
-   cam.near=.42;cam.far=82000
+   cam.near=.42;cam.far=spaceFar
    const base=lens(cam.aspect),shift=1-M.smoothstep(u,.64,.96)
    const close=tunnel?shift:dive
    const shake=.072*rush

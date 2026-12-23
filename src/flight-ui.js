@@ -61,7 +61,7 @@ export function instruments(){
  document.body.append(panel)
  const description=$('p-desc').textContent
  const surfaceKeys=[['WASD','行走'],['Shift','奔跑'],['拖动鼠标','环视'],['滚轮','调整距离'],['空格','跳跃'],['E','下船 / 就近登船'],['R','自动返船'],['T','登船后起飞'],['Enter','跳过当前动画'],['Esc / P','暂停 / 继续']]
- const rows=[['J','引导穿越虫洞 / 取消接近'],['V','星系图'],['L','选择着陆星球'],['1 / 2 / 3 / 4','飞往指定星球'],['W / S','加速 / 减速至倒车'],['拖动鼠标','按方向持续转向'],['A / D','向左 / 向右转'],['↑ / ↓','抬头 / 低头'],['Q / E','向左 / 向右翻滚'],['空格 / Z','上升 / 下降（或 Ctrl）'],['Shift','加力推进'],['X','制动至悬停'],['C','驾驶舱 / 第三人称'],['Alt + 拖动','自由观察'],['G','航线辅助'],['F','全屏切换'],['M','音效开关'],['Esc / P','暂停 / 继续']]
+ const rows=[['J','引导穿越虫洞 / 取消接近'],['U','恒星观测 / 手动接管'],['V','星系图'],['L','选择着陆星球'],['1 / 2 / 3 / 4','飞往指定星球'],['W / S','加速 / 减速至倒车'],['拖动鼠标','按方向持续转向'],['A / D','向左 / 向右转'],['↑ / ↓','抬头 / 低头'],['Q / E','向左 / 向右翻滚'],['空格 / Z','上升 / 下降（或 Ctrl）'],['Shift','加力推进'],['X','制动至悬停'],['C','驾驶舱 / 第三人称'],['Alt + 拖动','自由观察'],['G','航线辅助'],['F','全屏切换'],['M','音效开关'],['Esc / P','暂停 / 继续']]
  const manual=list=>$('manual').innerHTML=list.map(([key,txt])=>'<div><kbd>'+key+'</kbd>'+txt+'</div>').join('')
  $('bearing').innerHTML=Array.from({length:13},(_,i)=>'<i></i>').join('')
  const tape=[...$('bearing').children],steps=[...$('f-steps').children]
@@ -140,7 +140,7 @@ export function instruments(){
    panel.classList.remove('cockpit')
  }
  function pause(p,wrecked,boarding,surface=false,remote=false,trip=null){
-   if(p)manual(surface?surfaceKeys:trip?[['J','接近中取消'],['Enter','跳过穿梭'],['P','继续']]:remote?rows.filter(([code])=>!['G','L','1 / 2 / 3 / 4'].includes(code)):rows)
+   if(p)manual(surface?surfaceKeys:trip?[['J','接近中取消'],['Enter','跳过穿梭'],['P','继续']]:remote?rows.filter(([code])=>!['G','L','U','1 / 2 / 3 / 4'].includes(code)):rows)
    $('p-desc').textContent=surface?'按 H 加快或恢复光照变化。下船后靠近信标完成勘测。离开飞船较远时可以按 R 自动返船。登船后按 T 返回轨道，再按 L 选择下一颗星球。':description+' 按 L 选择着陆星球，也可以手动靠近星球自动进场。'
    if(remote)$('p-desc').textContent='霁蓝星系仅供远观，接近能量屏障会自动减速，可以沿屏障侧向飞行。按 V 查看轨道与虫洞位置，按 J 返回羲和星系。'
    if(trip)$('p-desc').textContent='正在前往'+trip.target.name+'。接近洞口时可按 J 取消。'

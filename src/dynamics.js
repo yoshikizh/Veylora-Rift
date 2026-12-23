@@ -1,5 +1,5 @@
 import {Vector3 as V,Quaternion as Q,MathUtils as M} from 'three'
-import {home,systemSolids,observationRadius} from './systems.js'
+import {home,systemSolids,observationRadius,flightRadius,cruiseSpeed,maxSpeed,speedFactor,solarLimit,solarGap} from './systems.js'
 const {clamp,damp}=M
 const Z=new V(0,0,1)
 export const station=[0,0,-2260]
@@ -66,7 +66,7 @@ export function guidance(sim){
  const transit=range<next[3]*.65 && sim.forward.dot(delta)>0
  const cruise=error>.96?.02:error>.36?.37:.8
  return {yaw:transit?0:clamp(yaw*1.82,-1,1),pitch:transit?0:clamp(pitch*1.82,-1,1),
-         accel:clamp((cruise-sim.throttle)*8,-1,1),brake:!transit&&error>1.2}
+         accel:clamp((cruise/speedFactor-sim.throttle)*8,-1,1),brake:!transit&&error>1.2}
 }
 export class FlightDynamics{
  constructor(solids=[]){
@@ -80,14 +80,15 @@ export class FlightDynamics{
     this.q.identity();this.renderQ.identity()
     this.forward.set(0,0,-1);this.up.set(0,1,0)
     this.pitch=this.yaw=this.roll=this.bank=0
-    this.energy=this.shield=100;this.throttle=.22;this.boost=0;this.hot=false
+    this.energy=this.shield=100;this.throttle=29/cruiseSpeed;this.boost=0;this.hot=false
     this.cooldown=this.quiet=this.kick=0;this.checkpoint=0;this.elapsed=0;this.finish=0;this.wrecked=false
     this.system=0;this.events=[];this.limiting=false
  }
  update(dt,inputs){
     this.events.length=0
     if(this.wrecked)return
-    const n=Math.ceil(dt*120)
+    // Substep fast approaches so even the smallest rocks cannot be skipped.
+    const n=Math.ceil(dt*Math.max(120,this.vel.length()/6))
     for(let i=0;i<n&&!this.wrecked;i++)this.step(dt/n,inputs)
  }
  step(dt,k){
@@ -108,12 +109,24 @@ export class FlightDynamics{
     this.energy=clamp(this.energy+(afterburn?-23:10)*dt,0,100)
     if(this.energy<=0)this.hot=true
     this.boost=damp(this.boost,+!!afterburn,4.4,dt)
-    const targetSpeed=132*this.throttle*(1-this.boost)+305*this.boost
-    this.aim.copy(this.forward).multiplyScalar(targetSpeed).addScaledVector(this.up,(k.lift||0)*48)
+    const targetSpeed=cruiseSpeed*this.throttle*(1-this.boost)+maxSpeed*this.boost
+    this.aim.copy(this.forward).multiplyScalar(targetSpeed).addScaledVector(this.up,(k.lift||0)*48).clampLength(0,maxSpeed)
     if(k.brake)this.aim.setScalar(0)
     this.vel.lerp(this.aim,1-Math.exp(-dt*(k.brake?5.8:2.74)))
     if(k.brake&&this.vel.length()<.1)this.vel.setScalar(0)
-    this.old.copy(this.pos);this.pos.addScaledVector(this.vel,dt)
+    this.old.copy(this.pos)
+    if(!this.system&&solarGap(this)<2500){
+       // Only cancel the inward component. Reverse and lateral flight stay live.
+       const n=this.delta.subVectors(this.pos,home.star.centre)
+       const gap=n.length()-solarLimit
+       if(n.lengthSq()<1e-8)n.set(0,0,1)
+       n.normalize()
+       if(gap<0)this.pos.copy(home.star.centre).addScaledVector(n,solarLimit)
+       const closing=-n.dot(this.vel),cap=Math.max(0,gap*.92)
+       if(closing>cap)this.vel.addScaledVector(n,closing-cap)
+       if(gap<.1&&this.throttle>0&&this.forward.dot(n)<-.98&&!k.accel)this.throttle=0
+    }
+    this.pos.addScaledVector(this.vel,dt)
     this.quiet+=dt;this.cooldown=Math.max(0,this.cooldown-dt)
     this.kick*=Math.exp(-5*dt)
     if(this.quiet>5)this.shield=Math.min(100,this.shield+dt*4.5)
@@ -150,7 +163,7 @@ export class FlightDynamics{
     if(this.system){
        const dist=this.pos.length(),margin=observationRadius-dist
        if(margin>365)this.limiting=false
-       if(margin<250){
+       if(margin<Math.max(250,this.vel.length()/1.22+15)){
           const outward=this.delta.copy(this.pos).normalize()
           const closing=this.vel.dot(outward)
           const cap=Math.max(0,margin*1.22)
@@ -160,8 +173,8 @@ export class FlightDynamics{
              this.limiting=true;this.events.push('vista')
           }
        }
-    }else if(this.pos.length()>43200){
-       this.pos.setLength(43195);this.vel.copy(this.pos).setLength(-18);this.throttle=0;this.boost=0
+    }else if(this.pos.length()>flightRadius){
+       this.pos.setLength(flightRadius-5);this.vel.copy(this.pos).setLength(-18);this.throttle=0;this.boost=0
        if(!this.cooldown){this.events.push('limit');this.cooldown=1}
     }
  }

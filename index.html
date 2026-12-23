@@ -345,7 +345,12 @@ body.flying canvas{cursor:crosshair}
 @media(max-width:610px){#surface #day-speed{top:calc(var(--gap) + 47px);height:30px;font-size:11px}}
 
 /* Interstellar navigation and annotated orbital chart */
-#flight #system-map,#flight #f-jump,#flight #chart-jump{display:flex;align-items:center;gap:7px}
+#flight #system-map,#flight #f-jump,#flight #chart-jump,#flight #f-sun{display:flex;align-items:center;gap:7px}
+#flight #f-sun{border:1px solid #ffc67373;background:#251609b8;color:#ffd49d;padding:0 11px;height:30px;margin-top:6px;font-size:12px;letter-spacing:.05em}
+#flight #f-sun:hover{background:#733b17e3;color:white}
+#flight #f-sun kbd{font:600 11px Consolas;border:1px solid #ffce9261;border-radius:4px;padding:1px 4px}
+#flight:is(.boarding,.exploring,.jumping,.abroad) #f-sun,#flight.observing :is(#f-steps,#f-guide){display:none}
+@media(max-width:760px),(max-height:560px){#flight #f-sun{height:23px;font-size:11px;margin-top:4px}}
 #flight #system-map{border:1px solid #a5dfff4a;background:#061424a6;margin-top:12px;font-size:12px;padding:0 11px;height:30px;letter-spacing:.05em}
 #flight #system-map:hover,#flight #f-jump:hover{background:#342765d4;color:#fff}
 #flight #system-map svg{color:#8cefff}
@@ -446,6 +451,15 @@ body.flying canvas{cursor:crosshair}
 #flight #field-warning[hidden],#flight:is(.charting,.boarding,.jumping,.exploring) #field-warning{display:none}
 #flight:has(#field-warning:not([hidden])) #f-toast{top:calc(var(--gap) + 97px)}
 @media(max-width:760px){#flight #field-warning{top:25%;font-size:11px;gap:6px;padding:5px 9px}}
+@media(max-width:1180px){
+ #flight.cockpit #field-warning{top:calc(var(--gap) + 146px)}
+ #flight.cockpit #f-toast{top:calc(var(--gap) + 148px)}
+ #flight.cockpit:has(#field-warning:not([hidden])) #f-toast{top:calc(var(--gap) + 184px)}
+}
+@media(max-width:650px){
+ #flight #field-warning{top:max(22%,148px)}
+ #flight:has(#field-warning:not([hidden])) #f-toast{top:max(28%,184px)}
+}
 </style></head>
 <body>
 <canvas id="space" aria-label="星鸢号与飞行员三维展示，拖动旋转，滚轮缩放"></canvas>
@@ -1732,9 +1746,9 @@ THE SOFTWARE.
      * @param {number} [offset=0] - The offset into the array.
      * @return {Vector2} A reference to this vector.
      */
-    fromArray(array, offset = 0) {
-      this.x = array[offset];
-      this.y = array[offset + 1];
+    fromArray(array, offset2 = 0) {
+      this.x = array[offset2];
+      this.y = array[offset2 + 1];
       return this;
     }
     /**
@@ -1745,9 +1759,9 @@ THE SOFTWARE.
      * @param {number} [offset=0] - Index of the first element in the array.
      * @return {Array<number>} The vector components.
      */
-    toArray(array = [], offset = 0) {
-      array[offset] = this.x;
-      array[offset + 1] = this.y;
+    toArray(array = [], offset2 = 0) {
+      array[offset2] = this.x;
+      array[offset2 + 1] = this.y;
       return array;
     }
     /**
@@ -2365,11 +2379,11 @@ THE SOFTWARE.
      * @param {number} [offset=0] - The offset into the array.
      * @return {Quaternion} A reference to this quaternion.
      */
-    fromArray(array, offset = 0) {
-      this._x = array[offset];
-      this._y = array[offset + 1];
-      this._z = array[offset + 2];
-      this._w = array[offset + 3];
+    fromArray(array, offset2 = 0) {
+      this._x = array[offset2];
+      this._y = array[offset2 + 1];
+      this._z = array[offset2 + 2];
+      this._w = array[offset2 + 3];
       this._onChangeCallback();
       return this;
     }
@@ -2381,11 +2395,11 @@ THE SOFTWARE.
      * @param {number} [offset=0] - Index of the first element in the array.
      * @return {Array<number>} The quaternion components.
      */
-    toArray(array = [], offset = 0) {
-      array[offset] = this._x;
-      array[offset + 1] = this._y;
-      array[offset + 2] = this._z;
-      array[offset + 3] = this._w;
+    toArray(array = [], offset2 = 0) {
+      array[offset2] = this._x;
+      array[offset2 + 1] = this._y;
+      array[offset2 + 2] = this._z;
+      array[offset2 + 3] = this._w;
       return array;
     }
     /**
@@ -3265,10 +3279,10 @@ THE SOFTWARE.
      * @param {number} [offset=0] - The offset into the array.
      * @return {Vector3} A reference to this vector.
      */
-    fromArray(array, offset = 0) {
-      this.x = array[offset];
-      this.y = array[offset + 1];
-      this.z = array[offset + 2];
+    fromArray(array, offset2 = 0) {
+      this.x = array[offset2];
+      this.y = array[offset2 + 1];
+      this.z = array[offset2 + 2];
       return this;
     }
     /**
@@ -3279,10 +3293,10 @@ THE SOFTWARE.
      * @param {number} [offset=0] - Index of the first element in the array.
      * @return {Array<number>} The vector components.
      */
-    toArray(array = [], offset = 0) {
-      array[offset] = this.x;
-      array[offset + 1] = this.y;
-      array[offset + 2] = this.z;
+    toArray(array = [], offset2 = 0) {
+      array[offset2] = this.x;
+      array[offset2 + 1] = this.y;
+      array[offset2 + 2] = this.z;
       return array;
     }
     /**
@@ -3773,9 +3787,9 @@ THE SOFTWARE.
      * @param {number} [offset=0] - Index of the first element in the array.
      * @return {Matrix3} A reference to this matrix.
      */
-    fromArray(array, offset = 0) {
+    fromArray(array, offset2 = 0) {
       for (let i = 0; i < 9; i++) {
-        this.elements[i] = array[i + offset];
+        this.elements[i] = array[i + offset2];
       }
       return this;
     }
@@ -3787,17 +3801,17 @@ THE SOFTWARE.
      * @param {number} [offset=0] - Index of the first element in the array.
      * @return {Array<number>} The matrix elements in column-major order.
      */
-    toArray(array = [], offset = 0) {
+    toArray(array = [], offset2 = 0) {
       const te = this.elements;
-      array[offset] = te[0];
-      array[offset + 1] = te[1];
-      array[offset + 2] = te[2];
-      array[offset + 3] = te[3];
-      array[offset + 4] = te[4];
-      array[offset + 5] = te[5];
-      array[offset + 6] = te[6];
-      array[offset + 7] = te[7];
-      array[offset + 8] = te[8];
+      array[offset2] = te[0];
+      array[offset2 + 1] = te[1];
+      array[offset2 + 2] = te[2];
+      array[offset2 + 3] = te[3];
+      array[offset2 + 4] = te[4];
+      array[offset2 + 5] = te[5];
+      array[offset2 + 6] = te[6];
+      array[offset2 + 7] = te[7];
+      array[offset2 + 8] = te[8];
       return array;
     }
     /**
@@ -5150,11 +5164,11 @@ THE SOFTWARE.
      * @param {number} [offset=0] - The offset into the array.
      * @return {Vector4} A reference to this vector.
      */
-    fromArray(array, offset = 0) {
-      this.x = array[offset];
-      this.y = array[offset + 1];
-      this.z = array[offset + 2];
-      this.w = array[offset + 3];
+    fromArray(array, offset2 = 0) {
+      this.x = array[offset2];
+      this.y = array[offset2 + 1];
+      this.z = array[offset2 + 2];
+      this.w = array[offset2 + 3];
       return this;
     }
     /**
@@ -5165,11 +5179,11 @@ THE SOFTWARE.
      * @param {number} [offset=0] - Index of the first element in the array.
      * @return {Array<number>} The vector components.
      */
-    toArray(array = [], offset = 0) {
-      array[offset] = this.x;
-      array[offset + 1] = this.y;
-      array[offset + 2] = this.z;
-      array[offset + 3] = this.w;
+    toArray(array = [], offset2 = 0) {
+      array[offset2] = this.x;
+      array[offset2 + 1] = this.y;
+      array[offset2 + 2] = this.z;
+      array[offset2 + 3] = this.w;
       return array;
     }
     /**
@@ -5946,9 +5960,9 @@ THE SOFTWARE.
      * @param {Vector3} offset - The offset that should be used to translate the bounding box.
      * @return {Box3} A reference to this bounding box.
      */
-    translate(offset) {
-      this.min.add(offset);
-      this.max.add(offset);
+    translate(offset2) {
+      this.min.add(offset2);
+      this.max.add(offset2);
       return this;
     }
     /**
@@ -6200,8 +6214,8 @@ THE SOFTWARE.
      * @param {Vector3} offset - The offset.
      * @return {Sphere} A reference to this sphere.
      */
-    translate(offset) {
-      this.center.add(offset);
+    translate(offset2) {
+      this.center.add(offset2);
       return this;
     }
     /**
@@ -7733,9 +7747,9 @@ THE SOFTWARE.
      * @param {number} [offset=0] - Index of the first element in the array.
      * @return {Matrix4} A reference to this matrix.
      */
-    fromArray(array, offset = 0) {
+    fromArray(array, offset2 = 0) {
       for (let i = 0; i < 16; i++) {
-        this.elements[i] = array[i + offset];
+        this.elements[i] = array[i + offset2];
       }
       return this;
     }
@@ -7747,24 +7761,24 @@ THE SOFTWARE.
      * @param {number} [offset=0] - Index of the first element in the array.
      * @return {Array<number>} The matrix elements in column-major order.
      */
-    toArray(array = [], offset = 0) {
+    toArray(array = [], offset2 = 0) {
       const te = this.elements;
-      array[offset] = te[0];
-      array[offset + 1] = te[1];
-      array[offset + 2] = te[2];
-      array[offset + 3] = te[3];
-      array[offset + 4] = te[4];
-      array[offset + 5] = te[5];
-      array[offset + 6] = te[6];
-      array[offset + 7] = te[7];
-      array[offset + 8] = te[8];
-      array[offset + 9] = te[9];
-      array[offset + 10] = te[10];
-      array[offset + 11] = te[11];
-      array[offset + 12] = te[12];
-      array[offset + 13] = te[13];
-      array[offset + 14] = te[14];
-      array[offset + 15] = te[15];
+      array[offset2] = te[0];
+      array[offset2 + 1] = te[1];
+      array[offset2 + 2] = te[2];
+      array[offset2 + 3] = te[3];
+      array[offset2 + 4] = te[4];
+      array[offset2 + 5] = te[5];
+      array[offset2 + 6] = te[6];
+      array[offset2 + 7] = te[7];
+      array[offset2 + 8] = te[8];
+      array[offset2 + 9] = te[9];
+      array[offset2 + 10] = te[10];
+      array[offset2 + 11] = te[11];
+      array[offset2 + 12] = te[12];
+      array[offset2 + 13] = te[13];
+      array[offset2 + 14] = te[14];
+      array[offset2 + 15] = te[15];
       return array;
     }
   };
@@ -8034,11 +8048,11 @@ THE SOFTWARE.
      * @param {number} [offset=0] - Index of the first element in the array.
      * @return {Array<number,number,number,string>} The Euler components.
      */
-    toArray(array = [], offset = 0) {
-      array[offset] = this._x;
-      array[offset + 1] = this._y;
-      array[offset + 2] = this._z;
-      array[offset + 3] = this._order;
+    toArray(array = [], offset2 = 0) {
+      array[offset2] = this._x;
+      array[offset2 + 1] = this._y;
+      array[offset2 + 2] = this._z;
+      array[offset2 + 3] = this._order;
       return array;
     }
     _onChange(callback) {
@@ -10126,10 +10140,10 @@ THE SOFTWARE.
      * @param {number} [offset=0] - The offset into the array.
      * @return {Color} A reference to this color.
      */
-    fromArray(array, offset = 0) {
-      this.r = array[offset];
-      this.g = array[offset + 1];
-      this.b = array[offset + 2];
+    fromArray(array, offset2 = 0) {
+      this.r = array[offset2];
+      this.g = array[offset2 + 1];
+      this.b = array[offset2 + 2];
       return this;
     }
     /**
@@ -10140,10 +10154,10 @@ THE SOFTWARE.
      * @param {number} [offset=0] - Index of the first element in the array.
      * @return {Array<number>} The color components.
      */
-    toArray(array = [], offset = 0) {
-      array[offset] = this.r;
-      array[offset + 1] = this.g;
-      array[offset + 2] = this.b;
+    toArray(array = [], offset2 = 0) {
+      array[offset2] = this.r;
+      array[offset2 + 1] = this.g;
+      array[offset2 + 2] = this.b;
       return array;
     }
     /**
@@ -10952,8 +10966,8 @@ THE SOFTWARE.
      * @param {number} [offset=0] - The offset in this buffer attribute's array.
      * @return {BufferAttribute} A reference to this instance.
      */
-    set(value, offset = 0) {
-      this.array.set(value, offset);
+    set(value, offset2 = 0) {
+      this.array.set(value, offset2);
       return this;
     }
     /**
@@ -13477,8 +13491,8 @@ THE SOFTWARE.
      * @param {number} [offset=0] - The offset in this interleaved buffer's array.
      * @return {InterleavedBuffer} A reference to this instance.
      */
-    set(value, offset = 0) {
-      this.array.set(value, offset);
+    set(value, offset2 = 0) {
+      this.array.set(value, offset2);
       return this;
     }
     /**
@@ -13548,12 +13562,12 @@ THE SOFTWARE.
      * @param {number} offset - The attribute offset into the buffer.
      * @param {boolean} [normalized=false] - Whether the data are normalized or not.
      */
-    constructor(interleavedBuffer, itemSize, offset, normalized = false) {
+    constructor(interleavedBuffer, itemSize, offset2, normalized = false) {
       this.isInterleavedBufferAttribute = true;
       this.name = "";
       this.data = interleavedBuffer;
       this.itemSize = itemSize;
-      this.offset = offset;
+      this.offset = offset2;
       this.normalized = normalized;
     }
     /**
@@ -14722,8 +14736,8 @@ THE SOFTWARE.
      * @param {Vector3} offset - The offset vector.
      * @return {Plane} A reference to this plane.
      */
-    translate(offset) {
-      this.constant -= offset.dot(this.normal);
+    translate(offset2) {
+      this.constant -= offset2.dot(this.normal);
       return this;
     }
     /**
@@ -14856,8 +14870,8 @@ THE SOFTWARE.
      */
     intersectsSprite(sprite) {
       _sphere$3.center.set(0, 0, 0);
-      const offset = _defaultSpriteCenter.distanceTo(sprite.center);
-      _sphere$3.radius = 0.7071067811865476 + offset;
+      const offset2 = _defaultSpriteCenter.distanceTo(sprite.center);
+      _sphere$3.radius = 0.7071067811865476 + offset2;
       _sphere$3.applyMatrix4(sprite.matrixWorld);
       return this.intersectsSphere(_sphere$3);
     }
@@ -18165,9 +18179,9 @@ THE SOFTWARE.
      * @return {TypedArray} The result buffer.
      */
     copySampleValue_(index) {
-      const result = this.resultBuffer, values = this.sampleValues, stride = this.valueSize, offset = index * stride;
+      const result = this.resultBuffer, values = this.sampleValues, stride = this.valueSize, offset2 = index * stride;
       for (let i = 0; i !== stride; ++i) {
-        result[i] = values[offset + i];
+        result[i] = values[offset2 + i];
       }
       return result;
     }
@@ -18554,9 +18568,9 @@ THE SOFTWARE.
         const timeNext = times[i + 1];
         if (time !== timeNext && (i !== 1 || time !== times[0])) {
           if (!smoothInterpolation) {
-            const offset = i * stride, offsetP = offset - stride, offsetN = offset + stride;
+            const offset2 = i * stride, offsetP = offset2 - stride, offsetN = offset2 + stride;
             for (let j = 0; j !== stride; ++j) {
-              const value = values[offset + j];
+              const value = values[offset2 + j];
               if (value !== values[offsetP + j] || value !== values[offsetN + j]) {
                 keep = true;
                 break;
@@ -18673,9 +18687,9 @@ THE SOFTWARE.
     }
     interpolate_(i1, t0, t, t1) {
       const result = this.resultBuffer, values = this.sampleValues, stride = this.valueSize, alpha = (t - t0) / (t1 - t0);
-      let offset = i1 * stride;
-      for (let end2 = offset + stride; offset !== end2; offset += 4) {
-        Quaternion.slerpFlat(result, 0, values, offset - stride, values, offset, alpha);
+      let offset2 = i1 * stride;
+      for (let end2 = offset2 + stride; offset2 !== end2; offset2 += 4) {
+        Quaternion.slerpFlat(result, 0, values, offset2 - stride, values, offset2, alpha);
       }
       return result;
     }
@@ -20474,17 +20488,17 @@ THE SOFTWARE.
      * @param {number} weight - The weight.
      */
     accumulate(accuIndex, weight) {
-      const buffer = this.buffer, stride = this.valueSize, offset = accuIndex * stride + stride;
+      const buffer = this.buffer, stride = this.valueSize, offset2 = accuIndex * stride + stride;
       let currentWeight = this.cumulativeWeight;
       if (currentWeight === 0) {
         for (let i = 0; i !== stride; ++i) {
-          buffer[offset + i] = buffer[i];
+          buffer[offset2 + i] = buffer[i];
         }
         currentWeight = weight;
       } else {
         currentWeight += weight;
         const mix = weight / currentWeight;
-        this._mixBufferRegion(buffer, offset, 0, mix, stride);
+        this._mixBufferRegion(buffer, offset2, 0, mix, stride);
       }
       this.cumulativeWeight = currentWeight;
     }
@@ -20494,11 +20508,11 @@ THE SOFTWARE.
      * @param {number} weight - The weight.
      */
     accumulateAdditive(weight) {
-      const buffer = this.buffer, stride = this.valueSize, offset = stride * this._addIndex;
+      const buffer = this.buffer, stride = this.valueSize, offset2 = stride * this._addIndex;
       if (this.cumulativeWeightAdditive === 0) {
         this._setIdentity();
       }
-      this._mixBufferRegionAdditive(buffer, offset, 0, weight, stride);
+      this._mixBufferRegionAdditive(buffer, offset2, 0, weight, stride);
       this.cumulativeWeightAdditive += weight;
     }
     /**
@@ -20507,25 +20521,25 @@ THE SOFTWARE.
      * @param {number} accuIndex - The accumulation index.
      */
     apply(accuIndex) {
-      const stride = this.valueSize, buffer = this.buffer, offset = accuIndex * stride + stride, weight = this.cumulativeWeight, weightAdditive = this.cumulativeWeightAdditive, binding = this.binding;
+      const stride = this.valueSize, buffer = this.buffer, offset2 = accuIndex * stride + stride, weight = this.cumulativeWeight, weightAdditive = this.cumulativeWeightAdditive, binding = this.binding;
       this.cumulativeWeight = 0;
       this.cumulativeWeightAdditive = 0;
       if (weight < 1) {
         const originalValueOffset = stride * this._origIndex;
         this._mixBufferRegion(
           buffer,
-          offset,
+          offset2,
           originalValueOffset,
           1 - weight,
           stride
         );
       }
       if (weightAdditive > 0) {
-        this._mixBufferRegionAdditive(buffer, offset, this._addIndex * stride, 1, stride);
+        this._mixBufferRegionAdditive(buffer, offset2, this._addIndex * stride, 1, stride);
       }
       for (let i = stride, e = stride + stride; i !== e; ++i) {
         if (buffer[i] !== buffer[i + stride]) {
-          binding.setValue(buffer, offset);
+          binding.setValue(buffer, offset2);
           break;
         }
       }
@@ -20618,15 +20632,15 @@ THE SOFTWARE.
       this._targetGroup = targetGroup;
       this._bindings = targetGroup.subscribe_(path2, parsedPath);
     }
-    getValue(array, offset) {
+    getValue(array, offset2) {
       this.bind();
       const firstValidIndex = this._targetGroup.nCachedObjects_, binding = this._bindings[firstValidIndex];
-      if (binding !== void 0) binding.getValue(array, offset);
+      if (binding !== void 0) binding.getValue(array, offset2);
     }
-    setValue(array, offset) {
+    setValue(array, offset2) {
       const bindings = this._bindings;
       for (let i = this._targetGroup.nCachedObjects_, n = bindings.length; i !== n; ++i) {
-        bindings[i].setValue(array, offset);
+        bindings[i].setValue(array, offset2);
       }
     }
     bind() {
@@ -20773,85 +20787,85 @@ THE SOFTWARE.
     _setValue_unavailable() {
     }
     // Getters
-    _getValue_direct(buffer, offset) {
-      buffer[offset] = this.targetObject[this.propertyName];
+    _getValue_direct(buffer, offset2) {
+      buffer[offset2] = this.targetObject[this.propertyName];
     }
-    _getValue_array(buffer, offset) {
+    _getValue_array(buffer, offset2) {
       const source = this.resolvedProperty;
       for (let i = 0, n = source.length; i !== n; ++i) {
-        buffer[offset++] = source[i];
+        buffer[offset2++] = source[i];
       }
     }
-    _getValue_arrayElement(buffer, offset) {
-      buffer[offset] = this.resolvedProperty[this.propertyIndex];
+    _getValue_arrayElement(buffer, offset2) {
+      buffer[offset2] = this.resolvedProperty[this.propertyIndex];
     }
-    _getValue_toArray(buffer, offset) {
-      this.resolvedProperty.toArray(buffer, offset);
+    _getValue_toArray(buffer, offset2) {
+      this.resolvedProperty.toArray(buffer, offset2);
     }
     // Direct
-    _setValue_direct(buffer, offset) {
-      this.targetObject[this.propertyName] = buffer[offset];
+    _setValue_direct(buffer, offset2) {
+      this.targetObject[this.propertyName] = buffer[offset2];
     }
-    _setValue_direct_setNeedsUpdate(buffer, offset) {
-      this.targetObject[this.propertyName] = buffer[offset];
+    _setValue_direct_setNeedsUpdate(buffer, offset2) {
+      this.targetObject[this.propertyName] = buffer[offset2];
       this.targetObject.needsUpdate = true;
     }
-    _setValue_direct_setMatrixWorldNeedsUpdate(buffer, offset) {
-      this.targetObject[this.propertyName] = buffer[offset];
+    _setValue_direct_setMatrixWorldNeedsUpdate(buffer, offset2) {
+      this.targetObject[this.propertyName] = buffer[offset2];
       this.targetObject.matrixWorldNeedsUpdate = true;
     }
     // EntireArray
-    _setValue_array(buffer, offset) {
+    _setValue_array(buffer, offset2) {
       const dest = this.resolvedProperty;
       for (let i = 0, n = dest.length; i !== n; ++i) {
-        dest[i] = buffer[offset++];
+        dest[i] = buffer[offset2++];
       }
     }
-    _setValue_array_setNeedsUpdate(buffer, offset) {
+    _setValue_array_setNeedsUpdate(buffer, offset2) {
       const dest = this.resolvedProperty;
       for (let i = 0, n = dest.length; i !== n; ++i) {
-        dest[i] = buffer[offset++];
+        dest[i] = buffer[offset2++];
       }
       this.targetObject.needsUpdate = true;
     }
-    _setValue_array_setMatrixWorldNeedsUpdate(buffer, offset) {
+    _setValue_array_setMatrixWorldNeedsUpdate(buffer, offset2) {
       const dest = this.resolvedProperty;
       for (let i = 0, n = dest.length; i !== n; ++i) {
-        dest[i] = buffer[offset++];
+        dest[i] = buffer[offset2++];
       }
       this.targetObject.matrixWorldNeedsUpdate = true;
     }
     // ArrayElement
-    _setValue_arrayElement(buffer, offset) {
-      this.resolvedProperty[this.propertyIndex] = buffer[offset];
+    _setValue_arrayElement(buffer, offset2) {
+      this.resolvedProperty[this.propertyIndex] = buffer[offset2];
     }
-    _setValue_arrayElement_setNeedsUpdate(buffer, offset) {
-      this.resolvedProperty[this.propertyIndex] = buffer[offset];
+    _setValue_arrayElement_setNeedsUpdate(buffer, offset2) {
+      this.resolvedProperty[this.propertyIndex] = buffer[offset2];
       this.targetObject.needsUpdate = true;
     }
-    _setValue_arrayElement_setMatrixWorldNeedsUpdate(buffer, offset) {
-      this.resolvedProperty[this.propertyIndex] = buffer[offset];
+    _setValue_arrayElement_setMatrixWorldNeedsUpdate(buffer, offset2) {
+      this.resolvedProperty[this.propertyIndex] = buffer[offset2];
       this.targetObject.matrixWorldNeedsUpdate = true;
     }
     // HasToFromArray
-    _setValue_fromArray(buffer, offset) {
-      this.resolvedProperty.fromArray(buffer, offset);
+    _setValue_fromArray(buffer, offset2) {
+      this.resolvedProperty.fromArray(buffer, offset2);
     }
-    _setValue_fromArray_setNeedsUpdate(buffer, offset) {
-      this.resolvedProperty.fromArray(buffer, offset);
+    _setValue_fromArray_setNeedsUpdate(buffer, offset2) {
+      this.resolvedProperty.fromArray(buffer, offset2);
       this.targetObject.needsUpdate = true;
     }
-    _setValue_fromArray_setMatrixWorldNeedsUpdate(buffer, offset) {
-      this.resolvedProperty.fromArray(buffer, offset);
+    _setValue_fromArray_setMatrixWorldNeedsUpdate(buffer, offset2) {
+      this.resolvedProperty.fromArray(buffer, offset2);
       this.targetObject.matrixWorldNeedsUpdate = true;
     }
-    _getValue_unbound(targetArray, offset) {
+    _getValue_unbound(targetArray, offset2) {
       this.bind();
-      this.getValue(targetArray, offset);
+      this.getValue(targetArray, offset2);
     }
-    _setValue_unbound(sourceArray, offset) {
+    _setValue_unbound(sourceArray, offset2) {
       this.bind();
-      this.setValue(sourceArray, offset);
+      this.setValue(sourceArray, offset2);
     }
     /**
      * Creates a getter / setter pair for the property tracked by this binding.
@@ -23287,11 +23301,11 @@ THE SOFTWARE.
         }
       }
     }
-    function vertexAttribPointer(index, size, type, normalized, stride, offset, integer) {
+    function vertexAttribPointer(index, size, type, normalized, stride, offset2, integer) {
       if (integer === true) {
-        gl.vertexAttribIPointer(index, size, type, stride, offset);
+        gl.vertexAttribIPointer(index, size, type, stride, offset2);
       } else {
-        gl.vertexAttribPointer(index, size, type, normalized, stride, offset);
+        gl.vertexAttribPointer(index, size, type, normalized, stride, offset2);
       }
     }
     function setupVertexAttributes(object, material, program, geometry) {
@@ -23319,7 +23333,7 @@ THE SOFTWARE.
             if (geometryAttribute.isInterleavedBufferAttribute) {
               const data = geometryAttribute.data;
               const stride = data.stride;
-              const offset = geometryAttribute.offset;
+              const offset2 = geometryAttribute.offset;
               if (data.isInstancedInterleavedBuffer) {
                 for (let i = 0; i < programAttribute.locationSize; i++) {
                   enableAttributeAndDivisor(programAttribute.location + i, data.meshPerAttribute);
@@ -23340,7 +23354,7 @@ THE SOFTWARE.
                   type,
                   normalized,
                   stride * bytesPerElement,
-                  (offset + size / programAttribute.locationSize * i) * bytesPerElement,
+                  (offset2 + size / programAttribute.locationSize * i) * bytesPerElement,
                   integer
                 );
               }
@@ -24737,29 +24751,29 @@ THE SOFTWARE.
           const morphTarget = morphTargets[i];
           const morphNormal = morphNormals[i];
           const morphColor = morphColors[i];
-          const offset = width * height * 4 * i;
+          const offset2 = width * height * 4 * i;
           for (let j = 0; j < morphTarget.count; j++) {
             const stride = j * vertexDataStride;
             if (hasMorphPosition === true) {
               morph.fromBufferAttribute(morphTarget, j);
-              buffer[offset + stride + 0] = morph.x;
-              buffer[offset + stride + 1] = morph.y;
-              buffer[offset + stride + 2] = morph.z;
-              buffer[offset + stride + 3] = 0;
+              buffer[offset2 + stride + 0] = morph.x;
+              buffer[offset2 + stride + 1] = morph.y;
+              buffer[offset2 + stride + 2] = morph.z;
+              buffer[offset2 + stride + 3] = 0;
             }
             if (hasMorphNormals === true) {
               morph.fromBufferAttribute(morphNormal, j);
-              buffer[offset + stride + 4] = morph.x;
-              buffer[offset + stride + 5] = morph.y;
-              buffer[offset + stride + 6] = morph.z;
-              buffer[offset + stride + 7] = 0;
+              buffer[offset2 + stride + 4] = morph.x;
+              buffer[offset2 + stride + 5] = morph.y;
+              buffer[offset2 + stride + 6] = morph.z;
+              buffer[offset2 + stride + 7] = 0;
             }
             if (hasMorphColors === true) {
               morph.fromBufferAttribute(morphColor, j);
-              buffer[offset + stride + 8] = morph.x;
-              buffer[offset + stride + 9] = morph.y;
-              buffer[offset + stride + 10] = morph.z;
-              buffer[offset + stride + 11] = morphColor.itemSize === 4 ? morph.w : 1;
+              buffer[offset2 + stride + 8] = morph.x;
+              buffer[offset2 + stride + 9] = morph.y;
+              buffer[offset2 + stride + 10] = morph.z;
+              buffer[offset2 + stride + 11] = morphColor.itemSize === 4 ? morph.w : 1;
             }
           }
         }
@@ -24855,9 +24869,9 @@ THE SOFTWARE.
     }
     if (nBlocks !== 0) {
       firstElem.toArray(r, 0);
-      for (let i = 1, offset = 0; i !== nBlocks; ++i) {
-        offset += blockSize;
-        array[i].toArray(r, offset);
+      for (let i = 1, offset2 = 0; i !== nBlocks; ++i) {
+        offset2 += blockSize;
+        array[i].toArray(r, offset2);
       }
     }
     return r;
@@ -30519,7 +30533,7 @@ void main() {
         for (let j = 0, jl = uniformArray.length; j < jl; j++) {
           const uniform = uniformArray[j];
           if (hasUniformChanged(uniform, i, j, cache) === true) {
-            const offset = uniform.__offset;
+            const offset2 = uniform.__offset;
             const values = Array.isArray(uniform.value) ? uniform.value : [uniform.value];
             let arrayOffset = 0;
             for (let k = 0; k < values.length; k++) {
@@ -30527,7 +30541,7 @@ void main() {
               const info2 = getUniformSize(value);
               if (typeof value === "number" || typeof value === "boolean") {
                 uniform.__data[0] = value;
-                gl.bufferSubData(gl.UNIFORM_BUFFER, offset + arrayOffset, uniform.__data);
+                gl.bufferSubData(gl.UNIFORM_BUFFER, offset2 + arrayOffset, uniform.__data);
               } else if (value.isMatrix3) {
                 uniform.__data[0] = value.elements[0];
                 uniform.__data[1] = value.elements[1];
@@ -30546,7 +30560,7 @@ void main() {
                 arrayOffset += info2.storage / Float32Array.BYTES_PER_ELEMENT;
               }
             }
-            gl.bufferSubData(gl.UNIFORM_BUFFER, offset, uniform.__data);
+            gl.bufferSubData(gl.UNIFORM_BUFFER, offset2, uniform.__data);
           }
         }
       }
@@ -30580,7 +30594,7 @@ void main() {
     }
     function prepareUniformsGroup(uniformsGroup) {
       const uniforms = uniformsGroup.uniforms;
-      let offset = 0;
+      let offset2 = 0;
       const chunkSize = 16;
       for (let i = 0, l = uniforms.length; i < l; i++) {
         const uniformArray = Array.isArray(uniforms[i]) ? uniforms[i] : [uniforms[i]];
@@ -30590,22 +30604,22 @@ void main() {
           for (let k = 0, kl = values.length; k < kl; k++) {
             const value = values[k];
             const info2 = getUniformSize(value);
-            const chunkOffset2 = offset % chunkSize;
+            const chunkOffset2 = offset2 % chunkSize;
             const chunkPadding = chunkOffset2 % info2.boundary;
             const chunkStart = chunkOffset2 + chunkPadding;
-            offset += chunkPadding;
+            offset2 += chunkPadding;
             if (chunkStart !== 0 && chunkSize - chunkStart < info2.storage) {
-              offset += chunkSize - chunkStart;
+              offset2 += chunkSize - chunkStart;
             }
             uniform.__data = new Float32Array(info2.storage / Float32Array.BYTES_PER_ELEMENT);
-            uniform.__offset = offset;
-            offset += info2.storage;
+            uniform.__offset = offset2;
+            offset2 += info2.storage;
           }
         }
       }
-      const chunkOffset = offset % chunkSize;
-      if (chunkOffset > 0) offset += chunkSize - chunkOffset;
-      uniformsGroup.__size = offset;
+      const chunkOffset = offset2 % chunkSize;
+      if (chunkOffset > 0) offset2 += chunkSize - chunkOffset;
+      uniformsGroup.__size = offset2;
       uniformsGroup.__cache = {};
       return this;
     }
@@ -32317,7 +32331,7 @@ void main() {
     const morphAttributes = {};
     const morphTargetsRelative = geometries[0].morphTargetsRelative;
     const mergedGeometry = new BufferGeometry();
-    let offset = 0;
+    let offset2 = 0;
     for (let i = 0; i < geometries.length; ++i) {
       const geometry = geometries[i];
       let attributesCount = 0;
@@ -32360,8 +32374,8 @@ void main() {
           console.error("THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index " + i + ". The geometry must have either an index or a position attribute");
           return null;
         }
-        mergedGeometry.addGroup(offset, count, i);
-        offset += count;
+        mergedGeometry.addGroup(offset2, count, i);
+        offset2 += count;
       }
     }
     if (isIndexed) {
@@ -32436,11 +32450,11 @@ void main() {
     }
     const array = new TypedArray(arrayLength);
     const result = new BufferAttribute(array, itemSize, normalized);
-    let offset = 0;
+    let offset2 = 0;
     for (let i = 0; i < attributes.length; ++i) {
       const attribute = attributes[i];
       if (attribute.isInterleavedBufferAttribute) {
-        const tupleOffset = offset / itemSize;
+        const tupleOffset = offset2 / itemSize;
         for (let j = 0, l = attribute.count; j < l; j++) {
           for (let c = 0; c < itemSize; c++) {
             const value = attribute.getComponent(j, c);
@@ -32448,9 +32462,9 @@ void main() {
           }
         }
       } else {
-        array.set(attribute.array, offset);
+        array.set(attribute.array, offset2);
       }
-      offset += attribute.count * itemSize;
+      offset2 += attribute.count * itemSize;
     }
     if (gpuType !== void 0) {
       result.gpuType = gpuType;
@@ -32703,9 +32717,9 @@ void main() {
     }
     function hardware(x, y, z, a = 0, b = 0) {
       const q = new Quaternion().setFromEuler(new Euler(a, b, 0, "YXZ"));
-      const offset = new V(x, y, z);
+      const offset2 = new V(x, y, z);
       function place(i, g, u, v, d) {
-        const p = new V(u, v, d).applyQuaternion(q).add(offset);
+        const p = new V(u, v, d).applyQuaternion(q).add(offset2);
         part(i, g, ...p.toArray(), a, b);
       }
       function plate(i, u, v, d, w, h, t, r = 3e-3) {
@@ -32996,6 +33010,12 @@ void main() {
 
   // src/systems.js
   var north = new Vector3(-0.033, 1, 0.437).normalize();
+  var systemScale = 10;
+  var flightRadius = 43200 * systemScale;
+  var spaceFar = 9e5;
+  var speedFactor = 5;
+  var cruiseSpeed = 132 * speedFactor;
+  var maxSpeed = 305 * speedFactor;
   function system(name, stellar, at, r, cool, gate, width) {
     return { name, star: { name: stellar, centre: new Vector3(...at), r, cool }, gate: { centre: new Vector3(...gate), r: width }, planets: [], time: 0 };
   }
@@ -33004,17 +33024,25 @@ void main() {
     const axis = (sys.star.cool ? new Vector3(0.11, 0.52, 1).normalize() : north.clone()).applyAxisAngle(P.clone().normalize(), tilt);
     const B = new Vector3().crossVectors(axis, P).setLength(P.length());
     const satellite = parent !== sys.star;
-    const rate = 116e-5 * (1e4 / P.length()) ** 1.5;
-    const orbit2 = { P, B, rate: satellite ? 245e-5 : rate, a: P.length(), parent };
+    const scale = sys.star.cool ? 1 : systemScale;
+    const rate = 116e-5 * (1e4 * scale / P.length()) ** 1.5;
+    const orbit2 = { P, B, rate: (satellite ? 245e-5 : rate) / scale, a: P.length(), parent };
     const body = { name, type, xyz, r, color, centre, orbit: orbit2, star: sys.star, satellite };
     sys.planets.push(body);
     return body;
   }
-  var home = system("羲和星系", "羲和", [5410, 2710, -17900], 1970, false, [815, -287, -2230], 206);
-  var sea = add(home, "沧澜星", 0, [-6220, -3010, -8260], 1780, "#60baff");
-  add(home, "赤霞星", 1, [8030, -2830, -10400], 1170, "#ffb383");
-  add(home, "霜月", 2, [-2405, 517, -6380], 1046, "#96f5ff", sea, 2.85);
-  add(home, "远望星", 3, [20120, 5480, -30500], 1750, "#6bdbcd");
+  var originalSun = new Vector3(5410, 2710, -17900);
+  var offset = new Vector3(6280, 2710, -Math.sqrt(5410 ** 2 + 17900 ** 2 - 6280 ** 2)).sub(originalSun);
+  var systemPoint = (v) => v.add(offset).multiplyScalar(systemScale).toArray();
+  var home = system("羲和星系", "羲和", systemPoint(originalSun.clone()), 31520, false, [10350, -5e3, -22300], 2060);
+  var sea = add(home, "沧澜星", 0, systemPoint(new Vector3(-6220, -3010, -8260)), 2848, "#60baff");
+  add(home, "赤霞星", 1, systemPoint(new Vector3(8030, -2830, -10400)), 1872, "#ffb383");
+  add(home, "霜月", 2, systemPoint(new Vector3(-2405, 517, -6380)), 1987, "#96f5ff", sea, 2.85);
+  add(home, "远望星", 3, systemPoint(new Vector3(20120, 5480, -30500)), 2800, "#6bdbcd");
+  var solarLimit = home.star.r * 1.48;
+  var solarWarning = 6800;
+  var solarGap = (sim) => sim.system ? Infinity : sim.pos.distanceTo(home.star.centre) - solarLimit;
+  var exclusionRadius = (body) => body === home.star ? solarLimit : body.r;
   var other = system("霁蓝星系", "霁蓝", [-1050, 1360, -20100], 2210, true, [0, 0, 640], 224);
   add(other, "烬海", 4, [6380, -3090, -13300], 1260, "#ff8f60");
   add(other, "云环", 5, [-14370, -4980, -24300], 2040, "#78d1ff");
@@ -33056,7 +33084,7 @@ void main() {
         const v = o.centre.clone().sub(a), d = v.dot(line);
         if (d <= 0 || d >= length || d >= at) continue;
         const cross = a.clone().addScaledVector(line, d).sub(o.centre);
-        const rr = Math.min(o.r * 1.123 + 72, start.distanceTo(o.centre) - 0.1, end2.distanceTo(o.centre) - 0.1);
+        const rr = Math.min(exclusionRadius(o) * 1.123 + 72, start.distanceTo(o.centre) - 0.1, end2.distanceTo(o.centre) - 0.1);
         if (cross.length() >= rr) continue;
         if (cross.length() < 0.01) cross.set(0, 1, 0).cross(line);
         if (cross.length() < 0.01) cross.set(1, 0, 0).cross(line);
@@ -33158,7 +33186,7 @@ void main() {
     return {
       yaw: transit ? 0 : clamp2(yaw * 1.82, -1, 1),
       pitch: transit ? 0 : clamp2(pitch * 1.82, -1, 1),
-      accel: clamp2((cruise - sim.throttle) * 8, -1, 1),
+      accel: clamp2((cruise / speedFactor - sim.throttle) * 8, -1, 1),
       brake: !transit && error > 1.2
     };
   }
@@ -33185,7 +33213,7 @@ void main() {
       this.up.set(0, 1, 0);
       this.pitch = this.yaw = this.roll = this.bank = 0;
       this.energy = this.shield = 100;
-      this.throttle = 0.22;
+      this.throttle = 29 / cruiseSpeed;
       this.boost = 0;
       this.hot = false;
       this.cooldown = this.quiet = this.kick = 0;
@@ -33200,7 +33228,7 @@ void main() {
     update(dt, inputs) {
       this.events.length = 0;
       if (this.wrecked) return;
-      const n = Math.ceil(dt * 120);
+      const n = Math.ceil(dt * Math.max(120, this.vel.length() / 6));
       for (let i = 0; i < n && !this.wrecked; i++) this.step(dt / n, inputs);
     }
     step(dt, k) {
@@ -33221,12 +33249,22 @@ void main() {
       this.energy = clamp2(this.energy + (afterburn ? -23 : 10) * dt, 0, 100);
       if (this.energy <= 0) this.hot = true;
       this.boost = damp2(this.boost, +!!afterburn, 4.4, dt);
-      const targetSpeed = 132 * this.throttle * (1 - this.boost) + 305 * this.boost;
-      this.aim.copy(this.forward).multiplyScalar(targetSpeed).addScaledVector(this.up, (k.lift || 0) * 48);
+      const targetSpeed = cruiseSpeed * this.throttle * (1 - this.boost) + maxSpeed * this.boost;
+      this.aim.copy(this.forward).multiplyScalar(targetSpeed).addScaledVector(this.up, (k.lift || 0) * 48).clampLength(0, maxSpeed);
       if (k.brake) this.aim.setScalar(0);
       this.vel.lerp(this.aim, 1 - Math.exp(-dt * (k.brake ? 5.8 : 2.74)));
       if (k.brake && this.vel.length() < 0.1) this.vel.setScalar(0);
       this.old.copy(this.pos);
+      if (!this.system && solarGap(this) < 2500) {
+        const n = this.delta.subVectors(this.pos, home.star.centre);
+        const gap = n.length() - solarLimit;
+        if (n.lengthSq() < 1e-8) n.set(0, 0, 1);
+        n.normalize();
+        if (gap < 0) this.pos.copy(home.star.centre).addScaledVector(n, solarLimit);
+        const closing = -n.dot(this.vel), cap = Math.max(0, gap * 0.92);
+        if (closing > cap) this.vel.addScaledVector(n, closing - cap);
+        if (gap < 0.1 && this.throttle > 0 && this.forward.dot(n) < -0.98 && !k.accel) this.throttle = 0;
+      }
       this.pos.addScaledVector(this.vel, dt);
       this.quiet += dt;
       this.cooldown = Math.max(0, this.cooldown - dt);
@@ -33272,7 +33310,7 @@ void main() {
       if (this.system) {
         const dist2 = this.pos.length(), margin = observationRadius - dist2;
         if (margin > 365) this.limiting = false;
-        if (margin < 250) {
+        if (margin < Math.max(250, this.vel.length() / 1.22 + 15)) {
           const outward = this.delta.copy(this.pos).normalize();
           const closing = this.vel.dot(outward);
           const cap = Math.max(0, margin * 1.22);
@@ -33283,8 +33321,8 @@ void main() {
             this.events.push("vista");
           }
         }
-      } else if (this.pos.length() > 43200) {
-        this.pos.setLength(43195);
+      } else if (this.pos.length() > flightRadius) {
+        this.pos.setLength(flightRadius - 5);
         this.vel.copy(this.pos).setLength(-18);
         this.throttle = 0;
         this.boost = 0;
@@ -33547,7 +33585,7 @@ void main(){
           if (body.centre === w.centre) continue;
           const off = body.centre.clone().sub(w.centre);
           const distance = clamp4(off.dot(this.normal), this.edge, this.range);
-          const clearance2 = off.addScaledVector(this.normal, -distance).length() - body.r * 1.055 - 45;
+          const clearance2 = off.addScaledVector(this.normal, -distance).length() - exclusionRadius(body) * 1.055 - 45;
           this.arc = Math.min(this.arc, Math.max(0, clearance2));
         }
       }
@@ -33556,7 +33594,7 @@ void main(){
     }
     position(u, out, sim) {
       const { w, edge, range, normal } = this;
-      const eased = 1 - (1 - u) ** 3 * (1 + 3 * u);
+      const eased = range > 45e3 ? (range - edge * (range / edge) ** (1 - step(u, 0, 1))) / (range - edge) : 1 - (1 - u) ** 3 * (1 + 3 * u);
       const d = out ? lerp2(edge, w.r + Math.max(800, w.r * 0.32), u * (2 - u)) : lerp2(range, edge, eased);
       const arc = out ? 0 : this.arc * Math.sin(Math.PI * u) ** 2 * (1 - 0.92 * u);
       const radial = out ? normal.clone().lerp(this.escape, step(u, 0, 0.81)).normalize() : normal;
@@ -33938,11 +33976,11 @@ void main(){
   }
   function ranges(scene, k, mat) {
     for (let j = 0; j < 2; j++) {
-      const offset = [164, 111, 103][k] + j * 105;
+      const offset2 = [164, 111, 103][k] + j * 105;
       const side = new C([3164482, 9649708, 2113124][k]), crest = new C([6329156, 15242578, 12968702][k]);
       const g = lattice(824, 59, (u, v) => {
         const a = u * tau2, dx = cos(a), dz = sin(a);
-        const span = offset + v * 147 + 23 * (noise(dx * 6, dz * 6) - 0.5);
+        const span = offset2 + v * 147 + 23 * (noise(dx * 6, dz * 6) - 0.5);
         const x = dx * span, z = dz * span;
         const warp = fractal(x * 0.042, z * 0.042) * 0.45;
         const h1 = fractal(dx * 5.58 + 11 * j, dz * 5.58 + 0.81 * v);
@@ -34364,7 +34402,7 @@ void main(){
           sim.forward.set(0, 0, -1).applyQuaternion(sim.q);
           sim.up.set(0, 1, 0).applyQuaternion(sim.q);
         }
-        sim.vel.copy(this.dir).multiplyScalar(Math.min(305, (0.09 + 10.92 * u * (1 - u) ** 2) * this.end * this.length / this.time));
+        sim.vel.copy(this.dir).multiplyScalar(Math.min(maxSpeed, (0.09 + 10.92 * u * (1 - u) ** 2) * this.end * this.length / this.time));
         if (u === 1 || sim.pos.distanceTo(this.mouth.centre) <= this.mouth.r) this.capture(sim);
       } else {
         this.u = Math.min(1, this.t / duration);
@@ -34380,8 +34418,8 @@ void main(){
         if (this.u === 1) {
           this.done = true;
           this.stop(sim);
-          sim.throttle = sim.system ? 0.036 : 0.16;
-          sim.vel.copy(sim.forward).multiplyScalar(sim.throttle * 132);
+          sim.throttle = (sim.system ? 0.036 : 0.16) / speedFactor;
+          sim.vel.copy(sim.forward).multiplyScalar(sim.throttle * cruiseSpeed);
         }
       }
     }
@@ -34392,7 +34430,7 @@ void main(){
       const rush = tunnel ? pulseAt(u, 0.215, 0.09) + pulseAt(u, 0.772, 0.058) : 0;
       const pivot = tunnel ? this.orientation.clone().slerp(new Quaternion(), MathUtils.smoothstep(u, 0.28, 0.52)) : sim.renderQ;
       cam.near = 0.42;
-      cam.far = 82e3;
+      cam.far = spaceFar;
       const base = lens(cam.aspect), shift = 1 - MathUtils.smoothstep(u, 0.64, 0.96);
       const close = tunnel ? shift : dive;
       const shake = 0.072 * rush;
@@ -34687,7 +34725,7 @@ void main(){
     return sim.system === 1 ? Math.max(0, observationRadius - sim.pos.length()) : Infinity;
   }
   function energyField(scene, clock) {
-    const uniforms = { tm: clock, proximity: { value: 0 }, gap: { value: 0 }, nearest: { value: new Vector3() } };
+    const uniforms = { tm: clock, solar: { value: false }, proximity: { value: 0 }, gap: { value: 0 }, nearest: { value: new Vector3() } };
     const radius2 = observationRadius + standoff;
     const material = new ShaderMaterial({
       side: BackSide,
@@ -34702,6 +34740,7 @@ void main(){
      }`,
       fragmentShader: `
      uniform vec3 nearest;
+     uniform bool solar;
      uniform float tm,proximity,gap;
      varying vec3 point;
      // Distance to a hex seam, and a stable per-cell phase.
@@ -34728,7 +34767,9 @@ void main(){
        if(mask<.003)discard;
        vec3 w=pow(abs(normalize(point)),vec3(9.));
        w/=dot(w,vec3(1.));
+       // Use nested pitches rather than moving the seams across the hull.
        vec3 grid=lattice(point/42.,w);
+       if(solar)grid=mix(grid,lattice(point/336.,w),smoothstep(210.,820.,gap));
        float near=1.-smoothstep(22.,210.,gap);
        grid=mix(grid,lattice(point/10.5,w)+.31*grid,near*.92);
        float phase=r/(59.+gap*.48)-tm*.54;
@@ -34739,6 +34780,10 @@ void main(){
        color=mix(color,vec3(.98,.79,.51),near*glint*.74);
        float energy=grid.x*(.35+.24*grid.z+.22*wave)+grid.y*.14;
        float alpha=(.054+.027*grid.z+.071*wave+.095*glint+energy)*mask*proximity;
+       if(solar){
+          color=mix(vec3(.025,.17,.38),vec3(.26,1.,1.35),.4*wave+.35*grid.z+.25*glint);
+          alpha*=.52+.38*smoothstep(.24,1.25,r/range)+.18*glint;
+       }
        gl_FragColor=vec4(color*(.57+.48*grid.x+.24*wave),min(.76,alpha));
        #include <tonemapping_fragment>
        #include <colorspace_fragment>
@@ -34749,14 +34794,27 @@ void main(){
     shell.renderOrder = 12;
     shell.visible = false;
     scene.add(shell);
+    const inner = solarLimit - standoff;
+    const thermal = new Mesh(new SphereGeometry(inner, 256, 128), material.clone());
+    thermal.material.side = FrontSide;
+    thermal.material.uniforms = uniforms;
+    thermal.name = "羲和 · 恒星热屏障";
+    thermal.renderOrder = 12;
+    thermal.visible = false;
+    scene.add(thermal);
     return (sim, enabled) => {
-      const dist2 = clearance(sim);
-      shell.visible = !!enabled && dist2 < warningRange;
-      if (!shell.visible) return;
-      shell.position.copy(sim.pos).negate();
-      uniforms.nearest.value.copy(sim.pos).setLength(radius2);
+      const solar2 = !sim.system, range = solar2 ? solarWarning : warningRange;
+      const dist2 = solar2 ? Math.max(0, solarGap(sim)) : clearance(sim);
+      thermal.visible = !!enabled && solar2 && dist2 < range;
+      shell.visible = !!enabled && !solar2 && dist2 < range;
+      if (!thermal.visible && !shell.visible) return;
+      const surface = solar2 ? thermal : shell;
+      surface.position.copy(sim.pos).negate();
+      if (solar2) surface.position.add(home.star.centre);
+      uniforms.solar.value = solar2;
+      uniforms.nearest.value.copy(surface.position).negate().setLength(solar2 ? inner : radius2);
       uniforms.gap.value = dist2;
-      uniforms.proximity.value = 1 - MathUtils.smoothstep(dist2, 85, warningRange);
+      uniforms.proximity.value = 1 - MathUtils.smoothstep(dist2, 85, range);
     };
   }
 
@@ -34765,73 +34823,172 @@ void main(){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;
-  var billboard = `
-varying vec2 pos;
-void main(){
-   pos=uv*2.-1.;
-   vec4 centre=modelViewMatrix*vec4(0.,0.,0.,1.);
-   centre.xy+=position.xy*vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));
-   gl_Position=projectionMatrix*centre;
-}`;
+  function prominences(uniforms, field2) {
+    const rnd2 = seeded(34821), geo = new BufferGeometry();
+    const positions = [], axes = [], params = [], coords = [], indices = [];
+    const steps = 54, up4 = new Vector3(), across = new Vector3();
+    for (let i = 0; i < 72; i++) {
+      const a = 2.399963 * i, y = (i + 0.5) / 36 - 1, r = Math.sqrt(1 - y * y);
+      up4.set(r * Math.cos(a), y, r * Math.sin(a));
+      across.set(-Math.sin(a), 0, Math.cos(a)).applyAxisAngle(up4, 6.28 * rnd2());
+      const height = 0.047 + 0.203 * rnd2() ** 2, spread = height * (0.51 + 0.87 * rnd2()), phase = rnd2() * 63;
+      for (let j = 0; j < 8; j++) {
+        const strand = j === 0 ? 0 : (rnd2() * 2 - 1) * 0.8;
+        for (let k = 0; k <= steps; k++) {
+          const index = positions.length / 3;
+          for (const edge of [-1, 1]) {
+            up4.toArray(positions, positions.length);
+            across.toArray(axes, axes.length);
+            coords.push(k / steps, edge);
+            params.push(height, spread, phase, j === 0 ? 2 : strand);
+          }
+          if (k < steps) indices.push(index, index + 1, index + 2, index + 2, index + 1, index + 3);
+        }
+      }
+    }
+    for (const [attr, v, n] of [["position", positions, 3], ["across", axes, 3], ["arch", params, 4], ["uv", coords, 2]]) {
+      geo.setAttribute(attr, new Float32BufferAttribute(v, n));
+    }
+    geo.setIndex(indices);
+    const mat = new ShaderMaterial({
+      uniforms,
+      side: DoubleSide,
+      forceSinglePass: true,
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      vertexShader: `
+    uniform float tm;
+    attribute vec3 across;attribute vec4 arch;
+    varying vec4 strand;
+    varying vec3 local;
+    void main(){
+       float phase=arch.z,age=tm*(.51+.22*sin(phase))+phase;
+       float activity=smoothstep(.04,.94,.5+.5*sin(age));
+       float s=arch.w>1.?0.:arch.w;
+       float u=uv.x*3.141593,h=max(0.,sin(u)),x=-cos(u);
+       vec3 binormal=cross(position,across);
+       float twist=u*4.-age*2.3+s*3.;
+       float kink=.058*sin(twist)+.024*sin(11.*u+phase-age*4.+s)+.011*cos(23.*u-age*3.+s);
+       float lean=.22*sin(phase+age*.36)+.19*s;
+       float arcHeight=arch.x*(.31+.69*activity);
+       vec3 axis=position+across*arch.y*(x*(1.+s*.14)+h*(lean+kink))
+                        +binormal*arch.x*h*(.34*sin(u*2.+phase)+s*.21+kink);
+       vec3 p=normalize(axis)*(.992+arcHeight*h*(1.+s*.21+kink+.11*sin(twist*.43)));
+       vec3 tangent=across*arch.y*h-position*arcHeight*x;
+       vec4 mv=modelViewMatrix*vec4(p,1.);
+       vec3 widthDir=normalize(cross(mat3(modelViewMatrix)*tangent,mv.xyz));
+       float width=arch.w>1.?.32:.065+.029*sin(phase+s*7.);
+       width*=.86+.31*sin(9.*u+age+s*4.)+.2*sin(24.*u-age);
+       vec3 offset=widthDir*uv.y*width*arch.x;
+       mv.xyz+=offset*length(modelMatrix[0].xyz);
+       local=p+(offset*mat3(modelViewMatrix))/length(modelMatrix[0].xyz);
+       strand=vec4(uv,activity,arch.w);
+       gl_Position=projectionMatrix*mv;
+    }`,
+      fragmentShader: field2 + `
+    uniform float tm;
+    varying vec4 strand;
+    varying vec3 local;
+    void main(){
+       float s=strand.w,u=strand.x;
+       float pulse=.5+.5*sin(28.*u+4.7*s-3.4*tm+2.*sin(8.*u+tm));
+       float gas=noise3(local*74.+tm*.39);
+       float wisp=noise3(local*191.+gas*3.-tm*.71);
+       float edge=strand.y+.46*(wisp-.5);
+       float a=exp(-edge*edge*5.)*(.13+.87*strand.z);
+       a*=(s>1.?.24:.23+.33*pulse)*(.13+1.07*smoothstep(.2,.78,.52*gas+.48*wisp));
+       gl_FragColor=vec4(mix(vec3(1.64,.041,.002),vec3(3.3,.6,.052),wisp*pulse*strand.z),a);
+    ` + output
+    });
+    const arcs = new Mesh(geo, mat);
+    geo.boundingSphere = new Sphere(new Vector3(), 1.4);
+    arcs.name = "日珥 · 磁环";
+    return arcs;
+  }
   function luminary(star, noise2, field2, clock) {
     const root = new Group();
     root.position.copy(star.centre);
     root.name = star.name;
     root.scale.setScalar(star.r);
     const uniforms = { tm: clock, cold: { value: star.cool }, field: { value: noise2 } };
-    const surface = new Mesh(new SphereGeometry(1, 128, 96), new ShaderMaterial({
+    const surface = new Mesh(new SphereGeometry(1, 192, 128), new ShaderMaterial({
       uniforms,
       vertexShader: `
-    varying vec3 N;varying vec3 E;
+    varying vec3 N;varying vec3 E;varying float range;
     void main(){
        N=normal;
        vec4 p=modelMatrix*vec4(position,1.);
        E=cameraPosition-p.xyz;
+       range=length(cameraPosition-modelMatrix[3].xyz)/length(modelMatrix[0].xyz);
        gl_Position=projectionMatrix*viewMatrix*p;
     }`,
       fragmentShader: field2 + `
-    varying vec3 N;varying vec3 E;uniform float tm;uniform bool cold;
+    varying vec3 N;varying vec3 E;varying float range;uniform float tm;uniform bool cold;
     void main(){
        vec3 p=normalize(N);
        float pix=max(length(dFdx(p)),length(dFdy(p)));
        float mu=clamp(dot(p,normalize(E)),0.,1.);
-       float age=tm*.032;
-       float ch=filteredFbm(p*4.2+age,pix*5.);
-       float flame=filteredFbm(p*13.+vec3(ch*4.,-ch*3.,age*1.4),pix*16.);
-       float fine=filteredFbm(p*63.+flame*4.+age,pix*79.);
-       float lines=1.-smoothstep(.0,.14,abs(flame+fine*.18-.576));
-       float bright=clamp(.08+.42*ch+.56*flame+.28*fine+.15*lines,0.,1.);
-       vec3 lo=cold?vec3(.036,.287,1.31):vec3(2.25,.154,.009);
-       vec3 hi=cold?vec3(1.33,2.97,5.85):vec3(6.8,2.75,.63);
-       vec3 col=mix(lo,hi,smoothstep(.47,1.,bright))*(.42+.65*sqrt(mu));
-       col+=vec3(.95,.83,.71)*(.43*lines+1.85*pow(1.-mu,5.));
+       // Differential rotation and advection shear the cells along latitudes.
+       float age=tm*.057,angle=.043*sin(4.*p.y+age*.41);
+       p.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p.xz;
+       float region=filteredFbm(p*4.5+vec3(0.,age*.26,3.),pix*4.5);
+       vec3 flow=vec3(noise3(p*12.+age),noise3(p.yzx*10.-age),noise3(p.zxy*9.+age*.83))-.5;
+       vec3 q=p+.029*flow+.038*(region-.5);
+       float cell=filteredFbm(q*22.+flow*.78+age,pix*29.);
+       float fine=filteredFbm(q*107.+cell*3.+age*1.83,pix*136.);
+       float grain=filteredFbm(q*361.+fine*2.+vec3(age*4.,0.,3.),pix*438.);
+       float ridges=1.-smoothstep(.008,.096,abs(cell+.28*fine-.61));
+       float hot=smoothstep(.28,.76,.43*region+.43*cell+.37*fine+.35*grain-.29);
+       float spots=1.-smoothstep(.205,.345,.66*region+.34*cell+.12*(fine-.5));
+       float flare=smoothstep(.59,.78,region+.26*(cell-.45))*(.52+.48*sin(tm*1.97+24.*cell));
+       vec3 ember=cold?vec3(.018,.17,.84):vec3(.54,.024,.001);
+       vec3 gold=cold?vec3(.92,2.37,5.9):vec3(4.35,1.07,.072);
+       vec3 plasma=cold?vec3(1.9,3.1,6.):vec3(4.9,2.42,.64);
+       vec3 col=mix(ember,gold,hot*hot);
+       col+=plasma*(.46*ridges*hot+.83*flare+1.28*pow(hot,8.));
+       col*=(1.-.87*spots)*(.78+.39*grain);
+       col*=.4+.67*sqrt(mu);
+       col+=gold*(.42+fine)*pow(1.-mu,6.);
+       // Adapt the exposure near the star so the granular structure survives.
+       if(!cold)col*=mix(.62,1.,smoothstep(1.5,4.5,range));
        gl_FragColor=vec4(col,1.);
     ` + output
     }));
     root.add(surface);
-    const corona = new Mesh(new PlaneGeometry(7.8, 7.8), new ShaderMaterial({
+    if (!star.cool) root.add(prominences(uniforms, field2));
+    const corona = new Mesh(new SphereGeometry(3.6, 72, 48), new ShaderMaterial({
       uniforms,
-      vertexShader: billboard,
       transparent: true,
       depthWrite: false,
+      side: BackSide,
       blending: AdditiveBlending,
+      vertexShader: `
+      varying vec3 ray,axis;
+      void main(){
+         vec4 p=modelMatrix*vec4(position,1.);
+         ray=p.xyz-cameraPosition;
+         axis=(modelMatrix[3].xyz-cameraPosition)/length(modelMatrix[0].xyz);
+         gl_Position=projectionMatrix*viewMatrix*p;
+      }`,
       fragmentShader: field2 + `
-    varying vec2 pos;uniform float tm;uniform bool cold;
+    varying vec3 ray,axis;uniform float tm;uniform bool cold;
     void main(){
-       vec2 v=pos*3.9;float r=length(v);
-       if(r<.93||r>3.86)discard;
-       vec2 d=v/max(.001,r);
-       float a=atan(d.y,d.x),s=max(0.,r-1.);
-       float ray=noise3(vec3(d*14.,tm*.034))*.64+noise3(vec3(d*71.,3.+tm*.072))*.36;
-       float streamer=fbm(vec3(d*6.2+s*.47,s*1.52-tm*.18));
-       float corona=exp(-s*(2.9+3.*ray))*(.42+.58*ray+1.37*streamer);
-       float jet=pow(ray,4.)*exp(-s*1.71)*1.24;
-       float loop=abs(r-1.02-.146*sin(a*8.+tm*.34)-.057*sin(a*16.-tm*.53)-.16*(streamer-.55));
-       float arc=exp(-100.*loop)*smoothstep(.32,.77,ray)*exp(-4.4*s);
-       float glow=.23*exp(-s*1.74)+.65*corona+.74*jet+arc*1.84+1.6*exp(-s*32.);
-       glow*=1.-smoothstep(2.1,3.85,r);
-       vec3 tint=cold?vec3(.188,.571,1.):vec3(1.,.322,.06);
-       gl_FragColor=vec4(tint*min(glow,1.),min(glow,.87));
+       vec3 d=normalize(ray);
+       float along=dot(d,axis);
+       vec3 radial=along*d-axis;
+       float b=length(radial);
+       if(along<0.||b<.998||b>3.5)discard;
+       vec3 n=radial/b;
+       float s=max(0.,b-1.);
+       float plume=noise3(n*8.+vec3(1.,-tm*.096,s*2.));
+       float wind=noise3(n*35.+2.*plume+vec3(s,-tm*.23,0.));
+       float thread=noise3(n*128.+wind+s*4.-tm*.37);
+       float jet=pow(.48*plume+.31*wind+.21*thread,3.);
+       float glow=exp(-s*3.7)*(.13+.64*jet)+jet*exp(-s*1.97)*1.46;
+       glow+=exp(-s*(23.+17.*wind))*(.39+.92*thread)+.48*exp(-s*135.);
+       vec3 tint=cold?vec3(.12,.52,1.32):vec3(1.31,.246,.027);
+       gl_FragColor=vec4(tint*min(1.3,glow*2.),min(.97,glow)*(1.-smoothstep(1.75,2.49,s)));
     ` + output
     }));
     root.add(corona);
@@ -35019,7 +35176,7 @@ float fbm(vec3 p){return filteredFbm(p,0.);}
   }
   function starDome(noise2, cool) {
     const sky = new Group();
-    const sphere = new Mesh(new SphereGeometry(55e3, 40, 24), new ShaderMaterial({
+    const sphere = new Mesh(new SphereGeometry(8e5, 40, 24), new ShaderMaterial({
       side: BackSide,
       depthWrite: false,
       uniforms: { field: { value: noise2 }, deep: { value: cool } },
@@ -35048,7 +35205,7 @@ float fbm(vec3 p){return filteredFbm(p,0.);}
     const stars = [], colors = [], sizes = [];
     for (let i = 0; i < 16700; i++) {
       const a = rnd() * tau4, y = rnd() * 2 - 1, r = Math.sqrt(1 - y * y);
-      stars.push(r * Math.cos(a) * 46500, y * 46500, r * Math.sin(a) * 46500);
+      stars.push(r * Math.cos(a) * 74e4, y * 74e4, r * Math.sin(a) * 74e4);
       const f = rnd();
       colors.push(0.62 + f * 0.54, 0.81 + f * 0.13, 1.21 - f * 0.46);
       sizes.push(0.82 + Math.pow(rnd(), 9) * 3.18);
@@ -35244,7 +35401,7 @@ float fbm(vec3 p){return filteredFbm(p,0.);}
     }));
     const captured = [-1, -1];
     const capture = new Scene();
-    const lens2 = windows.map((rt) => new CubeCamera(0.46, 82e3, rt));
+    const lens2 = windows.map((rt) => new CubeCamera(16, spaceFar, rt));
     const buffer = { value: null }, viewport = new Vector2();
     function snapshot() {
       renderer.getDrawingBufferSize(viewport);
@@ -35267,8 +35424,9 @@ float fbm(vec3 p){return filteredFbm(p,0.);}
         hole.userData.align(camera);
         snapshot();
       };
-      world2.add(luminary(sys.star, noise2, field, time), ...bodies2, hole);
-      return { root, world: world2, sky, bodies: bodies2, hole };
+      const star = luminary(sys.star, noise2, field, time);
+      world2.add(star, ...bodies2, hole);
+      return { root, world: world2, sky, bodies: bodies2, hole, star };
     });
     const world = new Group();
     scene.add(world);
@@ -35327,10 +35485,11 @@ float fbm(vec3 p){return filteredFbm(p,0.);}
       const index = sim.system, transit = jump?.mode === "tunnel";
       if (!transit) updateWindow(1 - index);
       else if (jump.swap) updateWindow(jump.origin);
-      world.visible = index === 0 && !transit;
+      world.visible = index === 0 && !transit && sim.pos.lengthSq() < 28e3 ** 2;
       world.position.copy(sim.pos).negate();
       for (const [i, r] of regions.entries()) r.root.visible = i === index;
       const active = regions[index];
+      active.star.rotation.y = time.value * 0.012;
       active.world.position.copy(sim.pos).negate();
       for (const o of active.bodies) o.userData.sync();
       active.hole.visible = !transit || jump.u < 0.26;
@@ -35342,10 +35501,19 @@ float fbm(vec3 p){return filteredFbm(p,0.);}
       });
       lines.visible = inFlight && !transit;
       lines.material.uniforms.pos.value.copy(sim.pos);
-      lines.material.uniforms.speed.value.copy(sim.vel);
+      lines.material.uniforms.speed.value.copy(sim.vel).clampLength(0, 450);
       lines.material.uniforms.boost.value = sim.boost;
       barrier(sim, inFlight && !jump);
-      renderer.render(skyPass, cam);
+      const near = cam.near;
+      cam.near = 12;
+      cam.updateProjectionMatrix();
+      try {
+        renderer.render(skyPass, cam);
+      } finally {
+        cam.near = near;
+        cam.updateProjectionMatrix();
+      }
+      renderer.clearDepth();
       renderer.autoClear = false;
       try {
         renderer.render(scene, cam);
@@ -35372,8 +35540,50 @@ varying vec3 p;
 uniform int kind;uniform bool dusk;
 uniform vec3 zenith, haze, sun;
 uniform float tm;
-float hash(vec2 p){
-  return fract(52.982*fract(.06711056*p.x+.00583715*p.y));
+float starlight(vec3 d){
+  // One longitude wrap contains exactly 1200 cells. Vary both the position
+  // and the brightness so the underlying sampling grid never lights up.
+  vec2 uv=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)))*190.98593;
+  vec2 cell=floor(uv);
+  cell+=floor(cell.x/256.)*vec2(19.,47.);
+  vec2 jitter=vec2(noise3(vec3(cell,7.)),noise3(vec3(cell,13.)));
+  float energy=noise3(vec3(cell,31.));
+  vec2 p=fract(uv)-.5-(jitter-.5)*.58;
+  float peak=pow(energy,21.);
+  float radius=.14+.13*peak;
+  return peak*exp(-dot(p,p)*2.8/(radius*radius))*smoothstep(.05,.27,d.y);
+}
+// Several folded curtains at different apparent elevations. Work in the
+// horizontal unit circle so the rays join across the azimuth seam.
+vec3 aurora(vec3 d){
+   float h=d.y;
+   vec2 bearing=d.xz/max(.001,length(d.xz));
+   float slope=h/max(.14,length(d.xz));
+   vec3 light=vec3(0.);
+   for(int i=0;i<3;i++){
+      float layer=float(i),t=tm*(.27+.037*layer)+layer*13.73;
+      float twist=.078*sin(t*.73+layer)+.049*slope+layer*2.1;
+      vec2 q=mat2(cos(twist),-sin(twist),sin(twist),cos(twist))*bearing;
+      float wave=sin(4.3*q.x+3.2*q.y+t*.69);
+      float fold=sin(10.*q.y-8.*q.x+wave*2.-t);
+      float curl=sin(22.*q.x+16.*q.y+fold*2.6+t*.79);
+      float bottom=.135+.075*layer+.048*wave+.024*fold+.011*curl;
+      float density=noise3(vec3(q*4.3,t*.79));
+      vec2 drift=q*mat2(1.,-.017,.017,1.)+vec2(.0035*curl,.006*fold);
+      float ripple=noise3(vec3(drift*39.,t*1.4));
+      float rays=noise3(vec3(drift*174.+1.7*ripple,t*2.3));
+      float ray=mix(ripple,rays,.66)+.13*cos(268.*q.x+174.*q.y+t*4.+3.*fold);
+      float z=(slope-bottom)/(.095+.13*density+.045*fold);
+      float base=smoothstep(-.087,.07,z);
+      float curtain=base*exp(-max(z,0.)*(1.65-.74*ray));
+      float edge=exp(-abs(z)*10.);
+      float emission=(.12+.88*smoothstep(.18,.81,density))*(.49+.84*ray*ray);
+      float upper=smoothstep(.27,1.13,z);
+      vec3 tint=mix(vec3(.018,1.13,.46),vec3(.13,.52,.86),smoothstep(.02,.64,z));
+      tint=mix(tint,vec3(.64,.12,.87),upper);
+      light+=(tint*curtain+vec3(.108,.72,.48)*edge)*emission/(1.+.54*layer);
+   }
+   return light*smoothstep(.035,.116,h)*(1.-smoothstep(.65,.84,h));
 }
 void main(){
  vec3 d=normalize(p);
@@ -35382,18 +35592,7 @@ void main(){
  float dist=length(sun-d);
  vec3 col=mix(haze,zenith,1.-exp(-h*(kind==2?10.:kind==0?6.15:3.65)));
  if(kind==2){
-    vec2 star=vec2(atan(d.z,d.x),asin(d.y))*330.;
-    float spark=hash(floor(star));
-    col+=pow(spark,52.)*(1.-smoothstep(.0,.37,length(fract(star)-.5)))*smoothstep(.0,.26,h);
-    vec2 q=d.xz/max(h,.018);
-    float glow=0.;
-    for(int i=0;i<3;i++){
-      vec2 c=q*(.58+.23*float(i));
-      float v=c.y+2.8+sin(1.8*c.x+tm*.12)*.38+sin(c.x*4.+tm*.085)*.134+.62*c.x;
-      float a=(.34+.63*noise3(vec3(c.x*44.,tm*.16,13.)))*noise3(vec3(c.x*4.,tm*.06,1.));
-      glow+=a*exp(-abs(v)*(v<0.?5.:1.66));
-    }
-    col+=glow*smoothstep(.045,.19,h)*mix(vec3(.028,1.39,.83),vec3(.41,.17,1.),smoothstep(.22,.61,h));
+    col+=starlight(d)*vec3(.73,.85,1.);
  }else{
     vec3 q=d/max(.06,h+.054);
     float c=fbm(q*vec3(1.7,.64,2.6)+vec3(tm*.014,3.,.0));
@@ -35424,6 +35623,7 @@ void main(){
  }
  vec3 disc=kind==2?vec3(.35,.7,1.):vec3(1.,.77,.48);
  col+=disc*(kind==2?.38:1.)*(.49*exp(-dist*3.)+1.56*exp(-dist*14.)+9.*(1.-smoothstep(.025,.028,dist)));
+ if(kind==2&&h>.035&&h<.84)col+=aurora(d);
  gl_FragColor=vec4(col,1.);
 ` + end;
   var tide = `
@@ -35568,11 +35768,11 @@ void main(){
     }));
     plane.frustumCulled = false;
     plane.renderOrder = 2e3;
-    return { plane, set(w, tm, offset, out) {
+    return { plane, set(w, tm, offset2, out) {
       uniforms.tm.value = tm;
       uniforms.tint.value.set(w.mist).convertLinearToSRGB();
-      uniforms.density.value = 1 - s3(Math.abs(offset), 0.08, 1.82);
-      uniforms.flare.value = (1 - s3(Math.abs(offset + 0.45), 0.15, 3.19)) * (out ? 0.36 : 1);
+      uniforms.density.value = 1 - s3(Math.abs(offset2), 0.08, 1.82);
+      uniforms.flare.value = (1 - s3(Math.abs(offset2 + 0.45), 0.15, 3.19)) * (out ? 0.36 : 1);
       plane.visible = uniforms.density.value + uniforms.flare.value > 1e-3;
     } };
   }
@@ -35785,9 +35985,14 @@ void main(){
     scene.add(sun, sky, sun.target);
     const r = new V5(), v = new V5(), pitch = radius2 * 2 / s6.mapSize.x;
     let time = 0;
-    function update(dt, focus) {
+    function update(dt, focus, clock = 0) {
       time += dt;
       rayAt(time);
+      if (k === 2) {
+        const glow = 0.5 + 0.32 * Math.sin(clock * 0.24) + 0.18 * Math.sin(clock * 0.51);
+        sky.color.setRGB(0.29, 0.53 + 0.34 * glow, 1 - 0.16 * glow);
+        sky.intensity = 0.57 + 0.18 * glow;
+      }
       sun.intensity = [4.23, 4.85, 3.81, 4.52][k] * (0.81 + 0.43 * direction.y);
       r.crossVectors(up2, direction).normalize();
       v.crossVectors(direction, r);
@@ -35887,12 +36092,22 @@ void main(){
     const flakeGeo = new BufferGeometry();
     flakeGeo.setAttribute("position", new BufferAttribute(flakes, 3));
     const motes = new Points(flakeGeo, new PointsMaterial({ color: [16773821, 16763510, 12317951][k], size: [0.034, 0.036, 0.059][k], depthWrite: false, transparent: true, opacity: k === 2 ? 0.84 : 0.5 }));
+    if (k === 2) {
+      const pixels = new Uint8Array(32 * 32 * 4).fill(255);
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+        const r = Math.hypot(x - 15.5, y - 15.5);
+        pixels[(y * 32 + x) * 4 + 3] = Math.round(255 * (1 - MathUtils.smoothstep(r, 1, 16)));
+      }
+      const flake = motes.material.map = new DataTexture(pixels, 32, 32);
+      flake.minFilter = flake.magFilter = LinearFilter;
+      flake.needsUpdate = true;
+    }
     scene.add(motes);
     function tick(clock, dt, cam, focus, thrust, sampled, ship, pilot, sunRate = 1) {
       contact2(ship, pilot);
       sky(clock, cam);
       updateBeacon(clock, sampled);
-      solar2.update(dt * sunRate, focus);
+      solar2.update(dt * sunRate, focus, clock);
       wash(clock, dt, ship, thrust);
       for (let i = 0; i < flakes.length; i += 3) {
         flakes[i] += dt * (k === 1 ? 4.3 : 0.54);
@@ -36182,7 +36397,6 @@ void main(){
   var PI = Math.PI;
   var smoothAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
   var parkAngle = -2.39;
-  var parkTilt = 0.224;
   function expedition({ renderer, space, frame, cam, pilot, mixer, clips, cockpit, sim, audio, ui, clear, on, prepare, release, blocked }) {
     const cache = [], visited = /* @__PURE__ */ new Set(), surveyed = /* @__PURE__ */ new Set();
     const air = atmosphere(), gear = landingGear(frame);
@@ -36214,7 +36428,7 @@ void main(){
       autoplay = -1;
       view.auto(-1);
     }
-    const actor = new Group(), target = new V7(), hip = new V7(), offset = new V7(), startCam = new V7(), startFocus = new V7();
+    const actor = new Group(), target = new V7(), hip = new V7(), offset2 = new V7(), startCam = new V7(), startFocus = new V7();
     const liftStart = new V7(-9, 3.75, -8.51), liftDuration = 7.35;
     let legSeconds = 0, route = [], routeLength = 0;
     const jets = new Group();
@@ -36223,6 +36437,7 @@ void main(){
     jets.visible = false;
     let m = "", choosing = false, site, level, pass, walker, t = 0, span = 0, force = 0, boost = 0, wind = 0;
     const walkTilt = 0.077;
+    let parkTilt = 0.224;
     let yaw = 0, tilt = 0, zoom = 0, jumpQueued = false, stepCycle = 0, pose = "", lastTouch = -5;
     function chart(open) {
       if (m || blocked()) return;
@@ -36262,7 +36477,7 @@ void main(){
       frame.position.setScalar(0);
       frame.quaternion.identity();
       cam.up.set(0, 1, 0);
-      cam.far = 82e3;
+      cam.far = spaceFar;
       gear(0, 0, 0);
       air.plane.visible = jets.visible = false;
       phase("");
@@ -36273,6 +36488,7 @@ void main(){
       view.map(false);
       prepare();
       site = w;
+      parkTilt = w.type === 2 ? 0.112 : 0.224;
       pass = new Passage(w, sim);
       walked = false;
       localSample = false;
@@ -36445,7 +36661,7 @@ void main(){
       cam.up.set(0, 1, 0).applyQuaternion(sim.renderQ);
       cam.lookAt(target);
       cam.near = 0.32;
-      cam.far = 82e3;
+      cam.far = spaceFar;
       cam.fov = 57 + 16 * Math.sin(u * PI);
       cam.updateProjectionMatrix();
       force = out ? 1.65 - 1.3 * s4(u, 0.63, 1) : 1.16 + 0.53 * Math.sin(u * PI);
@@ -36468,16 +36684,16 @@ void main(){
       const arc = s4(v, 0.02, 0.59);
       const cameraAngle = parkAngle * (1 - arc);
       const elevation = parkTilt + (0.77 - parkTilt) * arc;
-      offset.setFromSphericalCoords(lerp4(19.5, 23.2, arc) * mul, PI / 2 - elevation, cameraAngle);
+      offset2.setFromSphericalCoords(lerp4(19.5, 23.2, arc) * mul, PI / 2 - elevation, cameraAngle);
       if (out) {
-        offset.copy(startCam);
-        offset.y -= pad;
-        offset.lerp(new V7(-14 * mul, 6 * mul, -15 * mul), s4(v, 0, 0.29));
-        offset.lerp(new V7(-7 * mul, 3 * mul, 21 * mul), s4(v, 0.31, 0.91));
-        offset.y += Math.sin(PI * s4(v, 0.31, 0.91)) * 12;
+        offset2.copy(startCam);
+        offset2.y -= pad;
+        offset2.lerp(new V7(-14 * mul, 6 * mul, -15 * mul), s4(v, 0, 0.29));
+        offset2.lerp(new V7(-7 * mul, 3 * mul, 21 * mul), s4(v, 0.31, 0.91));
+        offset2.y += Math.sin(PI * s4(v, 0.31, 0.91)) * 12;
       }
       const thrum = 0.095 * Math.sin(clock * 46) * s4(v, 0.44, 1);
-      cam.position.copy(frame.position).add(offset);
+      cam.position.copy(frame.position).add(offset2);
       cam.position.x += thrum;
       target.copy(frame.position);
       target.y += (out ? 4 : 1.5) * arc;
@@ -36528,8 +36744,8 @@ void main(){
       mixer.update(dt);
       const f = s4(t, 0, Math.min(0.68, legSeconds));
       target.copy(startFocus).lerp(hip.copy(actor.position).add(new V7(0, 1.04, 0)), f);
-      offset.copy(actor.position).add(new V7(-3, 3.1, -4.6)).lerp(liftStart, 1 - s4(left, 0, 1.3));
-      cam.position.copy(startCam).lerp(offset, f);
+      offset2.copy(actor.position).add(new V7(-3, 3.1, -4.6)).lerp(liftStart, 1 - s4(left, 0, 1.3));
+      cam.position.copy(startCam).lerp(offset2, f);
       cam.position.y = Math.max(cam.position.y, sampleHeight(site.type, cam.position.x, cam.position.z) + 0.5);
       cockpit.deploy(Math.max(1 - s4(left, 0, 1.63), 1 - s4(actor.position.distanceTo(spawn), 0.6, 2.45)));
       view.pass("PIP-07  /  RETURN", "沿地面返船", t / span, null);
@@ -36555,15 +36771,15 @@ void main(){
       target.y += 0.15;
       cam.position.copy(liftStart).lerp(new V7(-5.64, 5.28, -5.79), s4(v, 0.115, 0.414)).lerp(new V7(-2.47, 4.12, -3.58), s4(v, 0.4, 0.735));
       const locked = s4(v, 0.727, 1);
-      offset.setFromSphericalCoords(19.5 * Math.max(1, 1.23 / cam.aspect), PI / 2 - parkTilt, parkAngle).add(new V7(0, pad, 0));
-      cam.position.lerp(out ? startCam : offset, locked);
+      offset2.setFromSphericalCoords(19.5 * Math.max(1, 1.23 / cam.aspect), PI / 2 - parkTilt, parkAngle).add(new V7(0, pad, 0));
+      cam.position.lerp(out ? startCam : offset2, locked);
       target.lerp(new V7(0, pad, 0), locked);
       if (out) {
-        offset.set(spawn.x + 0.59, 1.05, spawn.z);
-        target.lerp(offset, 1 - s4(v, 0, 0.21));
-        offset.y += 4.65 * Math.sin(walkTilt);
-        offset.z += 4.65 * Math.cos(walkTilt);
-        cam.position.lerp(offset, 1 - s4(v, 0, 0.21));
+        offset2.set(spawn.x + 0.59, 1.05, spawn.z);
+        target.lerp(offset2, 1 - s4(v, 0, 0.21));
+        offset2.y += 4.65 * Math.sin(walkTilt);
+        offset2.z += 4.65 * Math.cos(walkTilt);
+        cam.position.lerp(offset2, 1 - s4(v, 0, 0.21));
       } else if (approach === 0) {
         cam.position.lerp(startCam, 1 - s4(u, 0, 0.167));
         target.lerp(startFocus, 1 - s4(u, 0, 0.167));
@@ -36626,19 +36842,19 @@ void main(){
       target.y += 1.05 - Math.min(1.08, 0.53 * a.air);
       target.x += 0.59 * Math.cos(yaw);
       target.z += 0.59 * Math.sin(yaw);
-      offset.set(-Math.sin(yaw) * Math.cos(viewTilt), Math.sin(viewTilt), Math.cos(yaw) * Math.cos(viewTilt));
+      offset2.set(-Math.sin(yaw) * Math.cos(viewTilt), Math.sin(viewTilt), Math.cos(yaw) * Math.cos(viewTilt));
       let distance = (zoom + 2.96 * airborne) * Math.max(1, 0.79 / cam.aspect);
       for (const [cx, cz, r] of a.solids) {
         const dx = cx - target.x, dz = cz - target.z;
         if (dx * dx + dz * dz > (distance + r + 1) ** 2) continue;
-        const h = dx * offset.x + dz * offset.z;
+        const h = dx * offset2.x + dz * offset2.z;
         if (h < 0) continue;
-        const side = dx * offset.z - dz * offset.x;
+        const side = dx * offset2.z - dz * offset2.x;
         const foot2 = Math.cos(viewTilt);
         const left = (r + 0.13) ** 2 - (side / foot2) ** 2;
         if (left > 0 && a.air < 1.56) distance = Math.min(distance, Math.max(1.24, h / (foot2 * foot2) - Math.sqrt(left) / foot2));
       }
-      cam.position.copy(target).addScaledVector(offset, distance);
+      cam.position.copy(target).addScaledVector(offset2, distance);
       cam.position.y = Math.max(cam.position.y, sampleHeight(site.type, cam.position.x, cam.position.z) + 0.32);
       camera(55);
       view.walk(site, a, localSample, cam);
@@ -36718,6 +36934,46 @@ void main(){
     };
   }
 
+  // src/solar.js
+  var SolarApproach = class {
+    constructor(sim) {
+      const centre = home.star.centre;
+      this.path = corridor(home, sim.pos, centre, centre).route;
+      this.length = this.path.getLength();
+      this.travel = Math.max(0, this.length - solarLimit - 0.8);
+      this.duration = MathUtils.clamp(4 + this.travel / 17e3, 4, 14);
+      this.initial = sim.renderQ.clone();
+      this.turn = new Quaternion();
+      this.dir = new Vector3();
+      this.t = 0;
+      this.done = false;
+      sim.pitch = sim.yaw = sim.roll = sim.bank = sim.boost = sim.kick = sim.throttle = 0;
+      sim.events.length = 0;
+      sim.vel.setScalar(0);
+    }
+    step(sim, dt) {
+      this.t += dt;
+      const u = Math.min(1, this.t / this.duration);
+      const f = 1 - (1 - u) ** 3 * (1 + 3 * u);
+      const at = f * this.travel / this.length;
+      this.path.getPoint(at, sim.pos);
+      const gap = solarGap(sim);
+      if (gap < 0) sim.pos.sub(home.star.centre).setLength(solarLimit).add(home.star.centre);
+      const aim = this.path.getPoint(Math.min(1, at + 0.045));
+      this.dir.subVectors(aim, sim.pos).normalize();
+      sim.q.slerpQuaternions(this.initial, heading(this.dir), MathUtils.smoothstep(u, 0, 0.24));
+      sim.q.multiply(this.turn.setFromAxisAngle(Y2, 0.46 * MathUtils.smoothstep(u, 0.44, 0.94)));
+      sim.renderQ.copy(sim.q);
+      sim.forward.set(0, 0, -1).applyQuaternion(sim.q);
+      sim.up.set(0, 1, 0).applyQuaternion(sim.q);
+      const speed = 12 * u * (1 - u) ** 2 * this.travel / this.duration;
+      sim.vel.copy(this.dir).multiplyScalar(Math.min(maxSpeed, speed));
+      sim.throttle = Math.min(1, speed / cruiseSpeed);
+      this.done = u >= 1;
+    }
+  };
+  var Y2 = new Vector3(0, 1, 0);
+
   // src/navigation.js
   var by = (id) => document.getElementById(id);
   var put = (el, v) => {
@@ -36727,9 +36983,12 @@ void main(){
   var svg = (d) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5">' + d + "</svg>";
   var logo = svg('<ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-27 12 12)"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="6" r="1.75" fill="currentColor"/>');
   var vortex = svg('<path d="M1 12C6-1 22 3 19 12S5 22 5 13 17 7 15 13 8 13 11 12M23 12c-4 12-20 11-21 2"/>');
-  function navigation(sim, cam, { jump, land, chart, skip }) {
+  var sunIcon = svg('<circle cx="12" cy="12" r="5"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>');
+  function navigation(sim, cam, { jump, land, chart, skip, sun }) {
     const panel2 = by("flight");
     by("f-status").insertAdjacentHTML("beforeend", '<button class="glass" id="system-map" title="星系图 V">' + logo + "<span></span><kbd>V</kbd></button>");
+    by("f-status").insertAdjacentHTML("beforeend", '<button class="glass" id="f-sun">' + sunIcon + "<span>恒星观测</span><kbd>U</kbd></button>");
+    by("f-sun").onclick = sun;
     by("f-land").insertAdjacentHTML("afterend", '<button class="glass" id="f-jump">' + vortex + "<span></span><kbd>J</kbd></button>");
     panel2.insertAdjacentHTML("beforeend", `
    <div id="sky-tags"></div>
@@ -36762,8 +37021,8 @@ void main(){
       node.className = "celestial" + (moon ? " lunar" : gate ? " vortex" : "");
       node.style.setProperty("--body", body.color || (gate ? "#ceb2ff" : i ? "#a6eaff" : "#ffcd81"));
       node.innerHTML = "<i></i><span></span>" + (!i && !gate && !star ? "<kbd>" + (j + 1) + "</kbd>" : "");
-      node.title = gate ? "引导穿越虫洞" : star || i ? "查看星系图" : "着陆 " + body.name;
-      node.onclick = gate ? jump : star || i ? chart : () => land(j);
+      node.title = gate ? "引导穿越虫洞" : i ? "查看星系图" : star ? "近距离观测羲和 U" : "着陆 " + body.name;
+      node.onclick = gate ? jump : i ? chart : star ? sun : () => land(j);
       node.hidden = true;
       root.append(node);
       return { body, node, label: node.querySelector("span"), moon, star, gate };
@@ -36813,7 +37072,7 @@ void main(){
           if (gate && inspecting && Math.abs(yy - gy) < rad + 13) continue;
           if (Math.abs(anchorX - w * 0.5) < w * 0.225 && yy > h * 0.55 && yy < h * 0.738) continue;
           if (yy < 52 || yy > limit || Math.abs(yy - h * 0.39) < 25 && Math.abs(x - w * 0.5) < 54) continue;
-          if (yy < 153 && anchorX < 205 || yy < 95 && anchorX > w - 212 || yy < 95 && Math.abs(anchorX - w * 0.5) < 90) continue;
+          if (yy < 192 && anchorX < 205 || yy < 95 && anchorX > w - 212 || yy < 95 && Math.abs(anchorX - w * 0.5) < 90) continue;
           if (panel2.classList.contains("cockpit") && yy < 184 && anchorX > w - 377) continue;
           if (!warning.hidden && Math.abs(anchorX - w * 0.5) < 190 && yy < 143) continue;
           if (placed.some((a) => Math.abs(anchorX - a[0]) < (a[2] + width) * 0.5 + 6 && Math.abs(yy - a[1]) < 28)) continue;
@@ -36827,7 +37086,7 @@ void main(){
     }
     const warning = by("field-warning"), remaining = warning.querySelector("b");
     const screenTemp = new Vector3();
-    function read(trip) {
+    function read(trip, guide) {
       const index = sim.system, sys = systems[index];
       if (last !== index) {
         last = index;
@@ -36837,11 +37096,20 @@ void main(){
         put(system2.querySelector("span"), sys.name + " · 星图");
       }
       panel2.classList.toggle("jumping", !!trip);
-      const margin = clearance(sim);
-      warning.hidden = !!trip || margin >= warningRange;
+      const margin = index ? clearance(sim) : Math.max(0, solarGap(sim));
+      warning.hidden = !!trip || margin >= (index ? warningRange : solarWarning);
+      put(by("f-sun").querySelector("span"), guide ? "手动接管" : "恒星观测");
+      const watching = !index && !trip && (!!guide || margin < solarWarning);
+      panel2.classList.toggle("observing", watching);
+      if (watching) {
+        put(by("f-mode"), guide ? "时间压缩  /  ENTER 直达" : "羲和  /  KITE-07");
+        put(by("f-target"), guide ? "恒星观测" : "恒星表面");
+        put(by("f-distance"), dist(guide ? margin : margin + solarLimit - sys.star.r));
+      }
       if (!warning.hidden) {
         warning.classList.toggle("contact", margin < 110);
-        put(remaining, margin < 5 ? "暂不可进入　转向或按 J 返航" : dist(margin) + "　暂不可进入");
+        put(warning.querySelector("span"), index ? "能量屏障" : "恒星热屏障");
+        put(remaining, index ? margin < 5 ? "暂不可进入　转向或按 J 返航" : dist(margin) + "　暂不可进入" : margin < 5 ? "已拦截　按 S 后退或转向" : dist(margin) + (margin < 1700 ? "　限制接近速度" : "　高温预警"));
       }
       if (trip) {
         const guided = trip.mode === "approach";
@@ -36861,10 +37129,19 @@ void main(){
       if (!open) return;
       const id = sim.system, sys = systems[id];
       put(sheet.querySelector("h2"), sys.name);
-      put(by("catalog").querySelector("small"), id ? "远观航区　/　不可着陆" : "探索航区　/　选择天体着陆");
+      put(by("catalog").querySelector("small"), id ? "远观航区　/　不可着陆" : "探索航区　/　观测与着陆");
+      put(sheet.querySelector(".map-key span:last-child"), id ? "轨道俯视图　·　天体尺寸已夸大" : "橙色虚线　·　恒星热屏障");
       put(by("chart-jump").querySelector("span"), "穿越至" + systems[1 - id].name);
       const items = by("world-items");
       items.replaceChildren();
+      if (!id) {
+        const row = document.createElement("button");
+        row.className = "map-row";
+        row.style.setProperty("--ink", "#ffbf72");
+        row.innerHTML = "<i></i><b>" + sys.star.name + "</b><small>恒星观测</small><em>U ↗</em>";
+        row.onclick = sun;
+        items.append(row);
+      }
       for (const [j, b] of sys.planets.entries()) {
         const row = document.createElement(id ? "div" : "button");
         row.className = "map-row";
@@ -36878,7 +37155,7 @@ void main(){
     function reset() {
       map(false);
       last = -1;
-      panel2.classList.remove("jumping", "abroad", "at-lens");
+      panel2.classList.remove("jumping", "abroad", "at-lens", "observing");
       for (const obj of objects.flat()) obj.node.hidden = true;
     }
     return { map, read, reset, get open() {
@@ -36934,10 +37211,20 @@ void main(){
       c.fill();
       c.stroke();
       text2("远观航区", x2, y2 - observationRadius * scale - 13, "#a3dfff", "center");
+    } else {
+      c.strokeStyle = "#ffb564ac";
+      c.setLineDash([9, 6]);
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.arc(600, 477, solarLimit * scale, 0, 2 * Math.PI);
+      c.stroke();
+      c.setLineDash([]);
     }
+    const [x, y] = project(sys.gate.centre), [a, b] = project(sim.pos);
+    let nearBody = false;
     for (const [i, body] of [sys.star, ...sys.planets].entries()) {
       const [x2, y2] = project(body.centre), color = body.color || (sys.star.cool ? "#95e4ff" : "#ffbe66");
-      const rad = i === 0 ? 46 : body.satellite ? 12 : 21;
+      const rad = i === 0 ? sim.system ? 46 : sys.star.r * scale : body.satellite ? 12 : 21;
       const light = c.createRadialGradient(x2, y2, 0.2 * rad, x2, y2, rad * 3.2);
       light.addColorStop(0, color + "ba");
       light.addColorStop(1, color + "00");
@@ -36951,10 +37238,11 @@ void main(){
       c.arc(x2, y2, rad, 0, Math.PI * 2);
       c.fillStyle = ball;
       c.fill();
-      const side = body.satellite || x2 >= 600 ? 1 : -1;
-      text2(body.name, x2 + side * (rad + 11), y2 + 9, color, side === 1 ? "left" : "right");
+      const near = Math.hypot(a - x2, b - y2) < rad + 46;
+      nearBody ||= near;
+      const side = body.satellite ? 1 : near ? a < x2 ? 1 : -1 : x2 >= 600 ? 1 : -1;
+      text2(body.name, x2 + side * (rad + 11), y2 + (near ? -20 : 9), color, side === 1 ? "left" : "right");
     }
-    const [x, y] = project(sys.gate.centre), [a, b] = project(sim.pos);
     c.strokeStyle = "#d9b4ff";
     c.lineWidth = 4;
     for (const r of [10, 17]) {
@@ -36981,7 +37269,7 @@ void main(){
     c.fillStyle = "#fff";
     c.fill();
     c.restore();
-    text2("星鸢号", a + 26, b + 27, "#f0faff", "left");
+    if (!nearBody) text2("星鸢号", a + 26, b + 27, "#f0faff", "left");
   }
 
   // src/access.js
@@ -37192,9 +37480,10 @@ void main(){
     bay.add(screen);
     const bearing = new V9(), inverse = new Q();
     let last = "";
-    function draw(sim) {
+    function draw(sim, guided = false) {
       const speed = Math.round(sim.vel.length()), energy = Math.round(sim.energy), shield = Math.round(sim.shield);
-      const goal = sim.system ? systems[1].gate.centre.toArray() : course[sim.checkpoint];
+      const observing = guided || solarGap(sim) < solarWarning;
+      const goal = observing ? systems[0].star.centre.toArray() : sim.system ? systems[1].gate.centre.toArray() : course[sim.checkpoint];
       let dx = 0, dy = 0;
       if (goal) {
         bearing.fromArray(goal).sub(sim.pos).normalize().applyQuaternion(inverse.copy(sim.renderQ).invert());
@@ -37204,7 +37493,7 @@ void main(){
         dx = Math.round(radius2 * Math.cos(heading2));
         dy = Math.round(-radius2 * Math.sin(heading2));
       }
-      const id = [speed, energy, shield, sim.system, sim.checkpoint, Math.round(sim.throttle * 100), sim.boost > 0.15, sim.hot, dx, dy].join();
+      const id = [speed, energy, shield, sim.system, sim.checkpoint, observing, Math.round(sim.throttle * 100), sim.boost > 0.15, sim.hot, dx, dy].join();
       if (id === last) return;
       secondary(sim);
       last = id;
@@ -37257,7 +37546,7 @@ void main(){
         ctx.fill();
         ctx.stroke();
       }
-      const label = sim.system ? "RETURN" : !goal ? "FREE" : sim.checkpoint === course.length - 1 ? "STATION" : "NAV 0" + (sim.checkpoint + 1);
+      const label = observing ? "XIHE" : sim.system ? "RETURN" : !goal ? "FREE" : sim.checkpoint === course.length - 1 ? "STATION" : "NAV 0" + (sim.checkpoint + 1);
       ctx.fillStyle = "#9fecff";
       ctx.fillText(label, 373 - ctx.measureText(label).width / 2, 285);
       tex.needsUpdate = true;
@@ -37540,7 +37829,7 @@ void main(){
     document.body.append(panel2);
     const description = $2("p-desc").textContent;
     const surfaceKeys = [["WASD", "行走"], ["Shift", "奔跑"], ["拖动鼠标", "环视"], ["滚轮", "调整距离"], ["空格", "跳跃"], ["E", "下船 / 就近登船"], ["R", "自动返船"], ["T", "登船后起飞"], ["Enter", "跳过当前动画"], ["Esc / P", "暂停 / 继续"]];
-    const rows = [["J", "引导穿越虫洞 / 取消接近"], ["V", "星系图"], ["L", "选择着陆星球"], ["1 / 2 / 3 / 4", "飞往指定星球"], ["W / S", "加速 / 减速至倒车"], ["拖动鼠标", "按方向持续转向"], ["A / D", "向左 / 向右转"], ["↑ / ↓", "抬头 / 低头"], ["Q / E", "向左 / 向右翻滚"], ["空格 / Z", "上升 / 下降（或 Ctrl）"], ["Shift", "加力推进"], ["X", "制动至悬停"], ["C", "驾驶舱 / 第三人称"], ["Alt + 拖动", "自由观察"], ["G", "航线辅助"], ["F", "全屏切换"], ["M", "音效开关"], ["Esc / P", "暂停 / 继续"]];
+    const rows = [["J", "引导穿越虫洞 / 取消接近"], ["U", "恒星观测 / 手动接管"], ["V", "星系图"], ["L", "选择着陆星球"], ["1 / 2 / 3 / 4", "飞往指定星球"], ["W / S", "加速 / 减速至倒车"], ["拖动鼠标", "按方向持续转向"], ["A / D", "向左 / 向右转"], ["↑ / ↓", "抬头 / 低头"], ["Q / E", "向左 / 向右翻滚"], ["空格 / Z", "上升 / 下降（或 Ctrl）"], ["Shift", "加力推进"], ["X", "制动至悬停"], ["C", "驾驶舱 / 第三人称"], ["Alt + 拖动", "自由观察"], ["G", "航线辅助"], ["F", "全屏切换"], ["M", "音效开关"], ["Esc / P", "暂停 / 继续"]];
     const manual = (list) => $2("manual").innerHTML = list.map(([key, txt]) => "<div><kbd>" + key + "</kbd>" + txt + "</div>").join("");
     $2("bearing").innerHTML = Array.from({ length: 13 }, (_, i) => "<i></i>").join("");
     const tape = [...$2("bearing").children], steps = [...$2("f-steps").children];
@@ -37626,7 +37915,7 @@ void main(){
       panel2.classList.remove("cockpit");
     }
     function pause(p, wrecked, boarding, surface = false, remote = false, trip = null) {
-      if (p) manual(surface ? surfaceKeys : trip ? [["J", "接近中取消"], ["Enter", "跳过穿梭"], ["P", "继续"]] : remote ? rows.filter(([code2]) => !["G", "L", "1 / 2 / 3 / 4"].includes(code2)) : rows);
+      if (p) manual(surface ? surfaceKeys : trip ? [["J", "接近中取消"], ["Enter", "跳过穿梭"], ["P", "继续"]] : remote ? rows.filter(([code2]) => !["G", "L", "U", "1 / 2 / 3 / 4"].includes(code2)) : rows);
       $2("p-desc").textContent = surface ? "按 H 加快或恢复光照变化。下船后靠近信标完成勘测。离开飞船较远时可以按 R 自动返船。登船后按 T 返回轨道，再按 L 选择下一颗星球。" : description + " 按 L 选择着陆星球，也可以手动靠近星球自动进场。";
       if (remote) $2("p-desc").textContent = "霁蓝星系仅供远观，接近能量屏障会自动减速，可以沿屏障侧向飞行。按 V 查看轨道与虫洞位置，按 J 返回羲和星系。";
       if (trip) $2("p-desc").textContent = "正在前往" + trip.target.name + "。接近洞口时可按 J 取消。";
@@ -37652,7 +37941,7 @@ void main(){
   var distLabel = (d) => d > 1e3 ? (d / 1e3).toFixed(2) + " km" : Math.round(d) + " m";
   function flight({ renderer, showcase, ship, pilot, hull, person, mixer, clips, exhaust, exit }) {
     const ui = instruments(), audio = new EngineAudio(), cockpit = cabin(ship, pilot);
-    const canvas2 = renderer.domElement, cam = new PerspectiveCamera(56, 1, 0.3, 82e3);
+    const canvas2 = renderer.domElement, cam = new PerspectiveCamera(56, 1, 0.3, spaceFar);
     const world = new Scene(), frame = new Group(), model = new Group(), orbit2 = new Q2();
     const asteroids = rocks(), sim = new FlightDynamics(obstacles(asteroids));
     world.environment = showcase.environment;
@@ -37661,7 +37950,7 @@ void main(){
     frame.add(model);
     world.add(frame);
     world.add(new HemisphereLight(13034239, 4413815, 0.62));
-    const warpBlue = new Color(7194367);
+    const warpBlue = new Color(7194367), hotLight = new Color(16745524);
     const key = new DirectionalLight(16772047, 2.8);
     key.position.set(12, 22, -14);
     key.castShadow = true;
@@ -37710,6 +37999,7 @@ void main(){
       on,
       blocked: () => paused || state !== "flight" || sim.wrecked,
       prepare: () => {
+        solar2 = null;
         assisted = first = boosting = false;
         zoom = lookX = lookY = 0;
         clear();
@@ -37723,9 +38013,9 @@ void main(){
       }
     });
     const localSolids = sim.solids, deepSolids = systemSolids(systems[1]);
-    let trip = null, restoreView = false;
+    let trip = null, solar2 = null, restoreView = false;
     const prior = new V10();
-    const nav = navigation(sim, cam, { jump: () => bridge2(), land: (i) => {
+    const nav = navigation(sim, cam, { jump: () => bridge2(), sun: seekSun, land: (i) => {
       if (trip || paused || sim.system || survey.active || state !== "flight") return;
       nav.map(false);
       survey.key("Digit" + (i + 1));
@@ -37738,12 +38028,30 @@ void main(){
       document.activeElement?.blur();
     }
     function resetSpace() {
-      trip = null;
+      trip = solar2 = null;
       restoreView = false;
       nav.reset();
       for (const sys of systems) locate(sys, 0);
       sim.solids = localSolids;
       sim.system = 0;
+    }
+    function seekSun() {
+      if (paused || trip || state !== "flight" || sim.system || survey.active || survey.choosing || sim.wrecked) return;
+      nav.map(false);
+      clear();
+      document.activeElement?.blur();
+      if (solar2) {
+        solar2 = null;
+        sim.throttle = 0;
+        ui.toast("手动驾驶已接入", 1.4);
+        return;
+      }
+      assisted = false;
+      lookX = lookY = 0;
+      zoom = 0;
+      solar2 = new SolarApproach(sim);
+      audio.cue("align");
+      ui.toast("恒星观测　·　回车直达，操作飞船可接管", 2.8);
     }
     function bridge2(manual = false) {
       if (paused || state !== "flight" || survey.active || survey.choosing || sim.wrecked) return;
@@ -37752,6 +38060,7 @@ void main(){
         return;
       }
       nav.map(false);
+      solar2 = null;
       assisted = false;
       restoreView = first;
       first = false;
@@ -37889,6 +38198,7 @@ void main(){
     }
     function assist() {
       if (!state || sim.finish || paused || survey.active || survey.choosing || sim.system || trip || nav.open) return;
+      solar2 = null;
       assisted = !assisted;
       clear();
       audio.cue("click");
@@ -37933,6 +38243,7 @@ void main(){
         if (e.repeat) return;
         if (["KeyV", "Escape"].includes(e.code)) chartSystem();
         else if (e.code === "KeyJ") bridge2();
+        else if (e.code === "KeyU") seekSun();
         else if (!sim.system && /^Digit[1234]$/.test(e.code)) {
           nav.map(false);
           survey.key(e.code);
@@ -37964,6 +38275,15 @@ void main(){
         return;
       }
       if (state === "flight" && !survey.active) {
+        if (e.code === "KeyU" && !e.ctrlKey) {
+          if (!e.repeat) seekSun();
+          return;
+        }
+        if (solar2 && e.code === "Enter") {
+          e.preventDefault();
+          solar2.t = solar2.duration;
+          return;
+        }
         if (e.code === "KeyJ") {
           if (!e.repeat) bridge2();
           return;
@@ -38158,14 +38478,24 @@ void main(){
       if (pathState) ui.elapse(dt);
       if (active) {
         let data = input();
-        if (assisted && Object.values(data).some(Boolean)) {
+        if ((assisted || solar2) && Object.values(data).some(Boolean)) {
+          solar2 = null;
           assisted = false;
           ui.toast("手动驾驶已接入", 1.25);
         }
         if (assisted) data = guidance(sim);
         const sys = systems[sim.system];
         prior.copy(sim.pos);
-        if (dt > 0) {
+        const guiding = !!solar2;
+        if (dt > 0 && solar2) {
+          solar2.step(sim, dt);
+          if (solar2.done) {
+            solar2 = null;
+            orbit2.copy(sim.renderQ);
+            ui.toast("", 0);
+            audio.cue("arrival");
+          }
+        } else if (dt > 0) {
           locate(sys, sys.time + dt);
           sim.update(dt, data);
         }
@@ -38190,21 +38520,23 @@ void main(){
         boosting = sim.hot;
         frame.quaternion.copy(sim.renderQ);
         cockpit.pose(10, clock, first, data.yaw, data.pitch);
-        if (first) cockpit.draw(sim);
+        if (first) cockpit.draw(sim, !!solar2);
         cockpit.glass.visible = !first;
         chase(dt);
         ui.read(sim, dt, targetInfo(), first, drag && !drag.view ? drag : null, sim.hot, assisted);
         if (sim.wrecked && !paused) pause(true);
-        if (!sim.wrecked && dt > 0) {
+        if (!sim.wrecked && dt > 0 && !guiding) {
           if (gateEntry(sys.gate, prior, sim.pos)) bridge2(true);
           else if (!sim.system) survey.near();
         }
-        if (!survey.active) nav.read(trip);
+        if (!survey.active) nav.read(trip, solar2);
       }
       const star = systems[sim.system].star;
       key.position.copy(star.centre).sub(sim.pos).setLength(29);
-      key.color.set(star.cool ? 12968703 : 16769727);
-      rim.color.set(star.cool ? 13144575 : 6863614);
+      const heat = star.cool ? 0 : 1 - smooth(solarGap(sim), 0, 92e3);
+      key.intensity = 2.8 + heat * (5.2 + 0.22 * Math.sin(clock * 1.65));
+      key.color.set(star.cool ? 12968703 : 16769727).lerp(hotLight, heat * 0.87);
+      rim.color.set(star.cool ? 13144575 : 6863614).lerp(hotLight, heat);
       fill.color.set(star.cool ? 12446463 : 16768963);
       const tunnel = trip?.mode === "tunnel", v = tunnel ? trip.u : 0;
       const flash = tunnel ? pulseAt(v, 0.215, 0.064) + pulseAt(v, 0.772, 0.041) : 0;
@@ -38216,7 +38548,7 @@ void main(){
       rim.intensity = tunnel ? 2.34 + flash * 8 + Math.sin(v * PI3) * 1.8 : 2.34;
       fill.intensity = trip ? 2.27 + flash * 5.7 : 1.28;
       world.environmentIntensity = (trip ? 0.81 : 0.54) + flash * 0.45;
-      const force = trip ? 1.4 + 0.46 * Math.sin(trip.u * PI3) : pathState ? pathState.force : active ? clamp8(0.38 + sim.vel.length() / 198, 0.28, 1.7) : 0.34 * smooth(t, 0, 1.4) + smooth(t, 8.32, 10) * 0.38;
+      const force = trip ? 1.4 + 0.46 * Math.sin(trip.u * PI3) : pathState ? pathState.force : active ? clamp8(0.38 + sim.vel.length() / 640, 0.28, 1.7) : 0.34 * smooth(t, 0, 1.4) + smooth(t, 8.32, 10) * 0.38;
       pulse.intensity = trip ? 0.49 : first ? 0.099 : 0.088;
       instrumentLight.intensity = first && !trip && !pathState ? 0.285 : 0;
       exhaust(clock, force);
@@ -39286,9 +39618,9 @@ void main(){
       super(parameterPositions, sampleValues, sampleSize, resultBuffer);
     }
     copySampleValue_(index) {
-      const result = this.resultBuffer, values = this.sampleValues, valueSize = this.valueSize, offset = index * valueSize * 3 + valueSize;
+      const result = this.resultBuffer, values = this.sampleValues, valueSize = this.valueSize, offset2 = index * valueSize * 3 + valueSize;
       for (let i = 0; i !== valueSize; i++) {
-        result[i] = values[offset + i];
+        result[i] = values[offset2 + i];
       }
       return result;
     }
@@ -41406,7 +41738,7 @@ void main(){
     demo(false);
     const pos = (x, y, z = 0) => new V11((x - 0.5) * 10 * aspect2, (0.5 - y) * 10, z);
     let savedFit, fitID;
-    const temp = new V11(), offset = new V11(), fitBox = new Box3(), attitude = new Quaternion();
+    const temp = new V11(), offset2 = new V11(), fitBox = new Box3(), attitude = new Quaternion();
     function frameCraft(yaw, pitch, roll, area) {
       const id = [aspect2, pitch, yaw, roll, ...area, dist2.toFixed(4)].join("|");
       if (id === fitID) return [savedFit[0], savedFit[1].clone()];
@@ -41414,8 +41746,8 @@ void main(){
       fitBox.makeEmpty();
       attitude.setFromEuler(new Euler(pitch, yaw, roll, "ZXY"));
       for (const { v, pts } of separated) {
-        offset.copy(v).multiplyScalar(dist2);
-        for (const pt of pts) fitBox.expandByPoint(temp.copy(pt).add(offset).applyQuaternion(attitude));
+        offset2.copy(v).multiplyScalar(dist2);
+        for (const pt of pts) fitBox.expandByPoint(temp.copy(pt).add(offset2).applyQuaternion(attitude));
       }
       const [left, top, right, bottom] = area;
       const bounds = fitBox.getSize(temp);

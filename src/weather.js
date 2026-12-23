@@ -16,8 +16,50 @@ varying vec3 p;
 uniform int kind;uniform bool dusk;
 uniform vec3 zenith, haze, sun;
 uniform float tm;
-float hash(vec2 p){
-  return fract(52.982*fract(.06711056*p.x+.00583715*p.y));
+float starlight(vec3 d){
+  // One longitude wrap contains exactly 1200 cells. Vary both the position
+  // and the brightness so the underlying sampling grid never lights up.
+  vec2 uv=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)))*190.98593;
+  vec2 cell=floor(uv);
+  cell+=floor(cell.x/256.)*vec2(19.,47.);
+  vec2 jitter=vec2(noise3(vec3(cell,7.)),noise3(vec3(cell,13.)));
+  float energy=noise3(vec3(cell,31.));
+  vec2 p=fract(uv)-.5-(jitter-.5)*.58;
+  float peak=pow(energy,21.);
+  float radius=.14+.13*peak;
+  return peak*exp(-dot(p,p)*2.8/(radius*radius))*smoothstep(.05,.27,d.y);
+}
+// Several folded curtains at different apparent elevations. Work in the
+// horizontal unit circle so the rays join across the azimuth seam.
+vec3 aurora(vec3 d){
+   float h=d.y;
+   vec2 bearing=d.xz/max(.001,length(d.xz));
+   float slope=h/max(.14,length(d.xz));
+   vec3 light=vec3(0.);
+   for(int i=0;i<3;i++){
+      float layer=float(i),t=tm*(.27+.037*layer)+layer*13.73;
+      float twist=.078*sin(t*.73+layer)+.049*slope+layer*2.1;
+      vec2 q=mat2(cos(twist),-sin(twist),sin(twist),cos(twist))*bearing;
+      float wave=sin(4.3*q.x+3.2*q.y+t*.69);
+      float fold=sin(10.*q.y-8.*q.x+wave*2.-t);
+      float curl=sin(22.*q.x+16.*q.y+fold*2.6+t*.79);
+      float bottom=.135+.075*layer+.048*wave+.024*fold+.011*curl;
+      float density=noise3(vec3(q*4.3,t*.79));
+      vec2 drift=q*mat2(1.,-.017,.017,1.)+vec2(.0035*curl,.006*fold);
+      float ripple=noise3(vec3(drift*39.,t*1.4));
+      float rays=noise3(vec3(drift*174.+1.7*ripple,t*2.3));
+      float ray=mix(ripple,rays,.66)+.13*cos(268.*q.x+174.*q.y+t*4.+3.*fold);
+      float z=(slope-bottom)/(.095+.13*density+.045*fold);
+      float base=smoothstep(-.087,.07,z);
+      float curtain=base*exp(-max(z,0.)*(1.65-.74*ray));
+      float edge=exp(-abs(z)*10.);
+      float emission=(.12+.88*smoothstep(.18,.81,density))*(.49+.84*ray*ray);
+      float upper=smoothstep(.27,1.13,z);
+      vec3 tint=mix(vec3(.018,1.13,.46),vec3(.13,.52,.86),smoothstep(.02,.64,z));
+      tint=mix(tint,vec3(.64,.12,.87),upper);
+      light+=(tint*curtain+vec3(.108,.72,.48)*edge)*emission/(1.+.54*layer);
+   }
+   return light*smoothstep(.035,.116,h)*(1.-smoothstep(.65,.84,h));
 }
 void main(){
  vec3 d=normalize(p);
@@ -26,18 +68,7 @@ void main(){
  float dist=length(sun-d);
  vec3 col=mix(haze,zenith,1.-exp(-h*(kind==2?10.:kind==0?6.15:3.65)));
  if(kind==2){
-    vec2 star=vec2(atan(d.z,d.x),asin(d.y))*330.;
-    float spark=hash(floor(star));
-    col+=pow(spark,52.)*(1.-smoothstep(.0,.37,length(fract(star)-.5)))*smoothstep(.0,.26,h);
-    vec2 q=d.xz/max(h,.018);
-    float glow=0.;
-    for(int i=0;i<3;i++){
-      vec2 c=q*(.58+.23*float(i));
-      float v=c.y+2.8+sin(1.8*c.x+tm*.12)*.38+sin(c.x*4.+tm*.085)*.134+.62*c.x;
-      float a=(.34+.63*noise3(vec3(c.x*44.,tm*.16,13.)))*noise3(vec3(c.x*4.,tm*.06,1.));
-      glow+=a*exp(-abs(v)*(v<0.?5.:1.66));
-    }
-    col+=glow*smoothstep(.045,.19,h)*mix(vec3(.028,1.39,.83),vec3(.41,.17,1.),smoothstep(.22,.61,h));
+    col+=starlight(d)*vec3(.73,.85,1.);
  }else{
     vec3 q=d/max(.06,h+.054);
     float c=fbm(q*vec3(1.7,.64,2.6)+vec3(tm*.014,3.,.0));
@@ -68,6 +99,7 @@ void main(){
  }
  vec3 disc=kind==2?vec3(.35,.7,1.):vec3(1.,.77,.48);
  col+=disc*(kind==2?.38:1.)*(.49*exp(-dist*3.)+1.56*exp(-dist*14.)+9.*(1.-smoothstep(.025,.028,dist)));
+ if(kind==2&&h>.035&&h<.84)col+=aurora(d);
  gl_FragColor=vec4(col,1.);
 `+end
 // Water and terrain share the same irregular shore coordinate. The shoaling wave

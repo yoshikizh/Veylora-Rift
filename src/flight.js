@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {FlightDynamics,rocks,obstacles,course,guidance} from './dynamics.js'
 import {expedition} from './expedition.js'
-import {systems,locate,systemSolids,gateEntry} from './systems.js'
+import {systems,locate,systemSolids,gateEntry,spaceFar,solarGap} from './systems.js'
+import {SolarApproach} from './solar.js'
 import {Jump,lens,duration,pulseAt} from './passage.js'
 import {navigation} from './navigation.js'
 import {sector} from './sector.js'
@@ -14,13 +15,13 @@ const keysUsed=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','A
 const distLabel=d=>d>1000?(d/1000).toFixed(2)+' km':Math.round(d)+' m'
 export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exhaust,exit}){
  const ui=instruments(),audio=new EngineAudio(),cockpit=cabin(ship,pilot)
- const canvas=renderer.domElement,cam=new T.PerspectiveCamera(56,1,.3,82000)
+ const canvas=renderer.domElement,cam=new T.PerspectiveCamera(56,1,.3,spaceFar)
  const world=new T.Scene(),frame=new T.Group(),model=new T.Group(),orbit=new Q()
  const asteroids=rocks(),sim=new FlightDynamics(obstacles(asteroids))
  world.environment=showcase.environment;world.environmentIntensity=.48
  model.rotation.y=PI;frame.add(model);world.add(frame)
  world.add(new T.HemisphereLight(0xc6e2ff,0x435977,.62))
- const warpBlue=new T.Color(0x6dc6ff)
+ const warpBlue=new T.Color(0x6dc6ff),hotLight=new T.Color(0xff8434)
  const key=new T.DirectionalLight(0xffebcf,2.8)
  key.position.set(12,22,-14);key.castShadow=true;key.shadow.mapSize.set(2048,2048)
  Object.assign(key.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:4,far:64})
@@ -40,15 +41,15 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  const survey=expedition({renderer,space:world,frame,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,
     blocked:()=>paused||state!=='flight'||sim.wrecked,
     prepare:()=>{
-       assisted=first=boosting=false;zoom=lookX=lookY=0;clear()
+       solar=null;assisted=first=boosting=false;zoom=lookX=lookY=0;clear()
        cockpit.glass.visible=true;ui.show(state)
     },
     release:()=>{orbit.copy(sim.renderQ);frame.quaternion.copy(sim.renderQ);ui.show(state)}
  })
  const localSolids=sim.solids,deepSolids=systemSolids(systems[1])
- let trip=null,restoreView=false
+ let trip=null,solar=null,restoreView=false
  const prior=new V()
- const nav=navigation(sim,cam,{jump:()=>bridge(),land:i=>{
+ const nav=navigation(sim,cam,{jump:()=>bridge(),sun:seekSun,land:i=>{
     if(trip||paused||sim.system||survey.active||state!=='flight')return
     nav.map(false);survey.key('Digit'+(i+1))
  },chart:chartSystem,skip:()=>trip?.mode==='approach'?stopApproach():skipJump()})
@@ -58,10 +59,18 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     document.activeElement?.blur()
  }
  function resetSpace(){
-    trip=null;restoreView=false
+    trip=solar=null;restoreView=false
     nav.reset()
     for(const sys of systems)locate(sys,0)
     sim.solids=localSolids;sim.system=0
+ }
+ function seekSun(){
+    if(paused||trip||state!=='flight'||sim.system||survey.active||survey.choosing||sim.wrecked)return
+    nav.map(false);clear();document.activeElement?.blur()
+    if(solar){solar=null;sim.throttle=0;ui.toast('手动驾驶已接入',1.4);return}
+    assisted=false;lookX=lookY=0;zoom=0
+    solar=new SolarApproach(sim)
+    audio.cue('align');ui.toast('恒星观测　·　回车直达，操作飞船可接管',2.8)
  }
  function bridge(manual=false){
     if(paused||state!=='flight'||survey.active||survey.choosing||sim.wrecked)return
@@ -70,7 +79,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
        return
     }
     nav.map(false)
-    assisted=false;restoreView=first;first=false;lookX=lookY=0;clear()
+    solar=null;assisted=false;restoreView=first;first=false;lookX=lookY=0;clear()
     trip=new Jump(sim,manual);ui.show(state)
     cockpit.glass.visible=true
     audio.cue(trip.mode==='tunnel'?'transit':'align')
@@ -148,7 +157,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  function toggleSound(){audio.enabled=!audio.enabled;sound();if(audio.enabled)audio.cue('click')}
  function assist(){
     if(!state||sim.finish||paused||survey.active||survey.choosing||sim.system||trip||nav.open)return
-    assisted=!assisted
+    solar=null;assisted=!assisted
     clear();audio.cue('click')
     if(state==='boarding'){ui.queued(assisted);return}
     ui.toast(assisted?'航线辅助已开启   ·   操纵即可接管':'已切回手动驾驶',2)
@@ -170,6 +179,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
       if(e.repeat)return
       if(['KeyV','Escape'].includes(e.code))chartSystem()
       else if(e.code==='KeyJ')bridge()
+      else if(e.code==='KeyU')seekSun()
       else if(!sim.system&&/^Digit[1234]$/.test(e.code)){nav.map(false);survey.key(e.code)}
       return
    }
@@ -192,6 +202,8 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
       return
    }
    if(state==='flight'&&!survey.active){
+      if(e.code==='KeyU'&&!e.ctrlKey){if(!e.repeat)seekSun();return}
+      if(solar&&e.code==='Enter'){e.preventDefault();solar.t=solar.duration;return}
       if(e.code==='KeyJ'){if(!e.repeat)bridge();return}
       if(e.code==='KeyV'){if(!e.repeat)chartSystem();return}
       if(sim.system&&(e.code==='KeyL'||/^Digit[1234]$/.test(e.code)||e.code==='KeyG')){
@@ -334,13 +346,19 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(pathState)ui.elapse(dt)
     if(active){
         let data=input()
-        if(assisted && Object.values(data).some(Boolean)){
-           assisted=false;ui.toast('手动驾驶已接入',1.25)
+        if((assisted||solar)&&Object.values(data).some(Boolean)){
+           solar=null;assisted=false;ui.toast('手动驾驶已接入',1.25)
         }
         if(assisted)data=guidance(sim)
         const sys=systems[sim.system]
         prior.copy(sim.pos)
-        if(dt>0){
+        const guiding=!!solar
+        if(dt>0&&solar){
+           solar.step(sim,dt)
+           if(solar.done){
+              solar=null;orbit.copy(sim.renderQ);ui.toast('',0);audio.cue('arrival')
+           }
+        }else if(dt>0){
            locate(sys,sys.time+dt)
            sim.update(dt,data)
         }
@@ -354,21 +372,23 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
         boosting=sim.hot
         frame.quaternion.copy(sim.renderQ)
         cockpit.pose(10,clock,first,data.yaw,data.pitch)
-        if(first)cockpit.draw(sim)
+        if(first)cockpit.draw(sim,!!solar)
         cockpit.glass.visible=!first
         chase(dt)
         ui.read(sim,dt,targetInfo(),first,drag&&!drag.view?drag:null,sim.hot,assisted)
         if(sim.wrecked&&!paused)pause(true)
-        if(!sim.wrecked&&dt>0){
+        if(!sim.wrecked&&dt>0&&!guiding){
            if(gateEntry(sys.gate,prior,sim.pos))bridge(true)
            else if(!sim.system)survey.near()
         }
-        if(!survey.active)nav.read(trip)
+        if(!survey.active)nav.read(trip,solar)
     }
     const star=systems[sim.system].star
     key.position.copy(star.centre).sub(sim.pos).setLength(29)
-    key.color.set(star.cool?0xc5e2ff:0xffe2bf)
-    rim.color.set(star.cool?0xc891ff:0x68bafe)
+    const heat=star.cool?0:1-smooth(solarGap(sim),0,92000)
+    key.intensity=2.8+heat*(5.2+.22*Math.sin(clock*1.65))
+    key.color.set(star.cool?0xc5e2ff:0xffe2bf).lerp(hotLight,heat*.87)
+    rim.color.set(star.cool?0xc891ff:0x68bafe).lerp(hotLight,heat)
     fill.color.set(star.cool?0xbdeaff:0xffdfc3)
     const tunnel=trip?.mode==='tunnel',v=tunnel?trip.u:0
     const flash=tunnel?pulseAt(v,.215,.064)+pulseAt(v,.772,.041):0
@@ -380,7 +400,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     rim.intensity=tunnel?2.34+flash*8+Math.sin(v*PI)*1.8:2.34
     fill.intensity=trip?2.27+flash*5.7:1.28
     world.environmentIntensity=(trip?.81:.54)+flash*.45
-    const force=trip?1.4+.46*Math.sin(trip.u*PI):pathState?pathState.force:active?clamp(.38+sim.vel.length()/198,.28,1.7):.34*smooth(t,0,1.4)+smooth(t,8.32,10)*.38
+    const force=trip?1.4+.46*Math.sin(trip.u*PI):pathState?pathState.force:active?clamp(.38+sim.vel.length()/640,.28,1.7):.34*smooth(t,0,1.4)+smooth(t,8.32,10)*.38
     pulse.intensity=trip?.49:first?.099:.088
     instrumentLight.intensity=first&&!trip&&!pathState?.285:0
     exhaust(clock,force)

@@ -83,11 +83,21 @@ export function landscape(w){
  const flakeGeo=new T.BufferGeometry()
  flakeGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
  const motes=new T.Points(flakeGeo,new T.PointsMaterial({color:[0xfff2bd,0xffca76,0xbbf4ff][k],size:[.034,.036,.059][k],depthWrite:false,transparent:true,opacity:k===2?.84:.5}))
+ if(k===2){
+    const pixels=new Uint8Array(32*32*4).fill(255)
+    for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+       const r=Math.hypot(x-15.5,y-15.5)
+       pixels[(y*32+x)*4+3]=Math.round(255*(1-T.MathUtils.smoothstep(r,1,16)))
+    }
+    const flake=motes.material.map=new T.DataTexture(pixels,32,32)
+    flake.minFilter=flake.magFilter=T.LinearFilter
+    flake.needsUpdate=true
+ }
  scene.add(motes)
  function tick(clock,dt,cam,focus,thrust,sampled,ship,pilot,sunRate=1){
    contact(ship,pilot)
    sky(clock,cam);updateBeacon(clock,sampled)
-   solar.update(dt*sunRate,focus)
+   solar.update(dt*sunRate,focus,clock)
    wash(clock,dt,ship,thrust)
    for(let i=0;i<flakes.length;i+=3){
       flakes[i]+=dt*(k===1?4.3:.54);flakes[i+1]-=dt*(k===2?1.24:.18)

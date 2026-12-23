@@ -55,8 +55,13 @@ export function daylight(scene,w){
  scene.add(sun,sky,sun.target)
  const r=new V(),v=new V(),pitch=radius*2/s.mapSize.x
  let time=0
- function update(dt,focus){
+ function update(dt,focus,clock=0){
    time+=dt;rayAt(time)
+   if(k===2){
+      const glow=.5+.32*Math.sin(clock*.24)+.18*Math.sin(clock*.51)
+      sky.color.setRGB(.29,.53+.34*glow,1.-.16*glow)
+      sky.intensity=.57+.18*glow
+   }
    sun.intensity=[4.23,4.85,3.81,4.52][k]*(.81+.43*direction.y)
    // Stabilize the shadow projection on a light-space texel when walking.
    r.crossVectors(up,direction).normalize();v.crossVectors(direction,r)

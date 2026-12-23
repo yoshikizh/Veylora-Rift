@@ -1,5 +1,5 @@
 import {Vector3 as V,Quaternion as Q,MathUtils as M,Matrix4} from 'three'
-import {home,corridor} from './systems.js'
+import {home,corridor,exclusionRadius} from './systems.js'
 import {bodies} from './dynamics.js'
 const {clamp,smoothstep:step,damp,lerp}=M
 export const worlds=[
@@ -74,7 +74,7 @@ export class Passage{
          if(body.centre===w.centre)continue
          const off=body.centre.clone().sub(w.centre)
          const distance=clamp(off.dot(this.normal),this.edge,this.range)
-         const clearance=off.addScaledVector(this.normal,-distance).length()-body.r*1.055-45
+         const clearance=off.addScaledVector(this.normal,-distance).length()-exclusionRadius(body)*1.055-45
          this.arc=Math.min(this.arc,Math.max(0,clearance))
       }
    }
@@ -83,7 +83,8 @@ export class Passage{
  }
  position(u,out,sim){
    const {w,edge,range,normal}=this
-   const eased=1-(1-u)**3*(1+3*u)
+   // On long transfers, reserve the last part of the shot for low orbit.
+   const eased=range>45000?(range-edge*(range/edge)**(1-step(u,0,1)))/(range-edge):1-(1-u)**3*(1+3*u)
    const d=out?lerp(edge,w.r+Math.max(800,w.r*.32),u*(2-u)):lerp(range,edge,eased)
    const arc=out?0:this.arc*Math.sin(Math.PI*u)**2*(1-.92*u)
    const radial=out?normal.clone().lerp(this.escape,step(u,0,.81)).normalize():normal

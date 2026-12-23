@@ -1,5 +1,10 @@
 /* Interstellar navigation and annotated orbital chart */
-#flight #system-map,#flight #f-jump,#flight #chart-jump{display:flex;align-items:center;gap:7px}
+#flight #system-map,#flight #f-jump,#flight #chart-jump,#flight #f-sun{display:flex;align-items:center;gap:7px}
+#flight #f-sun{border:1px solid #ffc67373;background:#251609b8;color:#ffd49d;padding:0 11px;height:30px;margin-top:6px;font-size:12px;letter-spacing:.05em}
+#flight #f-sun:hover{background:#733b17e3;color:white}
+#flight #f-sun kbd{font:600 11px Consolas;border:1px solid #ffce9261;border-radius:4px;padding:1px 4px}
+#flight:is(.boarding,.exploring,.jumping,.abroad) #f-sun,#flight.observing :is(#f-steps,#f-guide){display:none}
+@media(max-width:760px),(max-height:560px){#flight #f-sun{height:23px;font-size:11px;margin-top:4px}}
 #flight #system-map{border:1px solid #a5dfff4a;background:#061424a6;margin-top:12px;font-size:12px;padding:0 11px;height:30px;letter-spacing:.05em}
 #flight #system-map:hover,#flight #f-jump:hover{background:#342765d4;color:#fff}
 #flight #system-map svg{color:#8cefff}
@@ -100,3 +105,12 @@
 #flight #field-warning[hidden],#flight:is(.charting,.boarding,.jumping,.exploring) #field-warning{display:none}
 #flight:has(#field-warning:not([hidden])) #f-toast{top:calc(var(--gap) + 97px)}
 @media(max-width:760px){#flight #field-warning{top:25%;font-size:11px;gap:6px;padding:5px 9px}}
+@media(max-width:1180px){
+ #flight.cockpit #field-warning{top:calc(var(--gap) + 146px)}
+ #flight.cockpit #f-toast{top:calc(var(--gap) + 148px)}
+ #flight.cockpit:has(#field-warning:not([hidden])) #f-toast{top:calc(var(--gap) + 184px)}
+}
+@media(max-width:650px){
+ #flight #field-warning{top:max(22%,148px)}
+ #flight:has(#field-warning:not([hidden])) #f-toast{top:max(28%,184px)}
+}

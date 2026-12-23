@@ -1,15 +1,31 @@
 import assert from 'node:assert/strict'
 import {Vector3 as V,PerspectiveCamera,Group} from 'three'
-import {systems,home,other,locate,gateEntry,systemSolids,gateRoute,exitPoint,observationRadius} from '../src/systems.js'
+import {systems,home,other,locate,gateEntry,systemSolids,gateRoute,exitPoint,observationRadius,
+        systemScale,solarGap,solarLimit,solarWarning,maxSpeed,cruiseSpeed,flightRadius,spaceFar} from '../src/systems.js'
+import {SolarApproach} from '../src/solar.js'
 import {energyField,clearance,standoff,warningRange} from '../src/barrier.js'
 import {Jump,duration} from '../src/passage.js'
 import {FlightDynamics,obstacles,rocks} from '../src/dynamics.js'
 import {worlds,Passage,contact} from '../src/survey.js'
 
 const sim=new FlightDynamics(obstacles(rocks()))
+assert.equal(systemScale,10)
+assert.equal(maxSpeed,1525)
+assert.equal(cruiseSpeed,660)
+assert(Math.abs(home.star.centre.length()-10*Math.hypot(5410,2710,17900))<1e-5)
+const original=[[-6220,-3010,-8260],[8030,-2830,-10400],[-2405,517,-6380],[20120,5480,-30500]]
+for(const [i,body] of home.planets.entries()){
+  const parent=body.satellite?original[0]:[5410,2710,-17900]
+  const separation=new V(...original[i]).distanceTo(new V(...parent))
+  assert(Math.abs(body.orbit.a-separation*systemScale)<1e-5)
+  assert(home.star.r>body.r*10)
+  assert(body.centre.length()+body.r<flightRadius)
+  assert(spaceFar>flightRadius+body.centre.length()+body.r)
+}
 assert.equal(worlds.length,4)
 assert.equal(home.planets[2].orbit.parent,home.planets[0])
-assert(home.planets[2].r/home.planets[2].centre.length()>.14)
+// At least a 3.4 degree disc at the new, more distant launch point.
+assert(home.planets[2].r/home.planets[2].centre.length()>Math.sin(1.7*Math.PI/180))
 for(const [index,sys] of systems.entries()){
   const obstacles=systemSolids(sys)
   for(const b of sys.planets){
@@ -51,7 +67,8 @@ for(const [index,sys] of systems.entries()){
            assert(d.centre.distanceTo(other.centre)>d.r+other.r+80,d.name+' orbit conflict')
         }
      }
-     const starts=[new V(),new V(7020,-830,-24950)]
+     const starts=[new V(),exitPoint(sys)]
+     if(!index)starts.push(sys.star.centre.clone().setLength(solarLimit+.8).add(sys.star.centre))
      if(!index)for(const site of worlds){
         sim.reset()
         const pass=new Passage(site,sim)
@@ -65,7 +82,17 @@ for(const [index,sys] of systems.entries()){
         for(let k=0;k<=120;k++){
            const p=curve.getPoint(k/120)
            assert(p.toArray().every(Number.isFinite))
-           for(const o of [sys.star,...sys.planets])assert(p.distanceTo(o.centre)>o.r+12,'Gate approach intersects '+o.name+' @ '+t)
+           for(const o of [sys.star,...sys.planets])assert(p.distanceTo(o.centre)>(o===home.star?solarLimit:o.r+12),'Gate approach intersects '+o.name+' @ '+t)
+        }
+        if(!index){
+           sim.reset();sim.pos.copy(start)
+           const guide=new SolarApproach(sim)
+           for(let k=0;k<=120;k++){
+              guide.step(sim,k?guide.duration/120:0)
+              assert(solarGap(sim)>=-1e-6)
+              for(const o of sys.planets)assert(sim.pos.distanceTo(o.centre)>o.r+12,'Solar approach intersects '+o.name)
+           }
+           assert(solarGap(sim)<1&&sim.vel.length()<.001)
         }
         if(!index)for(const site of worlds){
            sim.reset();sim.pos.copy(start)
@@ -73,7 +100,7 @@ for(const [index,sys] of systems.entries()){
            for(let k=0;k<=90;k++){
               pass.position(k/90,false,sim)
               for(const o of [sys.star,...sys.planets]){
-                 assert(sim.pos.distanceTo(o.centre)>o.r+10,'Approach to '+site.name+' intersects '+o.name+' @ '+t)
+                 assert(sim.pos.distanceTo(o.centre)>(o===home.star?solarLimit:o.r+10),'Approach to '+site.name+' intersects '+o.name+' @ '+t)
               }
            }
         }
@@ -103,6 +130,33 @@ for(const dir of [new V(0,0,-1),new V(2,1,4).normalize(),new V(0,1,0)]){
 drawBarrier(traveller,false);assert(!shell.visible)
 traveller.system=0;drawBarrier(traveller,true);assert(!shell.visible)
 console.log('Observation membrane, display range and home-system exclusion OK')
+const thermal=fieldScene.children[1]
+assert.equal(thermal.geometry.parameters.radius,solarLimit-standoff)
+for(const fps of [15,30,60,120]){
+   sim.reset()
+   sim.pos.copy(home.star.centre).add(new V(0,0,solarLimit+solarWarning+100))
+   drawBarrier(sim,true);assert(!shell.visible&&!thermal.visible)
+   let top=0
+   for(let k=0;k<fps*21;k++){
+      sim.update(1/fps,{accel:1,boost:true})
+      top=Math.max(top,sim.vel.length())
+      assert(solarGap(sim)>=-1e-6)
+      assert(!sim.events.includes('impact'))
+   }
+   assert(top>maxSpeed-.1&&top<=maxSpeed+.0001)
+   drawBarrier(sim,true);assert(!shell.visible&&thermal.visible)
+   assert(Math.abs(thermal.position.clone().add(thermal.material.uniforms.nearest.value).length()-standoff)<.1)
+   assert(sim.vel.length()<.1&&sim.shield===100)
+   for(let k=0;k<fps;k++)sim.update(1/fps,{lift:1})
+   assert(sim.vel.y>40&&solarGap(sim)>=0)
+   for(let k=0;k<fps*4;k++)sim.update(1/fps,{accel:-1})
+   assert(solarGap(sim)>120)
+   drawBarrier(sim,false);assert(!thermal.visible)
+   sim.reset();const quick=new SolarApproach(sim)
+   quick.step(sim,quick.duration)
+   assert(quick.done&&sim.vel.length()===0&&Math.abs(solarGap(sim)-.8)<1e-5)
+}
+console.log('10x orbits, solar tours, 1525 m/s boost, thermal braking, strafing and reverse OK')
 // No impact or bounce, even under sustained boost toward the nearest planet.
 for(const fps of [15,30,60,120]){
  const view=new FlightDynamics(systemSolids(other))

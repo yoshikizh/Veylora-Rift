@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {observationRadius} from './systems.js'
+import {home,solarGap,solarLimit,solarWarning,observationRadius} from './systems.js'
 
 // The limit in dynamics is measured at the centre of the craft. Leave a
 // standoff for the nose and the chase camera at zero radial speed.
@@ -8,7 +8,7 @@ export function clearance(sim){
  return sim.system===1?Math.max(0,observationRadius-sim.pos.length()):Infinity
 }
 export function energyField(scene,clock){
- const uniforms={tm:clock,proximity:{value:0},gap:{value:0},nearest:{value:new T.Vector3()}}
+ const uniforms={tm:clock,solar:{value:false},proximity:{value:0},gap:{value:0},nearest:{value:new T.Vector3()}}
  const radius=observationRadius+standoff
  const material=new T.ShaderMaterial({
    side:T.BackSide,transparent:true,depthWrite:false,uniforms,
@@ -20,6 +20,7 @@ export function energyField(scene,clock){
      }`,
    fragmentShader:`
      uniform vec3 nearest;
+     uniform bool solar;
      uniform float tm,proximity,gap;
      varying vec3 point;
      // Distance to a hex seam, and a stable per-cell phase.
@@ -46,7 +47,9 @@ export function energyField(scene,clock){
        if(mask<.003)discard;
        vec3 w=pow(abs(normalize(point)),vec3(9.));
        w/=dot(w,vec3(1.));
+       // Use nested pitches rather than moving the seams across the hull.
        vec3 grid=lattice(point/42.,w);
+       if(solar)grid=mix(grid,lattice(point/336.,w),smoothstep(210.,820.,gap));
        float near=1.-smoothstep(22.,210.,gap);
        grid=mix(grid,lattice(point/10.5,w)+.31*grid,near*.92);
        float phase=r/(59.+gap*.48)-tm*.54;
@@ -57,6 +60,10 @@ export function energyField(scene,clock){
        color=mix(color,vec3(.98,.79,.51),near*glint*.74);
        float energy=grid.x*(.35+.24*grid.z+.22*wave)+grid.y*.14;
        float alpha=(.054+.027*grid.z+.071*wave+.095*glint+energy)*mask*proximity;
+       if(solar){
+          color=mix(vec3(.025,.17,.38),vec3(.26,1.,1.35),.4*wave+.35*grid.z+.25*glint);
+          alpha*=.52+.38*smoothstep(.24,1.25,r/range)+.18*glint;
+       }
        gl_FragColor=vec4(color*(.57+.48*grid.x+.24*wave),min(.76,alpha));
        #include <tonemapping_fragment>
        #include <colorspace_fragment>
@@ -65,13 +72,24 @@ export function energyField(scene,clock){
  const shell=new T.Mesh(new T.SphereGeometry(radius,256,128),material)
  shell.name='霁蓝 · 观测区能量场'
  shell.renderOrder=12;shell.visible=false;scene.add(shell)
+ const inner=solarLimit-standoff
+ const thermal=new T.Mesh(new T.SphereGeometry(inner,256,128),material.clone())
+ thermal.material.side=T.FrontSide
+ thermal.material.uniforms=uniforms
+ thermal.name='羲和 · 恒星热屏障'
+ thermal.renderOrder=12;thermal.visible=false;scene.add(thermal)
  return (sim,enabled)=>{
-   const dist=clearance(sim)
-   shell.visible=!!enabled&&dist<warningRange
-   if(!shell.visible)return
-   shell.position.copy(sim.pos).negate()
-   uniforms.nearest.value.copy(sim.pos).setLength(radius)
+   const solar=!sim.system,range=solar?solarWarning:warningRange
+   const dist=solar?Math.max(0,solarGap(sim)):clearance(sim)
+   thermal.visible=!!enabled&&solar&&dist<range
+   shell.visible=!!enabled&&!solar&&dist<range
+   if(!thermal.visible&&!shell.visible)return
+   const surface=solar?thermal:shell
+   surface.position.copy(sim.pos).negate()
+   if(solar)surface.position.add(home.star.centre)
+   uniforms.solar.value=solar
+   uniforms.nearest.value.copy(surface.position).negate().setLength(solar?inner:radius)
    uniforms.gap.value=dist
-   uniforms.proximity.value=1-T.MathUtils.smoothstep(dist,85,warningRange)
+   uniforms.proximity.value=1-T.MathUtils.smoothstep(dist,85,range)
  }
 }

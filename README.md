@@ -26,7 +26,7 @@ Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starli
 2. The game interface is in Chinese. For the guided tour, select **Explore** (the planet icon), then **Tour all four sites** (the play button below the four cards). Select the tour counter to take over manually.
 3. To fly yourself, choose **Start engines** (the orange button). Press **F** for full screen, **M** for flight audio and **P** to pause.
 
-## Three routes to try
+## Four routes to try
 
 ### 01 · Fly through Dawn Station
 
@@ -46,10 +46,16 @@ In Xihe, press **L** to choose a destination or use the number keys below. After
 | :---: | --- | ---: | ---: | --- |
 | 1 | Canglan · Tidal Coast | 1.00 G | 0.90 m | Surf breaking on reefs and palm shadows on sand |
 | 2 | Chixia · Wind-Carved Canyon | 0.62 G | 1.45 m | Rock arches and sunlit layers of stone |
-| 3 | Frost Moon · Aurora Icefield | 0.24 G | 3.75 m | Auroras, ice crystals and long, slow jumps |
+| 3 | Frost Moon · Aurora Icefield | 0.24 G | 3.75 m | Watch green and violet curtains ripple behind the ice spires as you jump |
 | 4 | Yuanwang · Basalt Cliffs | 0.83 G | 1.08 m | Twilight over the sea and columns of basalt |
 
 Press **H** to speed up the sun’s apparent motion by 18×. Hold the camera still to see shadows move across the cliffs, wings and spacesuit. Press **H** again to restore normal lighting speed. Press **R** to return to the ship automatically, then **T** to take off.
+
+### 04 · Skim the edge of Xihe
+
+In the home system, press **U** to approach the star. The long cruise runs in compressed time. Press **Enter** to go straight to the observation point, or steer or press **U** again to take control. Switch to the cockpit with **C** and watch bright plasma loop over the limb while dark spots drift across the surface.
+
+The thermal shield stops inward motion about **15.13 km above the surface**. You can still fly along the shield or hold **S** to back away. Orbital distances and the initial distance to Xihe are 10 times their original values. For manual flight, full thrust reaches **660 m/s** and **Shift** boosts up to **1,525 m/s**.
 
 ## Controls
 
@@ -58,7 +64,7 @@ Press **H** to speed up the sun’s apparent motion by 18×. Hold the camera sti
 | Model viewer | **1 / 2 / 3** show both models, the ship or the pilot. Drag to rotate, scroll to zoom, **0** to reset |
 | Flight | Drag to steer, **A / D** yaw, **↑ / ↓** pitch, **Q / E** roll, **Space / Z** move up or down |
 | Engines | **W / S** increase or decrease thrust, **Shift** boost, **X** brake to a stop |
-| View and navigation | **C** cockpit view, right-drag to look around, **G** flight assist, **V** star map, **J** wormhole, **L** landing menu |
+| View and navigation | **C** cockpit view, right-drag to look around, **G** flight assist, **V** star map, **U** stellar observation, **J** wormhole, **L** landing menu |
 | Surface | **WASD** walk, **Shift** run, **Space** jump, **E** disembark or board nearby, **R** return automatically, **T** take off |
 | Sequences | **Enter** skip the current sequence. Press **P** to restart the route or return to the model viewer from the pause menu |
 

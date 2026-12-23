@@ -2,13 +2,14 @@ import * as T from 'three'
 import {approachHeight,worlds,pad,contact,Passage,Walker,spawn,sampleHeight} from './survey.js'
 import {approachRoute} from './return-path.js'
 import {landscape} from './landscape.js'
+import {spaceFar} from './systems.js'
 import {atmosphere} from './weather.js'
 import {landingUI} from './landing-ui.js'
 import {jetStream} from './particles.js'
 import {landingGear} from './landing-gear.js'
 const {smoothstep:s,clamp,lerp}=T.MathUtils,V=T.Vector3,PI=Math.PI
 const smoothAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t
-const parkAngle=-2.39,parkTilt=.224
+const parkAngle=-2.39
 export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,prepare,release,blocked}){
  const cache=[],visited=new Set(),surveyed=new Set()
  const air=atmosphere(),gear=landingGear(frame)
@@ -38,6 +39,7 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
  jets.visible=false
  let m='',choosing=false,site,level,pass,walker,t=0,span=0,force=0,boost=0,wind=0
  const walkTilt=.077
+ let parkTilt=.224
  let yaw=0,tilt=0,zoom=0,jumpQueued=false,stepCycle=0,pose='',lastTouch=-5
  function chart(open){
     if(m||blocked())return
@@ -60,14 +62,15 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
     mixer.stopAllAction()
     cockpit.mount();cockpit.pose(10,0,false)
     actor.removeFromParent();attach(space);frame.position.setScalar(0);frame.quaternion.identity()
-    cam.up.set(0,1,0);cam.far=82000
+    cam.up.set(0,1,0);cam.far=spaceFar
     gear(0,0,0);air.plane.visible=jets.visible=false
     phase('')
  }
  function begin(w){
    if(!w||m||blocked())return
    choosing=false;view.map(false);prepare()
-   site=w;pass=new Passage(w,sim);walked=false;localSample=false;view.auto(autoplay)
+   site=w;parkTilt=w.type===2?.112:.224
+   pass=new Passage(w,sim);walked=false;localSample=false;view.auto(autoplay)
    if(!cache[w.type])cache[w.type]=landscape(w)
    level=cache[w.type]
    phase('in',pass.duration+8.1);audio.cue('ignition')
@@ -174,7 +177,7 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
     cam.position.set(Math.sin(angle)*20.7,5.9+tilt*17,Math.cos(angle)*20.7).multiplyScalar(mul).applyQuaternion(sim.renderQ)
     target.set(0,2.35*mul,0).applyQuaternion(sim.renderQ)
     cam.up.set(0,1,0).applyQuaternion(sim.renderQ)
-    cam.lookAt(target);cam.near=.32;cam.far=82000;cam.fov=57+16*Math.sin(u*PI);cam.updateProjectionMatrix()
+    cam.lookAt(target);cam.near=.32;cam.far=spaceFar;cam.fov=57+16*Math.sin(u*PI);cam.updateProjectionMatrix()
     force=out?1.65-1.3*s(u,.63,1):1.16+.53*Math.sin(u*PI);boost=force*.48
     return sim.pos.distanceTo(site.centre)-site.r-7
  }

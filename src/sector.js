@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {mineralImages} from './geology.js'
 import {aperture,transitFX} from './rift.js'
-import {systems,exitPoint} from './systems.js'
+import {systems,exitPoint,spaceFar} from './systems.js'
 import {energyField} from './barrier.js'
 import {luminary} from './radiance.js'
 import {seeded,station,course} from './dynamics.js'
@@ -172,7 +172,7 @@ export function planet(d,noise){
 }
 function starDome(noise,cool){
  const sky=new T.Group()
- const sphere=new T.Mesh(new T.SphereGeometry(55000,40,24),new T.ShaderMaterial({
+ const sphere=new T.Mesh(new T.SphereGeometry(800000,40,24),new T.ShaderMaterial({
    side:T.BackSide,depthWrite:false,uniforms:{field:{value:noise},deep:{value:cool}},
    vertexShader:sphereVert,fragmentShader:field+`
    varying vec3 n;uniform bool deep;
@@ -197,7 +197,7 @@ function starDome(noise,cool){
  const stars=[],colors=[],sizes=[]
  for(let i=0;i<16700;i++){
     const a=rnd()*tau,y=rnd()*2-1,r=Math.sqrt(1-y*y)
-    stars.push(r*Math.cos(a)*46500,y*46500,r*Math.sin(a)*46500)
+    stars.push(r*Math.cos(a)*740000,y*740000,r*Math.sin(a)*740000)
     const f=rnd();colors.push(.62+f*.54,.81+f*.13,1.21-f*.46)
     sizes.push(.82+Math.pow(rnd(),9)*3.18)
  }
@@ -379,7 +379,7 @@ export function sector(scene,asteroids,renderer,cam){
  }))
  const captured=[-1,-1]
  const capture=new T.Scene()
- const lens=windows.map(rt=>new T.CubeCamera(.46,82000,rt))
+ const lens=windows.map(rt=>new T.CubeCamera(16,spaceFar,rt))
  const buffer={value:null},viewport=new T.Vector2()
  function snapshot(){
     renderer.getDrawingBufferSize(viewport)
@@ -399,8 +399,9 @@ export function sector(scene,asteroids,renderer,cam){
    const bodies=sys.planets.map(body=>planet(body,noise))
    const hole=aperture(sys,time,windows[1-i].texture,windows[i].texture,noise,field,buffer)
    hole.onBeforeRender=(_r,_scene,camera)=>{hole.userData.align(camera);snapshot()}
-   world.add(luminary(sys.star,noise,field,time),...bodies,hole)
-   return {root,world,sky,bodies,hole}
+   const star=luminary(sys.star,noise,field,time)
+   world.add(star,...bodies,hole)
+   return {root,world,sky,bodies,hole,star}
  })
  const world=new T.Group();scene.add(world)
  const barrier=energyField(skyPass,time)
@@ -452,10 +453,11 @@ export function sector(scene,asteroids,renderer,cam){
    const index=sim.system,transit=jump?.mode==='tunnel'
    if(!transit)updateWindow(1-index)
    else if(jump.swap)updateWindow(jump.origin)
-   world.visible=index===0&&!transit
+   world.visible=index===0&&!transit&&sim.pos.lengthSq()<28000**2
    world.position.copy(sim.pos).negate()
    for(const [i,r] of regions.entries())r.root.visible=i===index
    const active=regions[index]
+   active.star.rotation.y=time.value*.012
    active.world.position.copy(sim.pos).negate()
    for(const o of active.bodies)o.userData.sync()
    active.hole.visible=!transit||jump.u<.26
@@ -464,10 +466,15 @@ export function sector(scene,asteroids,renderer,cam){
    gates.forEach((g,i)=>{g.visible=inFlight&&!jump&&i===sim.checkpoint;g.rotation.z+=dt*.065})
    lines.visible=inFlight&&!transit
    lines.material.uniforms.pos.value.copy(sim.pos)
-   lines.material.uniforms.speed.value.copy(sim.vel)
+   lines.material.uniforms.speed.value.copy(sim.vel).clampLength(0,450)
    lines.material.uniforms.boost.value=sim.boost
    barrier(sim,inFlight&&!jump)
-   renderer.render(skyPass,cam)
+   // Reserve enough depth precision for planetary surfaces hundreds of km
+   // away, then restore the centimetre-scale near plane inside the cabin.
+   const near=cam.near
+   cam.near=12;cam.updateProjectionMatrix()
+   try{renderer.render(skyPass,cam)}finally{cam.near=near;cam.updateProjectionMatrix()}
+   renderer.clearDepth()
    renderer.autoClear=false
    try{renderer.render(scene,cam)}finally{renderer.autoClear=true}
  }

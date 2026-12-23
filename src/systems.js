@@ -3,6 +3,10 @@ import {Vector3 as V,Quaternion as Q,Matrix4,CurvePath,LineCurve3,QuadraticBezie
 // A compressed circular-orbit model. Each orbit uses its own orthonormal basis
 // about a primary, derived from the launch ephemeris. No per-frame integration drift.
 const north=new V(-.033,1,.437).normalize()
+// All flight coordinates are relative to the launch site. Keep the station,
+// ship and pilot at metre scale while moving the celestial bodies farther out.
+export const systemScale=10, flightRadius=43200*systemScale, spaceFar=900000
+export const speedFactor=5, cruiseSpeed=132*speedFactor, maxSpeed=305*speedFactor
 function system(name,stellar,at,r,cool,gate,width){
  return {name,star:{name:stellar,centre:new V(...at),r,cool},gate:{centre:new V(...gate),r:width},planets:[],time:0}
 }
@@ -11,16 +15,25 @@ function add(sys,name,type,xyz,r,color,parent=sys.star,tilt=0){
  const axis=(sys.star.cool?new V(.11,.52,1).normalize():north.clone()).applyAxisAngle(P.clone().normalize(),tilt)
  const B=new V().crossVectors(axis,P).setLength(P.length())
  const satellite=parent!==sys.star
- const rate=.00116*(10000/P.length())**1.5
- const orbit={P,B,rate:satellite?.00245:rate,a:P.length(),parent}
+ const scale=sys.star.cool?1:systemScale
+ const rate=.00116*(10000*scale/P.length())**1.5
+ const orbit={P,B,rate:(satellite?.00245:rate)/scale,a:P.length(),parent}
  const body={name,type,xyz,r,color,centre,orbit,star:sys.star,satellite}
  sys.planets.push(body);return body
 }
-export const home=system('羲和星系','羲和',[5410,2710,-17900],1970,false,[815,-287,-2230],206)
-const sea=add(home,'沧澜星',0,[-6220,-3010,-8260],1780,'#60baff')
-add(home,'赤霞星',1,[8030,-2830,-10400],1170,'#ffb383')
-add(home,'霜月',2,[-2405,517,-6380],1046,'#96f5ff',sea,2.85)
-add(home,'远望星',3,[20120,5480,-30500],1750,'#6bdbcd')
+const originalSun=new V(5410,2710,-17900)
+// Move the launch bearing sideways to keep the new limb off the training gates.
+const offset=new V(6280,2710,-Math.sqrt(5410**2+17900**2-6280**2)).sub(originalSun)
+const systemPoint=v=>v.add(offset).multiplyScalar(systemScale).toArray()
+export const home=system('羲和星系','羲和',systemPoint(originalSun.clone()),31520,false,[10350,-5000,-22300],2060)
+const sea=add(home,'沧澜星',0,systemPoint(new V(-6220,-3010,-8260)),2848,'#60baff')
+add(home,'赤霞星',1,systemPoint(new V(8030,-2830,-10400)),1872,'#ffb383')
+add(home,'霜月',2,systemPoint(new V(-2405,517,-6380)),1987,'#96f5ff',sea,2.85)
+add(home,'远望星',3,systemPoint(new V(20120,5480,-30500)),2800,'#6bdbcd')
+export const solarLimit=home.star.r*1.48
+export const solarWarning=6800
+export const solarGap=sim=>sim.system?Infinity:sim.pos.distanceTo(home.star.centre)-solarLimit
+export const exclusionRadius=body=>body===home.star?solarLimit:body.r
 export const other=system('霁蓝星系','霁蓝',[-1050,1360,-20100],2210,true,[0,0,640],224)
 // The remote system is viewed obliquely from outside its orbital plane.
 // Keep all four discs in the forward sky at the scenic exit.
@@ -63,7 +76,7 @@ export function corridor(sys,start,end,target=null){
       const v=o.centre.clone().sub(a),d=v.dot(line)
       if(d<=0||d>=length||d>=at)continue
       const cross=a.clone().addScaledVector(line,d).sub(o.centre)
-      const rr=Math.min(o.r*1.123+72,start.distanceTo(o.centre)-.1,end.distanceTo(o.centre)-.1)
+      const rr=Math.min(exclusionRadius(o)*1.123+72,start.distanceTo(o.centre)-.1,end.distanceTo(o.centre)-.1)
       if(cross.length()>=rr)continue
       if(cross.length()<.01)cross.set(0,1,0).cross(line)
       if(cross.length()<.01)cross.set(1,0,0).cross(line)
