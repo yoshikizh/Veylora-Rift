@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.18** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
+**開発版 v0.1.19** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
 
 宇宙船 KITE-07 で球状のワームホールに近づき、手前で機体を止めてみてください。縁に沿って星の光が曲がり、球の中には別の恒星系の青白い太陽が見えます。帰りは蒼い海が広がる「滄瀾星」に降り立ち、海岸と氷の衛星「霜月」でジャンプの滞空時間を比べてみましょう。
 
@@ -10,15 +10,15 @@
 
 ## プレイ映像
 
-[![球状のワームホールに接近し、トンネルを抜けて別の恒星系に出る KITE-07](media/rift-preview.webp)](media/wormhole.mp4)
-
-*ワームホール通過の様子を 3 倍速で再生しています。* 各タイトルからゲーム音声付きの **1080p MP4** をダウンロードできます。画像を選ぶと原寸で表示されます。
-
-| [▶ 海岸への着陸 · 0:14](media/tidal-landing.mp4?raw=true) | [▶ ワームホールを抜けて · 0:18](media/wormhole.mp4?raw=true) |
+| [▶ 恒星「羲和」に接近 · 0:15](media/xihe-approach.mp4?raw=true) · [画像](media/xihe-approach.jpg) | [▶ ワームホールを抜けて · 0:18](media/wormhole.mp4?raw=true) · [画像](media/wormhole.jpg) |
 | :---: | :---: |
-| [![砂浜の上で着陸用スラスターを噴射する KITE-07](media/tidal-landing.jpg)](media/tidal-landing.jpg) | [![青白い光の渦の中で機体を傾ける KITE-07](media/wormhole.jpg)](media/wormhole.jpg) |
-| **[▶ 霜月での低重力探査 · 0:12](media/frost-moon.mp4?raw=true)** | **[▶ 宇宙ステーションを通過 · 0:16](media/dawn-station.mp4?raw=true)** |
-| [![オーロラの下、氷の結晶の間を駆ける宇宙飛行士](media/frost-moon.jpg)](media/frost-moon.jpg) | [![コックピットから見た航路のゲートと宇宙ステーションのリング](media/dawn-station.jpg)](media/dawn-station.jpg) |
+| [![KITE-07 が羲和に接近し、弧を描くプロミネンスの手前で熱防護シールドが光る](media/xihe-preview.webp)](media/xihe-approach.mp4?raw=true) | [![球状のワームホールに接近し、トンネルを抜けて別の恒星系に出る KITE-07](media/rift-preview.webp)](media/wormhole.mp4?raw=true) |
+
+上段のプレビューは 3 倍速です。各タイトルからゲーム音声付きの **1080p MP4** をダウンロードできます。
+
+| [▶ 海岸への着陸 · 0:14](media/tidal-landing.mp4?raw=true) | [▶ 霜月での低重力探査 · 0:12](media/frost-moon.mp4?raw=true) | [▶ 宇宙ステーションを通過 · 0:16](media/dawn-station.mp4?raw=true) |
+| :---: | :---: | :---: |
+| [![砂浜の上で着陸用スラスターを噴射する KITE-07](media/tidal-landing.jpg)](media/tidal-landing.jpg) | [![オーロラの下、氷の結晶の間を駆ける宇宙飛行士](media/frost-moon.jpg)](media/frost-moon.jpg) | [![コックピットから見た航路のゲートと宇宙ステーションのリング](media/dawn-station.jpg)](media/dawn-station.jpg) |
 
 ## はじめてのフライト
 

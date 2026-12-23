@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.18** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.19** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -10,15 +10,15 @@ Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starli
 
 ## Flight footage
 
-[![KITE-07 approaches the spherical wormhole, crosses the tunnel and emerges in the Jilan system](media/rift-preview.webp)](media/wormhole.mp4)
-
-*The crossing at 3× speed.* Select a title for the full **1080p MP4** with in-game sound. Select a still for the full-resolution screenshot.
-
-| [▶ Tidal Coast landing · 0:14](media/tidal-landing.mp4?raw=true) | [▶ Through the wormhole · 0:18](media/wormhole.mp4?raw=true) |
+| [▶ Xihe at close range · 0:15](media/xihe-approach.mp4?raw=true) · [Still](media/xihe-approach.jpg) | [▶ Through the wormhole · 0:18](media/wormhole.mp4?raw=true) · [Still](media/wormhole.jpg) |
 | :---: | :---: |
-| [![KITE-07 firing its landing jets over the beach on Canglan](media/tidal-landing.jpg)](media/tidal-landing.jpg) | [![KITE-07 banking into a spiral of blue-white light](media/wormhole.jpg)](media/wormhole.jpg) |
-| **[▶ Low gravity on Frost Moon · 0:12](media/frost-moon.mp4?raw=true)** | **[▶ Dawn Station flythrough · 0:16](media/dawn-station.mp4?raw=true)** |
-| [![An astronaut running between ice crystals under the aurora on Frost Moon](media/frost-moon.jpg)](media/frost-moon.jpg) | [![The approach gates and Dawn Station through the cockpit canopy](media/dawn-station.jpg)](media/dawn-station.jpg) |
+| [![KITE-07 flies toward Xihe until the thermal shield lights up beside the star’s plasma loops](media/xihe-preview.webp)](media/xihe-approach.mp4?raw=true) | [![KITE-07 approaches the spherical wormhole, crosses the tunnel and emerges in the Jilan system](media/rift-preview.webp)](media/wormhole.mp4?raw=true) |
+
+Both previews play at 3× speed. Select a title to download the full **1080p MP4** with in-game sound.
+
+| [▶ Tidal Coast landing · 0:14](media/tidal-landing.mp4?raw=true) | [▶ Low gravity on Frost Moon · 0:12](media/frost-moon.mp4?raw=true) | [▶ Dawn Station flythrough · 0:16](media/dawn-station.mp4?raw=true) |
+| :---: | :---: | :---: |
+| [![KITE-07 firing its landing jets over the beach on Canglan](media/tidal-landing.jpg)](media/tidal-landing.jpg) | [![An astronaut running between ice crystals under the aurora on Frost Moon](media/frost-moon.jpg)](media/frost-moon.jpg) | [![The approach gates and Dawn Station through the cockpit canopy](media/dawn-station.jpg)](media/dawn-station.jpg) |
 
 ## First flight
 
