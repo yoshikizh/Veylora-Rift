@@ -43,6 +43,8 @@ export function instruments(){
     <button data-hold="KeyS"><span data-t="slow"></span><kbd>S</kbd></button>
     <button data-hold="ShiftLeft" data-tip="holdBoost"><span data-t="boost"></span><kbd>Shift</kbd></button>
     <button data-hold="KeyX"><span data-t="brake"></span><kbd>X</kbd></button>
+    <button class="roll" data-hold="KeyQ" data-tip="rollLeft" data-shortcut="Q" data-label="rollLeft"><span data-t="rollLeft"></span><kbd>Q</kbd></button>
+    <button class="roll" data-hold="KeyE" data-tip="rollRight" data-shortcut="E" data-label="rollRight"><span data-t="rollRight"></span><kbd>E</kbd></button>
    </div>
  </div>
  <div id="f-toast" role="status"></div>

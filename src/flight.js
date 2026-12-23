@@ -2,7 +2,7 @@ import * as T from 'three'
 import {bindUI} from './i18n.js'
 import {FlightDynamics,rocks,obstacles,course,guidance} from './dynamics.js'
 import {expedition} from './expedition.js'
-import {systems,locate,systemSolids,gateEntry,spaceFar,solarGap} from './systems.js'
+import {systems,locate,systemSolids,gateEntry,spaceFar,solarLimit} from './systems.js'
 import {SolarApproach} from './solar.js'
 import {Jump,lens,duration,pulseAt} from './passage.js'
 import {navigation} from './navigation.js'
@@ -22,7 +22,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  world.environment=showcase.environment;world.environmentIntensity=.48
  model.rotation.y=PI;frame.add(model);world.add(frame)
  world.add(new T.HemisphereLight(0xc6e2ff,0x435977,.62))
- const warpBlue=new T.Color(0x6dc6ff),hotLight=new T.Color(0xff8434)
+ const warpBlue=new T.Color(0x6dc6ff),hotLight=new T.Color(0xff501c)
  const key=new T.DirectionalLight(0xffebcf,2.8)
  key.position.set(12,22,-14);key.castShadow=true;key.shadow.mapSize.set(2048,2048)
  Object.assign(key.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:4,far:64})
@@ -386,12 +386,16 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
         if(!survey.active)nav.read(trip,solar)
     }
     const star=systems[sim.system].star
-    key.position.copy(star.centre).sub(sim.pos).setLength(29)
-    const heat=star.cool?0:1-smooth(solarGap(sim),0,92000)
-    key.intensity=2.8+heat*(5.2+.22*Math.sin(clock*1.65))
-    key.color.set(star.cool?0xc5e2ff:0xffe2bf).lerp(hotLight,heat*.87)
+    key.position.subVectors(star.centre,sim.pos)
+    const distance=key.position.length()
+    key.position.setLength(29)
+    // Clamp irradiance at the shield and preserve the original light at launch.
+    const flux=(solarLimit/Math.max(solarLimit,distance))**2
+    const heat=active&&!star.cool?1-smooth(distance,solarLimit,star.r*4.9):0
+    key.intensity=2.8+heat*(4.3+8.5*flux+.32*Math.sin(clock*1.65))
+    key.color.set(star.cool?0xc5e2ff:0xffe2bf).lerp(hotLight,heat*.53)
     rim.color.set(star.cool?0xc891ff:0x68bafe).lerp(hotLight,heat)
-    fill.color.set(star.cool?0xbdeaff:0xffdfc3)
+    fill.color.set(star.cool?0xbdeaff:0xffdfc3).lerp(hotLight,heat)
     const tunnel=trip?.mode==='tunnel',v=tunnel?trip.u:0
     const flash=tunnel?pulseAt(v,.215,.064)+pulseAt(v,.772,.041):0
     if(tunnel){
@@ -399,15 +403,15 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
        fill.color.set(0xff874b).lerp(warpBlue,cold)
        rim.color.set(0x9584ff).lerp(warpBlue,flash)
     }
-    rim.intensity=tunnel?2.34+flash*8+Math.sin(v*PI)*1.8:2.34
-    fill.intensity=trip?2.27+flash*5.7:1.28
-    world.environmentIntensity=(trip?.81:.54)+flash*.45
+    rim.intensity=tunnel?2.34+flash*8+Math.sin(v*PI)*1.8:2.34+heat*1.7
+    fill.intensity=trip?2.27+flash*5.7:1.28+heat*1.4
+    world.environmentIntensity=(trip?.81:.54-.23*heat)+flash*.45
     const force=trip?1.4+.46*Math.sin(trip.u*PI):pathState?pathState.force:active?clamp(.38+sim.vel.length()/640,.28,1.7):.34*smooth(t,0,1.4)+smooth(t,8.32,10)*.38
     pulse.intensity=trip?.49:first?.099:.088
     instrumentLight.intensity=first&&!trip&&!pathState?.285:0
     exhaust(clock,force)
     if(!paused)audio.level(!survey.choosing&&!nav.open,force,trip?1:(pathState?.boost??sim.boost),first,pathState?.quiet,tunnel?.36+flash*.99+.27*Math.sin(v*PI):pathState?.wind)
-    if(!pathState||pathState.scene===world)background(sim,dt,active,trip)
+    if(!pathState||pathState.scene===world)background(sim,dt,active,trip,heat)
     else renderer.render(pathState.scene,cam)
  }
  return {get active(){return !!state},tick,start}

@@ -132,6 +132,8 @@ export const messages = {
   "yawKey": ["Turn left / right","左旋回 / 右旋回","向左 / 向右转"],
   "pitchKey": ["Pitch up / down","機首上げ / 機首下げ","抬头 / 低头"],
   "rollKey": ["Roll left / right","左 / 右にロール","向左 / 向右翻滚"],
+  "rollLeft": ["Roll left","左ロール","左滚"],
+  "rollRight": ["Roll right","右ロール","右滚"],
   "liftAxis": ["Rise / lower (or Ctrl)","上昇 / 下降（Ctrl も可）","上升 / 下降（或 Ctrl）"],
   "brakeKey": ["Brake to a stop","停止するまで制動","制动至悬停"],
   "freeLook": ["Free look","自由視点","自由观察"],

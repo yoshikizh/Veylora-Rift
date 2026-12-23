@@ -3,7 +3,7 @@ import {mineralImages} from './geology.js'
 import {aperture,transitFX} from './rift.js'
 import {systems,exitPoint,spaceFar} from './systems.js'
 import {energyField} from './barrier.js'
-import {luminary} from './radiance.js'
+import {luminary,solarGlare} from './radiance.js'
 import {seeded,station,course} from './dynamics.js'
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 const V=T.Vector3, pi=Math.PI, tau=pi*2
@@ -212,10 +212,10 @@ function starDome(noise,cool){
  pts.frustumCulled=false;sky.add(pts)
  return sky
 }
-function debris(world,asteroids){
+function debris(world,asteroids,starPosition){
  const types=9,[albedo,detail,arm]=mineralImages()
  const rock=new T.ShaderMaterial({
-   uniforms:{field:{value:texture()},rockFace:{value:albedo},reliefMap:{value:detail},porosity:{value:arm}},
+   uniforms:{field:{value:texture()},rockFace:{value:albedo},reliefMap:{value:detail},porosity:{value:arm},starPosition:{value:starPosition}},
    vertexShader:`varying vec3 p;varying vec3 wp;varying vec3 basis;flat varying float size;
    void main(){
     p=position;
@@ -227,6 +227,7 @@ function debris(world,asteroids){
    }`,
    fragmentShader:field+`
    uniform sampler2D rockFace,reliefMap,porosity;
+   uniform vec3 starPosition;
    vec3 ore(sampler2D tex,vec3 a,vec3 w){
      return texture2D(tex,a.zy).rgb*w.x+texture2D(tex,a.xz).rgb*w.y+texture2D(tex,a.xy).rgb*w.z;
    }
@@ -264,7 +265,7 @@ function debris(world,asteroids){
       vec3 Du=w.x*vec3(0.,fine.y,fine.x)+w.y*vec3(fine.x,0.,fine.y)+w.z*vec3(fine,0.);
       vec3 worldDelta=normalize(dp1)*dot(U,Du)/max(length(U),.00001)+normalize(dp2)*dot(V,Du)/max(length(V),.00001);
       normal=normalize(normal+worldDelta*(.69*sharp));
-      float sun=max(0.,dot(normal,normalize(vec3(.5,.88,-.48))));
+      float sun=max(0.,dot(normal,normalize(starPosition-wp)));
       float fres=pow(1.-clamp(dot(base,normalize(cameraPosition-wp)),0.,1.),3.);
       float light=max(.041,sun);
       vec3 rim=vec3(.097,.172,.278)*fres*(.44+sun);
@@ -423,7 +424,10 @@ export function sector(scene,asteroids,renderer,cam){
     r.root.visible=visible
  }
  updateWindow(0);updateWindow(1)
- debris(world,asteroids)
+ const starPosition=new V()
+ const glare=solarGlare(starPosition,systems[0].star.r)
+ scene.add(glare)
+ debris(world,asteroids,starPosition)
  const {port,spokes}=dock();world.add(port)
  const gates=course.slice(0,-1).map(([x,y,z,r])=>{
     const o=marker(r);o.position.set(x,y,z);world.add(o);return o
@@ -448,7 +452,7 @@ export function sector(scene,asteroids,renderer,cam){
     fragmentShader:'varying float alpha;void main(){gl_FragColor=vec4(.59,.84,1.,alpha);}'
  }))
  lines.frustumCulled=false;scene.add(lines)
- return (sim,dt,inFlight,jump=null)=>{
+ return (sim,dt,inFlight,jump=null,heat=0)=>{
    time.value+=dt
    const index=sim.system,transit=jump?.mode==='tunnel'
    if(!transit)updateWindow(1-index)
@@ -457,6 +461,9 @@ export function sector(scene,asteroids,renderer,cam){
    world.position.copy(sim.pos).negate()
    for(const [i,r] of regions.entries())r.root.visible=i===index
    const active=regions[index]
+   starPosition.subVectors(systems[index].star.centre,sim.pos)
+   glare.visible=heat>.001
+   glare.material.uniforms.heat.value=heat
    active.star.rotation.y=time.value*.012
    active.world.position.copy(sim.pos).negate()
    for(const o of active.bodies)o.userData.sync()
@@ -466,7 +473,7 @@ export function sector(scene,asteroids,renderer,cam){
    gates.forEach((g,i)=>{g.visible=inFlight&&!jump&&i===sim.checkpoint;g.rotation.z+=dt*.065})
    lines.visible=inFlight&&!transit
    lines.material.uniforms.pos.value.copy(sim.pos)
-   lines.material.uniforms.speed.value.copy(sim.vel).clampLength(0,450)
+   lines.material.uniforms.speed.value.copy(sim.vel).clampLength(0,450).multiplyScalar(1.-.94*heat)
    lines.material.uniforms.boost.value=sim.boost
    barrier(sim,inFlight&&!jump)
    // Reserve enough depth precision for planetary surfaces hundreds of km

@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.17** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.18** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -55,6 +55,8 @@ Press **H** to speed up the sun’s apparent motion by 18×. Hold the camera sti
 ### 04 · Skim the edge of Xihe
 
 In the home system, press **U** to approach the star. The long cruise runs in compressed time. Press **Enter** to go straight to the observation point, or steer or press **U** again to take control. Switch to the cockpit with **C** and watch bright plasma loop over the limb while dark spots drift across the surface.
+
+Glare grows as you approach Xihe. Hold **Q** or **E**, or the **Roll left** or **Roll right** button on the flight display, to follow the plasma trails along the star’s edge. Turn away to reduce the glare.
 
 The thermal shield stops inward motion about **15.13 km above the surface**. You can still fly along the shield or hold **S** to back away. Orbital distances and the initial distance to Xihe are 10 times their original values. For manual flight, full thrust reaches **660 m/s** and **Shift** boosts up to **1,525 m/s**.
 

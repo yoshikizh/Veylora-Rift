@@ -42,15 +42,15 @@ function prominences(uniforms,field){
     varying vec4 strand;
     varying vec3 local;
     void main(){
-       float phase=arch.z,age=tm*(.51+.22*sin(phase))+phase;
-       float activity=smoothstep(.04,.94,.5+.5*sin(age));
+       float phase=arch.z,age=tm*(1.06+.41*sin(phase))+phase;
+       float activity=smoothstep(.12,.92,.5+.5*sin(age+.38*sin(age)));
        float s=arch.w>1.?0.:arch.w;
        float u=uv.x*3.141593,h=max(0.,sin(u)),x=-cos(u);
        vec3 binormal=cross(position,across);
        float twist=u*4.-age*2.3+s*3.;
        float kink=.058*sin(twist)+.024*sin(11.*u+phase-age*4.+s)+.011*cos(23.*u-age*3.+s);
        float lean=.22*sin(phase+age*.36)+.19*s;
-       float arcHeight=arch.x*(.31+.69*activity);
+       float arcHeight=arch.x*(.24+.94*activity);
        vec3 axis=position+across*arch.y*(x*(1.+s*.14)+h*(lean+kink))
                         +binormal*arch.x*h*(.34*sin(u*2.+phase)+s*.21+kink);
        vec3 p=normalize(axis)*(.992+arcHeight*h*(1.+s*.21+kink+.11*sin(twist*.43)));
@@ -71,18 +71,120 @@ function prominences(uniforms,field){
     varying vec3 local;
     void main(){
        float s=strand.w,u=strand.x;
-       float pulse=.5+.5*sin(28.*u+4.7*s-3.4*tm+2.*sin(8.*u+tm));
+       float pulse=.5+.5*sin(28.*u+4.7*s-7.2*tm+2.*sin(8.*u+tm));
        float gas=noise3(local*74.+tm*.39);
        float wisp=noise3(local*191.+gas*3.-tm*.71);
        float edge=strand.y+.46*(wisp-.5);
        float a=exp(-edge*edge*5.)*(.13+.87*strand.z);
        a*=(s>1.?.24:.23+.33*pulse)*(.13+1.07*smoothstep(.2,.78,.52*gas+.48*wisp));
-       gl_FragColor=vec4(mix(vec3(1.64,.041,.002),vec3(3.3,.6,.052),wisp*pulse*strand.z),a);
+       gl_FragColor=vec4(mix(vec3(1.64,.041,.002),vec3(4.8,1.18,.17),wisp*pulse*strand.z),a*(1.+.68*pulse));
     `+output
  })
  const arcs=new T.Mesh(geo,mat)
  geo.boundingSphere=new T.Sphere(new T.Vector3(),1.4)
  arcs.name='日珥 · 磁环';return arcs
+}
+
+// A single instanced draw for curved, tapering plasma trails. Neighbouring
+// particles share a magnetic footpoint. Their positions and lifetimes run on the GPU.
+function plasmaJets(uniforms){
+ const rnd=seeded(6391),count=480,fan=16
+ const geo=new T.InstancedBufferGeometry()
+ const strip=new T.PlaneGeometry(1,1,5,1)
+ geo.setIndex(strip.index)
+ geo.setAttribute('position',strip.attributes.position)
+ geo.setAttribute('uv',strip.attributes.uv)
+ const roots=[],paths=[],up=new T.Vector3(),tangent=new T.Vector3(),p=new T.Vector3()
+ for(let i=0;i<count;i++){
+   const y=2*(i+.5)/count-1,r=Math.sqrt(1-y*y),a=i*2.399963
+   up.set(r*Math.cos(a),y,r*Math.sin(a))
+   tangent.set(-Math.sin(a),0,Math.cos(a)).applyAxisAngle(up,6.283*rnd())
+   const height=.014+.152*rnd()**3
+   for(let j=0;j<fan;j++){
+     p.copy(up).addScaledVector(tangent,(rnd()-.5)*.046).normalize()
+     roots.push(p.x,p.y,p.z,height*(.46+.64*rnd()))
+     p.copy(tangent).applyAxisAngle(up,rnd()-.5)
+     paths.push(p.x,p.y,p.z,rnd()*97)
+   }
+ }
+ geo.setAttribute('vent',new T.InstancedBufferAttribute(new Float32Array(roots),4))
+ geo.setAttribute('path',new T.InstancedBufferAttribute(new Float32Array(paths),4))
+ geo.instanceCount=count*fan
+ geo.boundingSphere=new T.Sphere(new T.Vector3(),1.3)
+ const mat=new T.ShaderMaterial({
+   uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,blending:T.AdditiveBlending,
+   vertexShader:`
+   uniform float tm;
+   attribute vec4 vent,path;
+   varying vec3 trail;
+   void main(){
+      float seed=path.w;
+      float age=fract(seed+tm*(.45+.18*sin(seed)));
+      float t=max(0.,age-(1.-uv.x)*(.19+.09*cos(seed*3.)));
+      float activity=.5+.5*sin(dot(vent.xyz,vec3(41.,52.,27.))+tm*2.6);
+      float h=vent.w*(.44+.68*activity);
+      float arc=4.*t*(1.-t);
+      vec3 dir=normalize(vent.xyz+path.xyz*(h*.78*t*t));
+      vec3 p=dir*(.997+h*arc);
+      vec3 v=dir*(4.-8.*t)+path.xyz*(1.56*t);
+      vec4 mv=modelViewMatrix*vec4(p,1.);
+      vec3 side=normalize(cross(mat3(modelViewMatrix)*v,mv.xyz));
+      float width=.00074+.00135*fract(seed*13.);
+      mv.xyz+=side*(uv.y*2.-1.)*width*length(modelMatrix[0].xyz);
+      float fade=smoothstep(0.,.14,age)*(1.-smoothstep(.61,1.,age));
+      trail=vec3(uv,fade*(.33+.67*activity));
+      gl_Position=projectionMatrix*mv;
+   }`,
+   fragmentShader:`
+   varying vec3 trail;
+   void main(){
+      float core=1.-abs(2.*trail.y-1.);
+      float tail=smoothstep(0.,.77,trail.x)*(1.-smoothstep(.78,1.,trail.x));
+      gl_FragColor=vec4(mix(vec3(1.,.036,.002),vec3(3.,.83,.13),core*tail),core*tail*trail.z*.86);
+   `+output
+ })
+ const jets=new T.Mesh(geo,mat)
+ jets.name='Spicules'
+ return jets
+}
+
+// A lens response in display space, after the ship and before the DOM HUD.
+// The star's apparent disc controls glare even as it moves off screen.
+export function solarGlare(starPosition,radius){
+ const material=new T.ShaderMaterial({
+   transparent:true,premultipliedAlpha:true,toneMapped:false,depthWrite:false,depthTest:false,
+   uniforms:{starPosition:{value:starPosition},radius:{value:radius},heat:{value:0}},
+   vertexShader:`
+     uniform vec3 starPosition;
+     uniform float radius;
+     varying vec3 ray,sun;
+     varying float limb;
+     void main(){
+       gl_Position=vec4(position.xy,0.,1.);
+       ray=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.);
+       vec3 centre=(viewMatrix*vec4(starPosition,1.)).xyz;
+       sun=normalize(centre);
+       limb=sqrt(max(0.,1.-radius*radius/dot(centre,centre)));
+     }`,
+   fragmentShader:`
+     uniform float heat;
+     varying vec3 ray,sun;
+     varying float limb;
+     void main(){
+       vec3 d=normalize(ray);
+       float alignment=dot(d,sun);
+       float forwardLight=smoothstep(-.15,.96,-sun.z);
+       float bloom=exp(-max(0.,limb-alignment)*13.);
+       float glare=heat*forwardLight*(.052+.105*bloom+.066*pow(max(0.,alignment),14.));
+       float red=heat*(.07+.1*forwardLight+.15*smoothstep(.05,.43,1.+d.z));
+       vec3 light=red*vec3(1.,.114,.023)+glare*vec3(1.,.78,.39);
+       gl_FragColor=vec4(light,red*.87+glare*.22);
+     }`
+ })
+ const lens=new T.Mesh(new T.PlaneGeometry(2,2),material)
+ lens.frustumCulled=false
+ lens.renderOrder=1000
+ return lens
 }
 
 export function luminary(star,noise,field,clock){
@@ -95,8 +197,11 @@ export function luminary(star,noise,field,clock){
     void main(){
        N=normal;
        vec4 p=modelMatrix*vec4(position,1.);
-       E=cameraPosition-p.xyz;
-       range=length(cameraPosition-modelMatrix[3].xyz)/length(modelMatrix[0].xyz);
+       // Keep the eye and normal in the same rotating, unit-radius frame.
+       vec3 axis=modelMatrix[0].xyz;
+       vec3 viewer=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix)/dot(axis,axis);
+       E=viewer-position;
+       range=length(viewer);
        gl_Position=projectionMatrix*viewMatrix*p;
     }`,
     fragmentShader:field+`
@@ -106,7 +211,7 @@ export function luminary(star,noise,field,clock){
        float pix=max(length(dFdx(p)),length(dFdy(p)));
        float mu=clamp(dot(p,normalize(E)),0.,1.);
        // Differential rotation and advection shear the cells along latitudes.
-       float age=tm*.057,angle=.043*sin(4.*p.y+age*.41);
+       float age=tm*(cold?.057:.143),angle=.043*sin(4.*p.y+age*.41);
        p.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p.xz;
        float region=filteredFbm(p*4.5+vec3(0.,age*.26,3.),pix*4.5);
        vec3 flow=vec3(noise3(p*12.+age),noise3(p.yzx*10.-age),noise3(p.zxy*9.+age*.83))-.5;
@@ -117,22 +222,25 @@ export function luminary(star,noise,field,clock){
        float ridges=1.-smoothstep(.008,.096,abs(cell+.28*fine-.61));
        float hot=smoothstep(.28,.76,.43*region+.43*cell+.37*fine+.35*grain-.29);
        float spots=1.-smoothstep(.205,.345,.66*region+.34*cell+.12*(fine-.5));
-       float flare=smoothstep(.59,.78,region+.26*(cell-.45))*(.52+.48*sin(tm*1.97+24.*cell));
+       // Hot, fast ribbons trace the edges of slower magnetic regions.
+       float peak=.5+.5*sin(tm*3.67+region*25.+dot(p,vec3(9.,16.,7.)));
+       float eruption=smoothstep(.51,.74,region+.26*(cell-.45))*peak*peak;
+       float ribbon=1.-smoothstep(.012,.068+pix*2.,abs(cell+.23*fine-.62+.055*sin(tm*3.+region*26.)));
+       float flare=eruption*(.32+1.94*ribbon+.6*fine);
        vec3 ember=cold?vec3(.018,.17,.84):vec3(.54,.024,.001);
        vec3 gold=cold?vec3(.92,2.37,5.9):vec3(4.35,1.07,.072);
        vec3 plasma=cold?vec3(1.9,3.1,6.):vec3(4.9,2.42,.64);
        vec3 col=mix(ember,gold,hot*hot);
        col+=plasma*(.46*ridges*hot+.83*flare+1.28*pow(hot,8.));
        col*=(1.-.87*spots)*(.78+.39*grain);
-       col*=.4+.67*sqrt(mu);
-       col+=gold*(.42+fine)*pow(1.-mu,6.);
-       // Adapt the exposure near the star so the granular structure survives.
-       if(!cold)col*=mix(.62,1.,smoothstep(1.5,4.5,range));
+       col*=.47+.59*sqrt(mu);
+       col+=gold*(.19+.33*fine)*pow(1.-mu,8.);
+       if(!cold)col*=1.+.33*(1.-smoothstep(1.48,4.5,range));
        gl_FragColor=vec4(col,1.);
     `+output
  }))
  root.add(surface)
- if(!star.cool)root.add(prominences(uniforms,field))
+ if(!star.cool)root.add(prominences(uniforms,field),plasmaJets(uniforms))
  // Impact parameter in stellar radii. Unlike a camera-facing quad this
  // projects the corona onto the true silhouette even inside the outer halo.
  const corona=new T.Mesh(new T.SphereGeometry(3.6,72,48),new T.ShaderMaterial({
@@ -141,8 +249,9 @@ export function luminary(star,noise,field,clock){
       varying vec3 ray,axis;
       void main(){
          vec4 p=modelMatrix*vec4(position,1.);
-         ray=p.xyz-cameraPosition;
-         axis=(modelMatrix[3].xyz-cameraPosition)/length(modelMatrix[0].xyz);
+         mat3 toLocal=mat3(modelMatrix)/length(modelMatrix[0].xyz);
+         ray=(p.xyz-cameraPosition)*toLocal;
+         axis=(modelMatrix[3].xyz-cameraPosition)*toLocal/length(modelMatrix[0].xyz);
          gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader:field+`
@@ -152,17 +261,26 @@ export function luminary(star,noise,field,clock){
        float along=dot(d,axis);
        vec3 radial=along*d-axis;
        float b=length(radial);
-       if(along<0.||b<.998||b>3.5)discard;
-       vec3 n=radial/b;
+       if(along<0.||b<.998||b>2.6)discard;
+       // Project each ray back to the tangent circle. Fine streams follow
+       // the limb outwards, without magnifying 3D noise into opaque clouds.
+       float invR=1./length(axis);
+       vec3 viewAxis=axis*invR;
+       vec3 polar=normalize(d-viewAxis*dot(d,viewAxis));
+       vec3 n=polar*sqrt(1.-invR*invR)-viewAxis*invR;
        float s=max(0.,b-1.);
-       float plume=noise3(n*8.+vec3(1.,-tm*.096,s*2.));
-       float wind=noise3(n*35.+2.*plume+vec3(s,-tm*.23,0.));
-       float thread=noise3(n*128.+wind+s*4.-tm*.37);
-       float jet=pow(.48*plume+.31*wind+.21*thread,3.);
-       float glow=exp(-s*3.7)*(.13+.64*jet)+jet*exp(-s*1.97)*1.46;
-       glow+=exp(-s*(23.+17.*wind))*(.39+.92*thread)+.48*exp(-s*135.);
-       vec3 tint=cold?vec3(.12,.52,1.32):vec3(1.31,.246,.027);
-       gl_FragColor=vec4(tint*min(1.3,glow*2.),min(.97,glow)*(1.-smoothstep(1.75,2.49,s)));
+       float px=max(length(dFdx(n)),length(dFdy(n)));
+       float fieldLine=noise3(n*14.+tm*.12);
+       n+=cross(viewAxis,n)*s*(.19*(fieldLine-.5)+.016*sin(tm*1.2-4.*s));
+       float wind=noise3(n*64.+vec3(0.,s*1.4-tm*.42,0.));
+       float strand=noise3(n*343.+wind*1.2+vec3(s*3.7-tm*.66,0.,0.));
+       float fibre=1.-smoothstep(.018,.147,abs(strand-.52));
+       fibre=mix(fibre,.25,smoothstep(.26,1.,px*343.));
+       float stream=smoothstep(.36,.82,wind)*(.16+.84*fibre);
+       float glow=.94*exp(-s*112.)+.28*exp(-s*24.)+.078*exp(-s*4.7);
+       glow+=stream*(.8*exp(-s*18.)+.29*exp(-s*(4.8-2.6*fieldLine)));
+       vec3 tint=cold?vec3(.12,.52,1.32):mix(vec3(1.65,.17,.018),vec3(3.,1.16,.36),exp(-s*47.));
+       gl_FragColor=vec4(tint,min(.98,glow)*smoothstep(0.,.31,along*invR)*(1.-smoothstep(.78,1.55,s)));
     `+output
  }))
  root.add(corona)
