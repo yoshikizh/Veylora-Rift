@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Veylora Rift · 星渊折跃 | DEV v{{VERSION}}</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Veylora Rift | DEV v{{VERSION}}</title>
 <meta name="vey-release" content="{{VERSION}}"><meta name="author" content="yoshikizh">
 <style>/*__STYLE__*/</style></head>
 <body>
-<canvas id="space" aria-label="星鸢号与飞行员三维展示，拖动旋转，滚轮缩放"></canvas>
+<canvas id="space" data-label="canvas"></canvas>
 <header>
 <div class="identity">
 <svg viewBox="0 0 60 44" width="54" height="44" fill="currentColor"><path d="M1 31 57 2 43 20 15 34Z" fill="#ff7136"/><path d="M13 37 41 23 33 34 20 40ZM29 39 47 28 36 43Z"/></svg>
-<div class="vr-title">VEYLORA <b>RIFT</b><small>DEV / v{{VERSION}}</small></div><i></i><div class="brandcn">星渊折跃</div>
+<div class="vr-title">VEYLORA <b>RIFT</b><small>DEV / v{{VERSION}}</small></div><i></i><div class="brandcn" data-t="localTitle"></div>
 </div>
-<nav id="views" aria-label="视图"><button data-view="0">联合展示</button><button data-view="1">星鸢号</button><button data-view="2">飞行员</button></nav>
-<div class="toptools"><button id="demo" class="glass"></button><button id="full" class="glass icon" title="全屏展示 (F)" aria-label="全屏展示"></button></div>
+<nav id="views" data-label="views"><button data-view="0" data-t="duo">Overview</button><button data-view="1" data-t="ship">Ship</button><button data-view="2" data-t="pilot">Pilot</button></nav>
+<div class="toptools"><div class="languages"></div><button id="demo" class="glass"></button><button id="full" class="glass icon" data-tip="full" data-label="full" data-shortcut="F"></button></div>
 </header>
 <div id="copy">
 <div class="kicker"><b></b><span id="category"></span></div>
@@ -21,14 +21,14 @@
 <div id="overlay"></div>
 <div id="actions"></div>
 <div id="dock" class="glass">
-<button id="spin" class="icon" title="自动旋转 (R)" aria-label="自动旋转"></button>
-<button id="mesh" class="icon" title="线框模式 (W)" aria-label="线框模式"></button>
-<button id="tags" class="icon" title="部件标注 (H)" aria-label="部件标注"></button>
-<i></i><button class="icon" id="minus" title="缩小 (-)" aria-label="缩小"></button><button class="icon" id="plus" title="放大 (+)" aria-label="放大"></button>
-<button class="icon" id="home" title="复位视角 (0)" aria-label="复位视角"></button></div>
+<button id="spin" class="icon" data-tip="spin" data-label="spin" data-shortcut="R"></button>
+<button id="mesh" class="icon" data-tip="wire" data-label="wire" data-shortcut="W"></button>
+<button id="tags" class="icon" data-tip="tags" data-label="tags" data-shortcut="H"></button>
+<i></i><button class="icon" id="minus" data-tip="less" data-label="less" data-shortcut="-"></button><button class="icon" id="plus" data-tip="more" data-label="more" data-shortcut="+"></button>
+<button class="icon" id="home" data-tip="reset" data-label="reset" data-shortcut="0"></button></div>
 <div class="hint" id="hint"></div>
 <div id="tourbar" hidden><span id="tourtext"></span><div><i></i></div></div>
-<div id="loading"><div class="brand">VEYLORA <b>RIFT</b></div><div class="vr-caption">星渊折跃 · DEV v{{VERSION}}</div><div id="progress">正在载入轨道场景</div></div>
+<div id="loading"><div class="brand">VEYLORA <b>RIFT</b></div><div class="vr-caption">DEV v{{VERSION}}</div><div id="progress" data-t="loading">Loading orbital scene…</div></div>
 <!--__ASSETS__-->
 <script>/*__SCRIPT__*/</script>
 </body></html>

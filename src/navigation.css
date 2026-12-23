@@ -79,7 +79,7 @@
  #passage small{letter-spacing:.01em}
  #flight #f-assist{font-size:10px}
 }
-@media(min-width:455px) and (max-width:610px) and (min-height:516px){
+@media(min-width:521px) and (max-width:610px) and (min-height:516px){
  #flight.cockpit #f-bottom{top:calc(var(--gap) + 48px);bottom:auto;right:var(--gutter);left:auto;transform:none}
  #flight.cockpit .touch-keys{top:calc(var(--gap) + 87px);bottom:auto;right:var(--gutter);left:auto;transform:none}
  #flight.cockpit #f-toast{top:28%}
@@ -113,4 +113,170 @@
 @media(max-width:650px){
  #flight #field-warning{top:max(22%,148px)}
  #flight:has(#field-warning:not([hidden])) #f-toast{top:max(28%,184px)}
+}
+
+/* The same segmented language control is available in the viewer, HUD and dialogs. */
+:lang(en) .identity :is(.brandcn,i){display:none}
+html:lang(ja){--font:"Segoe UI","Yu Gothic UI","Meiryo",sans-serif}
+html:lang(ja) .brandcn{font-size:12px;letter-spacing:.04em}
+html:lang(en) :is(#subtitle,.tag,.kicker){letter-spacing:.06em}
+.languages,.sheet-tools,.pause-head{display:flex;align-items:center}
+.sheet-tools,.pause-head{gap:12px;justify-content:space-between}
+.languages{padding:3px;gap:1px;border:1px solid #a2c5e739;background:#071426c9;border-radius:24px;flex-shrink:0}
+.languages button,#flight .languages button{font:600 12px/1 var(--font);height:30px;width:auto;min-width:34px;padding:0 9px;color:#b6c9dd;letter-spacing:0;border-radius:20px}
+.languages button:hover,#flight .languages button:hover{color:white;background:#b5d6f326}
+.languages button[aria-pressed=true],#flight .languages button[aria-pressed=true]{color:#ffd5bd;background:#f8773536;box-shadow:inset 0 0 0 1px #ff8c5063}
+#flight .f-buttons .languages{margin-right:4px;background:#07111e70;border:0}
+#flight:has(#f-menu:not([hidden])) .fly-top .languages{visibility:hidden}
+#flight .route-h{gap:12px}
+#flight .dest{white-space:normal}
+.dest strong{letter-spacing:.025em}
+.dest .station-name{display:block;margin:5px 0 0;line-height:1.35}
+.dest .condition{gap:5px;flex-wrap:wrap}
+.dest .transfer b{font-weight:600}
+#flight .map-row{white-space:normal;line-height:1.25;text-align:left}
+.map-row em,.map-row i{flex-shrink:0}
+#flight .map-row b{letter-spacing:.01em}
+#flight .route-foot{gap:12px}
+#flight #logged{white-space:normal}
+.f-card{width:min(685px,100%)}
+#manual kbd{flex-shrink:0;min-width:92px;font-size:11px}
+#flight #f-toast{max-width:90vw;text-align:center;white-space:normal}
+#flight #field-warning{letter-spacing:0}
+#flight #field-warning b{white-space:normal}
+#flight #site-label small{letter-spacing:.06em}
+#flight .f-label{letter-spacing:.025em}
+:lang(en) #f-status strong{letter-spacing:.01em}
+#flight #f-boarding button{font-size:13px}
+@media(max-width:1320px){#hint{display:none}}
+@media(max-width:1140px){
+ .identity i,.brandcn{display:none}
+ .toptools{gap:7px}
+ .toptools #demo{font-size:13px;padding:0 12px}
+ #flight #sky-layout{grid-template-columns:minmax(0,1.7fr) minmax(265px,1fr)}
+}
+@media(max-width:1020px){
+ .languages button,#flight .languages button{font-size:11px;height:28px;min-width:28px;padding:0 6px}
+ #flight .f-buttons .languages{margin-right:0}
+ #flight #f-camera{padding:0 8px;font-size:12px}
+ #compass{width:17vw}
+ #flight .map-row{gap:7px}
+ #flight .map-row b{font-size:14px}
+ #flight .map-row small{font-size:11px}
+ #flight #route-note{display:none}
+ #flight .dest strong{font-size:19px}
+ #flight .dest .station-name,#flight .dest .condition{font-size:12px}
+ #flight #f-bottom button{padding-inline:10px}
+ #flight #walk-help{position:absolute;left:50%;bottom:53px;transform:translateX(-50%)}
+}
+@media(max-width:950px) and (min-width:801px),(max-width:540px),(max-height:560px) and (orientation:landscape){
+ .toptools #demo{padding:0;gap:0;width:37px;font-size:0}
+ .toptools #demo svg{width:17px}
+ header nav button{min-width:62px;padding:0 10px}
+}
+@media(max-width:950px){
+ #flight .dest .condition{flex-direction:column;align-items:flex-start;margin:9px 0}
+ #flight .dest .station-name{min-height:2.7em}
+ #flight #surface #exp-stop{top:calc(var(--gap) + 64px);font-size:11px;height:31px}
+ #flight.exploring #f-toast{top:calc(var(--gap) + 103px)}
+ #flight .touch-keys button{padding:0 6px}
+ #flight #f-status strong{font-size:17px}
+ #flight #f-distance{display:block;margin:0 0 7px}
+ #flight #f-boarding{gap:10px}
+}
+@media(max-width:800px){
+ #flight #compass{display:none}
+ #flight #f-bottom{gap:5px}
+ #flight #f-bottom button{padding:0 8px;font-size:11px;gap:4px}
+ #flight .f-choices button{padding-inline:12px;font-size:12px}
+ #flight .touch-keys button{font-size:11px;padding:0 5px}
+ #flight #f-speed,#flight #f-levels{width:128px}
+ #flight #f-power{font-size:10px;letter-spacing:0}
+ #flight #passage{gap:10px;flex-wrap:wrap}
+ #flight .route-h h2{font-size:22px;letter-spacing:0}
+ #flight .sheet-tools{gap:8px}
+ #flight #close-map,#flight #atlas-back{font-size:12px;padding:0 12px;height:34px}
+ #flight #sky-layout{grid-template-columns:minmax(0,1fr) minmax(240px,.9fr)}
+ #flight .dest .log{font-size:10px}
+ #flight .dest .transfer{font-size:12px;padding-top:8px}
+}
+@media(max-width:680px){
+ #flight #sky-layout{display:block}
+ #flight #planetarium{max-height:36vh}
+ #flight .sheet-tools{flex-direction:column;align-items:end;gap:5px}
+ #flight #f-boarding{flex-wrap:wrap}
+ #flight #f-boarding .seq-line{order:5;flex-basis:100%}
+ #flight #f-boarding button{padding:0 10px}
+ #flight .touch-keys button{padding:0 5px;font-size:10px;gap:3px}
+ #flight #f-mode{font-size:10px;letter-spacing:.04em}
+ #flight #site-label{max-width:48%}
+ #flight #site-label small{font-size:10px}
+ #flight #site-label strong{font-size:17px}
+ #flight #f-bottom button svg{display:none}
+ #flight .dest .station-name{min-height:0;margin:0}
+ #flight .dest .condition{flex-direction:row;align-items:center;margin:4px 0 0}
+ #flight .dest strong{font-size:16px}
+ #flight #field-warning{width:max-content;max-width:93vw}
+ #flight #f-speed,#flight #f-levels{width:117px}
+ #flight #f-status{max-width:52%}
+ #flight #f-boarding strong{font-size:16px}
+ #transition strong,#survey strong{white-space:normal}
+ #flight .f-card h2{font-size:23px}
+ #flight #p-mode{letter-spacing:.03em}
+ #flight #survey{max-width:46vw}
+ #flight #exp-play{white-space:normal;font-size:11px;gap:6px}
+}
+@media(max-width:540px){
+ header .identity svg{display:none}
+ header .identity .vr-title{font-size:14px}
+ .toptools{gap:4px}
+ #actions button{padding:0 10px;letter-spacing:0;gap:5px}
+ body[data-mode="2"] #actions button{padding:0 7px;letter-spacing:0}
+ #flight #survey strong{font-size:12px}
+ #flight #survey small{font-size:10px;letter-spacing:0}
+ #flight #foot-actions{gap:4px}
+ #surface #foot-actions button{font-size:11px;padding:0 8px}
+ #flight .touch-keys kbd{display:none}
+ #flight #f-bottom button{font-size:10px;padding:0 7px;letter-spacing:0}
+ #flight #f-camera{gap:4px;font-size:11px}
+ #flight #parked button{padding:0 13px}
+ #flight #f-boarding>div:first-child{flex-basis:100%}
+ #flight #site-label #grav{display:block;margin:4px 0}
+ #flight #passage small{letter-spacing:0;font-size:10px}
+ #flight #passage strong{font-size:14px}
+ #flight #passage .jump-line{display:none}
+ #flight #passage #jump-skip{height:32px;font-size:11px}
+}
+@media(max-width:520px){
+ #flight .f-buttons .languages{position:absolute;right:0;top:calc(100% + 6px);border:1px solid #b5d6f32e;background:#061424bc}
+ #surface #day-speed,#flight #surface #exp-stop{top:calc(var(--gap) + 91px)}
+ #flight.exploring #f-toast{top:calc(var(--gap) + 130px)}
+}
+@media(max-width:410px){
+ header .identity .vr-title{font-size:12px}
+ header .identity .vr-title small{font-size:8px}
+ header .identity .vr-title b{display:block}
+ body[data-mode="2"] #actions button{padding:0 5px;font-size:11px}
+ #actions button{padding:0 8px;font-size:12px}
+ #actions button svg{display:none}
+ #detail{max-width:115px;letter-spacing:0}
+ .languages button,#flight .languages button{padding:0 5px}
+ #flight .dest{grid-template-columns:28% 1fr auto}
+ #flight #f-camera kbd{display:none}
+ #flight #f-status strong{font-size:15px}
+ #flight .map-key{font-size:9px;letter-spacing:0}
+}
+@media(max-height:560px) and (orientation:landscape) and (max-width:730px){
+ .identity .vr-title b,.identity svg{display:none}
+ .identity .vr-title{font-size:13px}
+ header nav{left:43%}
+ header nav button{font-size:11px;min-width:52px;padding-inline:7px}
+ header nav .on:before{display:none}
+ #actions button{font-size:11px;padding:0 7px}
+ #actions button svg{display:none}
+ #dock button{width:27px}
+ #flight.cockpit .f-buttons .languages{top:auto;position:static;border:0}
+ #flight .f-buttons button{height:30px}
+ #flight #f-bottom button{font-size:10px;letter-spacing:0}
+ #flight #field-warning{font-size:10px}
 }

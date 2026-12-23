@@ -1,3 +1,4 @@
+import {initLanguage,tr,onLanguageChange} from './i18n.js'
 import {readResources} from './resources.js'
 import {loadCabin} from './avionics.js'
 import {loadRock} from './geology.js'
@@ -12,14 +13,21 @@ import {icon} from './icons.js'
 
 const $=id=>document.getElementById(id), V=T.Vector3, clamp=T.MathUtils.clamp, lerp=T.MathUtils.lerp
 const views=[...document.querySelectorAll('[data-view]')]
+initLanguage()
 const titles=[
- ['01  /  ORBITAL DUO','KITE-','07','星鸢号 <i>×</i> PIP-07 飞行员'],
- ['02  /  SPACECRAFT','KITE-','07','星鸢号 <i>/</i> 轨道穿梭机'],
- ['03  /  PILOT','PIP-','07','星际飞行员 <i>/</i> PIP']
+ ['duoLabel','KITE-','duoSub'],
+ ['shipLabel','KITE-','shipSub'],
+ ['pilotLabel','PIP-','pilotSub']
 ]
-const choices={Idle:'待机',Wave:'挥手',Salute:'敬礼',Walk:'行走',Run:'跑步',Flight_check:'全套动作'}
+const choices=['Idle','Wave','Salute','Walk','Run','Flight_check']
+const stages=['duo','propulsion','parts','moves','ready']
 const canvas=$('space')
-const err=e=>{console.error(e);$('loading').hidden=false;$('loading').style.opacity=1;$('progress').textContent='加载失败 · '+(e.message||String(e))+'。请用开启硬件加速的 Edge 或 Chrome 打开。'}
+const err=e=>{
+ console.error(e)
+ $('loading').hidden=false;$('loading').style.opacity=1
+ const renderError=()=>$('progress').textContent=tr('loadError',e.message||String(e))
+ onLanguageChange(renderError);renderError()
+}
 main().catch(err)
 async function main(){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
@@ -113,7 +121,7 @@ async function main(){
  let actionId='Idle',detail=false,focus=0
  function detailTitle(){
     $('detail').hidden=mode===0||tour
-    $('detail').innerHTML=icon(detail?'home':'zoom')+(detail?'返回全景':mode===1?'涂装特写':'头盔与面部')
+    $('detail').innerHTML=icon(detail?'home':'zoom')+tr(detail?'wide':mode===1?'finishDetail':'face')
     pressed('detail',detail)
  }
  function act(name,fade=.28){
@@ -142,12 +150,13 @@ async function main(){
  }
  const pressed=(id,value)=>{const o=$(id);o.classList.toggle('on',value);o.setAttribute('aria-pressed',String(value))}
  for(const id of ['full','spin','mesh','tags','minus','plus','home'])$(id).innerHTML=icon(id)
- $('hint').innerHTML=icon('mouse')+'拖动旋转<i></i>'+icon('zoom')+'滚轮缩放'
+ function hints(){ $('hint').innerHTML=icon('mouse')+tr('rotate')+'<i></i>'+icon('zoom')+tr('zoom') }
+ hints()
  const annotations=[]
  let skeleton
  pilot.traverse(obj=>{if(obj.isSkinnedMesh)skeleton=obj.skeleton})
  function tag(label,object,x,y,z){
-    let el=document.createElement('div');el.className='tag';el.textContent=label
+    let el=document.createElement('div');el.className='tag';el.dataset.t=label;el.textContent=tr(label)
     $('overlay').append(el)
     const point=new V(x,y,z),role=object===pilot
     if(role&&skeleton){
@@ -157,45 +166,57 @@ async function main(){
     }
     annotations.push({el,object,point,role})
  }
- tag('驾驶舱',ship.getObjectByName('KITE_Canopy')||ship,0,1.72,1.95)
- tag('离子推进器',ship.getObjectByName('KITE_Drive_R')||ship,2.53,.28,-5)
- tag('后掠翼',ship.getObjectByName('KITE_Wing_R')||ship,5.72,.29,-3.82)
- tag('头盔铰链',pilot,-.36,5.594,.04)
- tag('喷气背包',pilot,-.22,4.28,-.58)
- tag('飞行靴',pilot,.3,.23,.34)
+ tag('cockpit',ship.getObjectByName('KITE_Canopy')||ship,0,1.72,1.95)
+ tag('drive',ship.getObjectByName('KITE_Drive_R')||ship,2.53,.28,-5)
+ tag('wing',ship.getObjectByName('KITE_Wing_R')||ship,5.72,.29,-3.82)
+ tag('hinge',pilot,-.36,5.594,.04)
+ tag('pack',pilot,-.22,4.28,-.58)
+ tag('boots',pilot,.3,.23,.34)
  function actions(){
    const pane=$('actions')
    pane.innerHTML=''
    function btn(label,img,on,fn,selected=on){
      const b=document.createElement('button')
-     b.className=on?'main':'shade';b.innerHTML=(img?icon(img):'')+label
+     b.className=on?'main':'shade';b.innerHTML=(img?icon(img):'')+tr(label)
      b.setAttribute('aria-pressed',String(selected))
      b.onclick=()=>{fn();if(sim.active)return;actions();pane.children[idx]?.focus({preventScroll:true})}
      const idx=pane.children.length;pane.append(b)
    }
    if(mode!==2){
-      btn('启动引擎','engine',true,launch,false)
-      btn('星球探索','planet',false,()=>launch(true))
-      if(mode===0)btn(actionId==='Wave'?'恢复待机':'挥手致意','wave',false,()=>act(actionId==='Wave'?'Idle':'Wave'),actionId==='Wave')
-      else btn(split?'合拢机体':'结构拆解','parts',false,()=>{split=!split;if(split)power=false},split)
-   }else for(const [id,label] of Object.entries(choices))btn(label,'',actionId===id,()=>act(id))
+      btn('start','engine',true,launch,false)
+      btn('explore','planet',false,()=>launch(true))
+      if(mode===0)btn(actionId==='Wave'?'idleAgain':'wave','wave',false,()=>act(actionId==='Wave'?'Idle':'Wave'),actionId==='Wave')
+      else btn(split?'assemble':'split','parts',false,()=>{split=!split;if(split)power=false},split)
+   }else for(const id of choices)btn(id,'',actionId===id,()=>act(id))
  }
  function showTags(v){tags=v;pressed('tags',v)}
  function spinMode(v){spin=v;pressed('spin',v)}
  function wireMode(v){wire=v;pressed('mesh',v);for(let m of mats){m.wireframe=v;m.needsUpdate=true}}
  function reset(){detail=false;detailTitle();tx=ty=0;tz=1;spinMode(false);rotY=T.MathUtils.euclideanModulo(rotY+Math.PI,Math.PI*2)-Math.PI}
+ function viewTitle(){
+   const [cat,first,sub]=titles[mode]
+   $('category').textContent='0'+(mode+1)+'  /  '+tr(cat)
+   $('title').innerHTML=first+'<span>07</span>'
+   $('subtitle').innerHTML=tr(sub).replace(/ (×|\/) /,' <i>$1</i> ')
+ }
+ function demoTitle(){
+   $('demo').innerHTML=icon(tour?'stop':'play')+tr(tour?'endDemo':'demo')
+   $('demo').setAttribute('aria-label',tr(tour?'endDemo':'demo'))
+   $('demo').title=tr(tour?'endDemo':'demo')+' (D)'
+   if(stage>=0)$('tourtext').textContent='0'+(stage+1)+'   /   '+tr(stages[stage])
+ }
+ onLanguageChange(()=>{viewTitle();detailTitle();actions();demoTitle();hints()})
  function view(n){
    mode=n;document.body.dataset.mode=n
    views.forEach((v,i)=>{v.classList.toggle('on',n===i);v.setAttribute('aria-pressed',String(n===i))})
-   const [cat,first,last,sub]=titles[n]
-   $('category').textContent=cat;$('title').innerHTML=first+'<span>'+last+'</span>';$('subtitle').innerHTML=sub
+   viewTitle()
    power=split=false;reset();showTags(false);wireMode(false)
    act('Idle');actions()
  }
  function demo(v){
     tour=v;stage=-1;tourAt=0
     document.body.classList.toggle('tour',v);$('tourbar').hidden=!v
-    $('demo').innerHTML=icon(v?'stop':'play')+(v?'结束演示':'自动演示');pressed('demo',v)
+    demoTitle();pressed('demo',v)
     if(!v)view(0)
  }
  function tourStep(dt){
@@ -211,7 +232,7 @@ async function main(){
        if(k===2)split=true
        if(k===3)act('Flight_check',.1)
        if(k===4)act('Salute')
-       $('tourtext').textContent=['01   /   联合展示','02   /   推进系统','03   /   机体结构','04   /   飞行员动作','05   /   准备出发'][k]
+       demoTitle()
     }
     if(k===0)ty=.25*Math.sin(t*.8)
     if(k===1){ty=-2.12*Math.sin((t-5)*Math.PI/4);tx=-.21*Math.sin((t-5)*Math.PI/4)}
@@ -235,7 +256,7 @@ async function main(){
  })
  const scale=f=>tz=clamp(tz*f,.48,3.4)
  $('plus').onclick=manual(()=>scale(1.2));$('minus').onclick=manual(()=>scale(1/1.2))
- $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').title='请使用 F11 进入全屏'}}
+ $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').title=tr('fullFallback')}}
  document.addEventListener('fullscreenchange',()=>{$('full').innerHTML=icon(document.fullscreenElement?'exit':'full')})
  const down=new Map()
  function startDrag(){

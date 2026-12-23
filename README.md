@@ -23,8 +23,9 @@ Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starli
 ## First flight
 
 1. Extract the ZIP and double-click **index.html**. You can also save the standalone link as `index.html`. The game runs offline in a recent desktop version of Chrome or Edge with graphics acceleration enabled. Give the models a moment to unpack.
-2. The game interface is in Chinese. For the guided tour, select **Explore** (the planet icon), then **Tour all four sites** (the play button below the four cards). Select the tour counter to take over manually.
-3. To fly yourself, choose **Start engines** (the orange button). Press **F** for full screen, **M** for flight audio and **P** to pause.
+2. The interface starts in English. Use the buttons at the top right to switch between English, Japanese and Simplified Chinese without interrupting your flight. Your browser remembers the choice if local storage is available.
+3. For the guided tour, select **Explore** → **Tour all four sites**. Select **Take over** on the tour counter to fly manually.
+4. To fly yourself, choose **Start engines**. Press **F** for full screen, **M** for flight audio and **P** to pause.
 
 ## Four routes to try
 
@@ -87,6 +88,7 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | To change | Start here |
 | --- | --- |
 | Model viewer, start screen and version | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
+| Interface language and translations | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | Flight controls and cockpit | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | Orbits, wormhole and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/barrier.js](src/barrier.js) |
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |

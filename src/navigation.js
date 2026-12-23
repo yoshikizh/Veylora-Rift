@@ -1,3 +1,4 @@
+import {tr,onLanguageChange} from './i18n.js'
 import {Vector3 as V} from 'three'
 import {clearance,warningRange} from './barrier.js'
 import {systems,observationRadius,solarGap,solarWarning,solarLimit} from './systems.js'
@@ -10,25 +11,25 @@ const vortex=svg('<path d="M1 12C6-1 22 3 19 12S5 22 5 13 17 7 15 13 8 13 11 12M
 const sunIcon=svg('<circle cx="12" cy="12" r="5"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>')
 export function navigation(sim,cam,{jump,land,chart,skip,sun}){
  const panel=by('flight')
- by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="system-map" title="星系图 V">'+logo+'<span></span><kbd>V</kbd></button>')
- by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="f-sun">'+sunIcon+'<span>恒星观测</span><kbd>U</kbd></button>')
+ by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="system-map" data-tip="map" data-shortcut="V">'+logo+'<span></span><kbd>V</kbd></button>')
+ by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="f-sun">'+sunIcon+'<span></span><kbd>U</kbd></button>')
  by('f-sun').onclick=sun
  by('f-land').insertAdjacentHTML('afterend','<button class="glass" id="f-jump">'+vortex+'<span></span><kbd>J</kbd></button>')
  panel.insertAdjacentHTML('beforeend',`
    <div id="sky-tags"></div>
-   <div id="field-warning" hidden><i></i><span>能量屏障</span><b></b></div>
+   <div id="field-warning" hidden><i></i><span></span><b></b></div>
    <div id="passage">
      <div><small id="jump-path"></small><strong id="jump-phase"></strong></div>
      <div class="jump-line"><i></i></div><span id="jump-distance"></span>
-     <button id="jump-skip" class="glass">手动接管 J</button>
+     <button id="jump-skip" class="glass"></button>
    </div>
    <div id="system-sheet" hidden>
      <div class="orrery">
-       <div class="route-h"><div><div class="nav-id">KITE  /  ORBITAL CHART</div><h2></h2></div><button class="glass" id="close-map">返回飞行　×</button></div>
-       <div id="sky-layout"><canvas id="planetarium" width="1200" height="980" aria-label="俯视轨道和飞船位置"></canvas>
+       <div class="route-h"><div><div class="nav-id">KITE  /  <span data-t="chart"></span></div><h2></h2></div><div class="sheet-tools"><div class="languages"></div><button class="glass" id="close-map"><span data-t="backFlight"></span> ×</button></div></div>
+       <div id="sky-layout"><canvas id="planetarium" width="1200" height="980" data-label="diagram"></canvas>
          <div id="catalog"><small></small><div id="world-items"></div><button id="chart-jump">${vortex}<span></span><kbd>J</kbd></button></div>
        </div>
-       <div class="map-key"><span>▲　飞船</span><span>◎　虫洞</span><span>轨道俯视图　·　天体尺寸已夸大</span></div>
+       <div class="map-key"><span>▲ <b data-t="ship"></b></span><span>◎ <b data-t="rift"></b></span><span></span></div>
      </div>
    </div>`)
  const button=by('f-jump'),system=by('system-map'),sheet=by('system-sheet')
@@ -42,7 +43,8 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun}){
     node.className='celestial'+(moon?' lunar':gate?' vortex':'')
     node.style.setProperty('--body',body.color||(gate?'#ceb2ff':i?'#a6eaff':'#ffcd81'))
     node.innerHTML='<i></i><span></span>'+(!i&&!gate&&!star?'<kbd>'+(j+1)+'</kbd>':'')
-    node.title=gate?'引导穿越虫洞':i?'查看星系图':star?'近距离观测羲和 U':'着陆 '+body.name
+    const title=()=>node.title=gate?tr('guideRift'):i?tr('openMap'):star?tr('starTip')+' (U)':tr('landOn',tr(body.name))
+    title();onLanguageChange(title)
     node.onclick=gate?jump:i?chart:star?sun:()=>land(j)
     node.hidden=true;root.append(node)
     return {body,node,label:node.querySelector('span'),moon,star,gate}
@@ -82,7 +84,7 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun}){
      screen.copy(delta).project(cam)
      const x=(screen.x+1)*w*.5,y=(1-screen.y)*h*.5
      if(x<4||x>w-4||y<0||y>h)continue
-     const width=gate?118:star?86:74
+     const width=gate?152:star?102:moon?119:98
      const anchorX=Math.max(12+width*.5,Math.min(w-12-width*.5,x))
      const limit=panel.classList.contains('cockpit')?h*.585:h*.765
      const high=y-radius-15,low=y+radius+15
@@ -100,44 +102,48 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun}){
         if(placed.some(a=>Math.abs(anchorX-a[0])<(a[2]+width)*.5+6&&Math.abs(yy-a[1])<28))continue
         placed.push([anchorX,yy,width]);node.hidden=false
         node.style.transform='translate('+Math.round(anchorX)+'px,'+Math.round(yy)+'px) translate(-50%,-50%)'
-        put(label,gate?'虫洞　'+dist(range):star?body.name+' · 恒星':body.name)
+        put(label,gate?tr('rift')+' '+dist(range):star?tr('star',tr(body.name)):tr(body.name))
         break
      }
    }
  }
  const warning=by('field-warning'),remaining=warning.querySelector('b')
  const screenTemp=new V()
+ onLanguageChange(()=>{
+    last=-1
+    if(!sheet.hidden)map(true)
+ })
  function read(trip,guide){
    const index=sim.system,sys=systems[index]
    if(last!==index){
       last=index;for(const obj of objects.flat())obj.node.hidden=true
       panel.classList.toggle('abroad',!!index)
-      put(button.querySelector('span'),index?'虫洞返航':'虫洞穿梭')
-      put(system.querySelector('span'),sys.name+' · 星图')
+      put(button.querySelector('span'),tr(index?'riftBack':'riftJump'))
+      put(system.querySelector('span'),tr('mapLabel',tr(sys.star.name)))
    }
    panel.classList.toggle('jumping',!!trip)
    const margin=index?clearance(sim):Math.max(0,solarGap(sim))
    warning.hidden=!!trip||margin>=(index?warningRange:solarWarning)
-   put(by('f-sun').querySelector('span'),guide?'手动接管':'恒星观测')
+   put(by('f-sun').querySelector('span'),tr(guide?'takeOver':'observe'))
    const watching=!index&&!trip&&(!!guide||margin<solarWarning)
    panel.classList.toggle('observing',watching)
    if(watching){
-      put(by('f-mode'),guide?'时间压缩  /  ENTER 直达':'羲和  /  KITE-07')
-      put(by('f-target'),guide?'恒星观测':'恒星表面')
+      put(by('f-mode'),guide?tr('compressed'):tr(sys.star.name)+'  /  KITE-07')
+      put(by('f-target'),tr(guide?'observe':'starSurface'))
       put(by('f-distance'),dist(guide?margin:margin+solarLimit-sys.star.r))
    }
    if(!warning.hidden){
       warning.classList.toggle('contact',margin<110)
-      put(warning.querySelector('span'),index?'能量屏障':'恒星热屏障')
-      put(remaining,index?(margin<5?'暂不可进入　转向或按 J 返航':dist(margin)+'　暂不可进入'):
-          margin<5?'已拦截　按 S 后退或转向':dist(margin)+(margin<1700?'　限制接近速度':'　高温预警'))
+      put(warning.querySelector('span'),tr(index?'energyField':'thermal'))
+      const key=index?(margin<5?'edgeReturn':'restricted'):margin<5?'heatStop':margin<1700?'heatBrake':'heatWarning'
+      put(remaining,tr(key,dist(margin)))
    }
    if(trip){
       const guided=trip.mode==='approach'
-      put(path,systems[trip.origin].name+'　　 → 　　'+trip.target.name)
-      put(leg,guided?'正在接近虫洞':trip.u<.19?'进入虫洞':trip.u<.82?'星际穿梭':'抵达'+trip.target.name)
+      put(path,tr(systems[trip.origin].name)+'  →  '+tr(trip.target.name))
+      put(leg,tr(guided?'approach':trip.u<.19?'enterRift':trip.u<.82?'inRift':'arriving',tr(trip.target.name)))
       put(left,guided?dist(sim.pos.distanceTo(trip.mouth.centre)):Math.round(trip.u*100)+'%')
-      put(by('jump-skip'),guided?'手动接管  J':'跳过穿梭  ↵')
+      put(by('jump-skip'),guided?tr('takeOver')+'  J':tr('skipJump')+'  ↵')
       by('passage').querySelector('i').style.width=(guided?trip.u*.43:.43+trip.u*.57)*100+'%'
    }else if(sheet.hidden){
       if(index)put(by('f-distance'),dist(sim.pos.distanceTo(sys.gate.centre)))
@@ -148,21 +154,21 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun}){
     panel.classList.toggle('charting',open);sheet.hidden=!open
     if(!open)return
     const id=sim.system,sys=systems[id]
-    put(sheet.querySelector('h2'),sys.name)
-    put(by('catalog').querySelector('small'),id?'远观航区　/　不可着陆':'探索航区　/　观测与着陆')
-    put(sheet.querySelector('.map-key span:last-child'),id?'轨道俯视图　·　天体尺寸已夸大':'橙色虚线　·　恒星热屏障')
-    put(by('chart-jump').querySelector('span'),'穿越至'+systems[1-id].name)
+    put(sheet.querySelector('h2'),tr(sys.name))
+    put(by('catalog').querySelector('small'),tr(id?'remoteChart':'homeChart'))
+    put(sheet.querySelector('.map-key span:last-child'),tr(id?'mapScale':'heatRing'))
+    put(by('chart-jump').querySelector('span'),tr('jumpTo',tr(systems[1-id].name)))
     const items=by('world-items');items.replaceChildren()
     if(!id){
        const row=document.createElement('button')
        row.className='map-row';row.style.setProperty('--ink','#ffbf72')
-       row.innerHTML='<i></i><b>'+sys.star.name+'</b><small>恒星观测</small><em>U ↗</em>'
+       row.innerHTML='<i></i><b>'+tr(sys.star.name)+'</b><small>'+tr('observe')+'</small><em>U ↗</em>'
        row.onclick=sun;items.append(row)
     }
     for(const [j,b] of sys.planets.entries()){
        const row=document.createElement(id?'div':'button')
        row.className='map-row';row.style.setProperty('--ink',b.color)
-       row.innerHTML='<i></i><b>'+b.name+'</b><small>'+(b.satellite?'绕沧澜星':'绕'+sys.star.name)+'</small><em>'+(id?dist(b.centre.distanceTo(sim.pos)):(j+1)+' ↗')+'</em>'
+       row.innerHTML='<i></i><b>'+tr(b.name)+'</b><small>'+tr('orbits',tr(b.orbit.parent.name))+'</small><em>'+(id?dist(b.centre.distanceTo(sim.pos)):(j+1)+' ↗')+'</em>'
        if(!id)row.onclick=()=>land(j)
        items.append(row)
     }
@@ -208,7 +214,7 @@ function diagram(canvas,sys,sim){
     const [x,y]=project(new V())
     c.fillStyle='#97d4ff1b';c.strokeStyle='#97d4ffb7';c.lineWidth=2
     c.beginPath();c.arc(x,y,observationRadius*scale,0,2*Math.PI);c.fill();c.stroke()
-    text('远观航区',x,y-observationRadius*scale-13,'#a3dfff','center')
+    text(tr('vista'),x,y-observationRadius*scale-13,'#a3dfff','center')
  }else{
     c.strokeStyle='#ffb564ac';c.setLineDash([9,6]);c.lineWidth=2.5
     c.beginPath();c.arc(600,477,solarLimit*scale,0,2*Math.PI);c.stroke();c.setLineDash([])
@@ -227,14 +233,16 @@ function diagram(canvas,sys,sim){
    const near=Math.hypot(a-x,b-y)<rad+46
    nearBody ||= near
    const side=body.satellite?1:near?(a<x?1:-1):x>=600?1:-1
-   text(body.name,x+side*(rad+11),y+(near?-20:9),color,side===1?'left':'right')
+   // The inner planets can sit just to the right of their star in this projection.
+   if(i===0)text(tr(body.name),x,y+(near&&b<y?rad+36:-rad-15),color,'center')
+   else text(tr(body.name),x+side*(rad+11),y+(near?-20:9),color,side===1?'left':'right')
  }
  c.strokeStyle='#d9b4ff';c.lineWidth=4
  for(const r of [10,17]){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
  c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.setLineDash([6,8]);c.stroke();c.setLineDash([])
- text('虫洞',x-25,y-12,'#dabdff','right')
+ text(tr('rift'),x-25,y-12,'#dabdff','right')
  c.save();c.translate(a,b);c.rotate(Math.atan2(sim.forward.x,-sim.forward.z))
  c.beginPath();c.moveTo(0,-20);c.lineTo(13,14);c.lineTo(0,8);c.lineTo(-13,14);c.closePath()
  c.fillStyle='#fff';c.fill();c.restore()
- if(!nearBody)text('星鸢号',a+26,b+27,'#f0faff','left')
+ if(!nearBody)text(tr('kite'),a+26,b+27,'#f0faff','left')
 }

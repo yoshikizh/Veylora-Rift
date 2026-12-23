@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bindUI} from './i18n.js'
 import {FlightDynamics,rocks,obstacles,course,guidance} from './dynamics.js'
 import {expedition} from './expedition.js'
 import {systems,locate,systemSolids,gateEntry,spaceFar,solarGap} from './systems.js'
@@ -53,6 +54,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(trip||paused||sim.system||survey.active||state!=='flight')return
     nav.map(false);survey.key('Digit'+(i+1))
  },chart:chartSystem,skip:()=>trip?.mode==='approach'?stopApproach():skipJump()})
+ bindUI($('flight'))
  function chartSystem(){
     if(paused||trip||state!=='flight'||survey.active||survey.choosing)return
     clear();nav.map(!nav.open);audio.cue('click')
@@ -67,10 +69,10 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  function seekSun(){
     if(paused||trip||state!=='flight'||sim.system||survey.active||survey.choosing||sim.wrecked)return
     nav.map(false);clear();document.activeElement?.blur()
-    if(solar){solar=null;sim.throttle=0;ui.toast('手动驾驶已接入',1.4);return}
+    if(solar){solar=null;sim.throttle=0;ui.toast('manualOn',1.4);return}
     assisted=false;lookX=lookY=0;zoom=0
     solar=new SolarApproach(sim)
-    audio.cue('align');ui.toast('恒星观测　·　回车直达，操作飞船可接管',2.8)
+    audio.cue('align');ui.toast('solarToast',2.8)
  }
  function bridge(manual=false){
     if(paused||state!=='flight'||survey.active||survey.choosing||sim.wrecked)return
@@ -89,7 +91,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  function stopApproach(){
     if(!trip||trip.mode!=='approach')return
     trip.stop(sim);trip=null;first=restoreView;orbit.copy(sim.renderQ)
-    clear();ui.show(state);nav.read(null);ui.toast('手动驾驶　J 继续穿梭',1.6)
+    clear();ui.show(state);nav.read(null);ui.toast('jumpOff',1.6)
  }
  function warp(dt){
     const before=trip.mode,phase=trip.u
@@ -104,7 +106,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
        sim.solids=remote?deepSolids:localSolids
        trip=null;clear();first=restoreView;orbit.copy(sim.renderQ);zoom=0
        ui.show(state);audio.cue('arrival')
-       ui.toast(remote?'霁蓝星系  ·  远观航区　J 返航':'已返回羲和星系　L 星球着陆',3.6)
+       ui.toast(remote?'jilanArrival':'xiheArrival',3.6)
        return
     }
     cockpit.pose(10,clock,false)
@@ -147,12 +149,12 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     sim.reset();clear();first=false;lookX=lookY=zoom=0
     orbit.identity();frame.quaternion.identity()
     pause(false);ui.show(state);audio.cue('ignition')
-    if(assisted)ui.toast('航线辅助已开启   ·   操纵即可接管',2)
+    if(assisted)ui.toast('assistOn',2)
  }
  function changeCamera(){
     if(state!=='flight'||paused||trip||nav.open)return
     first=!first;lookX=lookY=0;drag=null
-    audio.cue('click');ui.toast(first?'驾驶舱视角':'第三人称视角',1.2)
+    audio.cue('click');ui.toast(first?'cockpit':'chase',1.2)
  }
  function toggleSound(){audio.enabled=!audio.enabled;sound();if(audio.enabled)audio.cue('click')}
  function assist(){
@@ -160,7 +162,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     solar=null;assisted=!assisted
     clear();audio.cue('click')
     if(state==='boarding'){ui.queued(assisted);return}
-    ui.toast(assisted?'航线辅助已开启   ·   操纵即可接管':'已切回手动驾驶',2)
+    ui.toast(assisted?'assistOn':'manualOn',2)
  }
  const controls={
    'f-land':()=>{if(!sim.system&&!trip)survey.land()},'f-assist':assist,'f-queue':assist,
@@ -207,7 +209,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
       if(e.code==='KeyJ'){if(!e.repeat)bridge();return}
       if(e.code==='KeyV'){if(!e.repeat)chartSystem();return}
       if(sim.system&&(e.code==='KeyL'||/^Digit[1234]$/.test(e.code)||e.code==='KeyG')){
-         if(!e.repeat)ui.toast('远观航区，按 J 返回羲和星系后可着陆',2.6)
+         if(!e.repeat)ui.toast('noLanding',2.6)
          return
       }
    }
@@ -347,7 +349,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(active){
         let data=input()
         if((assisted||solar)&&Object.values(data).some(Boolean)){
-           solar=null;assisted=false;ui.toast('手动驾驶已接入',1.25)
+           solar=null;assisted=false;ui.toast('manualOn',1.25)
         }
         if(assisted)data=guidance(sim)
         const sys=systems[sim.system]
@@ -363,12 +365,12 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
            sim.update(dt,data)
         }
         if(dt>0)for(const ev of sim.events){
-           if(ev==='impact'){assisted=false;audio.cue('impact');ui.toast('发生碰撞   /   推力已切断')}
-           if(ev==='gate'&&!sim.finish){audio.cue('gate');ui.toast('已通过航标  0'+sim.checkpoint+' / 05',1.32)}
-           if(ev==='finish'){assisted=false;audio.cue('finish');ui.toast('抵达曙光站   ·   用时 '+sim.finish.toFixed(1)+' 秒',5)}
-           if(ev==='limit')ui.toast('已到达航区边界，请转向')
+           if(ev==='impact'){assisted=false;audio.cue('impact');ui.toast('impact')}
+           if(ev==='gate'&&!sim.finish){audio.cue('gate');ui.toast('gatePassed',1.32,'0'+sim.checkpoint)}
+           if(ev==='finish'){assisted=false;audio.cue('finish');ui.toast('finish',5,sim.finish.toFixed(1))}
+           if(ev==='limit')ui.toast('limit')
         }
-        if(sim.hot&&!boosting)ui.toast('能量不足   ·   加力冷却中')
+        if(sim.hot&&!boosting)ui.toast('cool')
         boosting=sim.hot
         frame.quaternion.copy(sim.renderQ)
         cockpit.pose(10,clock,first,data.yaw,data.pitch)

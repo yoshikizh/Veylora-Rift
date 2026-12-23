@@ -24,7 +24,8 @@
 
 1. 下载 ZIP 并解压，双击 **index.html**。也可以将单文件链接另存为 `index.html` 后打开。模型、纹理、动画和程序都在网页里，运行时无需联网或启动本地服务。
 2. 使用近期桌面版 Chrome 或 Edge，开启图形加速。首次打开需要解压模型，建议横屏全屏体验。按 **F** 切换全屏，**M** 开关飞行音效，**P** 暂停。
-3. 想先看一遍完整演示，选 **星球探索 → 四站连播**。途中可点「手动接管」。想自己驾驶，从 **启动引擎** 开始。
+3. 首次打开默认显示英文。点击右上角的 **EN / 日本語 / 中文** 可随时切换英文、日文和简体中文，不中断飞行。浏览器允许本地存储时，下次打开会沿用上次的选择。
+4. 想先看一遍完整演示，选 **星球探索 → 四站连播**。途中可点「手动接管」。想自己驾驶，从 **启动引擎** 开始。
 
 ## 四条推荐航线
 
@@ -87,6 +88,7 @@ npm run build
 | 想改什么 | 从哪里开始 |
 | --- | --- |
 | 启动页、展台与版本标识 | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
+| 界面语言与译文 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | 飞行手感和驾驶舱 | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | 轨道、虫洞和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/barrier.js](src/barrier.js) |
 | 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |

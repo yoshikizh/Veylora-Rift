@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {Vector3 as V,PerspectiveCamera,Group} from 'three'
 import {systems,home,other,locate,gateEntry,systemSolids,gateRoute,exitPoint,observationRadius,
         systemScale,solarGap,solarLimit,solarWarning,maxSpeed,cruiseSpeed,flightRadius,spaceFar} from '../src/systems.js'
@@ -7,6 +8,46 @@ import {energyField,clearance,standoff,warningRange} from '../src/barrier.js'
 import {Jump,duration} from '../src/passage.js'
 import {FlightDynamics,obstacles,rocks} from '../src/dynamics.js'
 import {worlds,Passage,contact} from '../src/survey.js'
+import {language,locales,setLanguage,tr} from '../src/i18n.js'
+import {messages} from '../src/messages.js'
+
+// Every language must cover static controls and the same dynamic flight data.
+assert.equal(language,'en')
+assert.deepEqual(locales,['en','ja','zh-CN'])
+assert.equal(tr('start'),'Start engines')
+const slots=text=>(text.match(/\{\d+\}/g)||[]).sort()
+for(const [key,translations] of Object.entries(messages)){
+  assert.equal(translations.length,locales.length,key)
+  assert.doesNotMatch(translations[0],/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,key)
+  for(const text of translations){
+    assert(text.trim(),key)
+    assert.deepEqual(slots(text),slots(translations[0]),key)
+  }
+}
+for(const file of ['index.html','main.js','flight-ui.js','flight.js','expedition.js','landing-ui.js','navigation.js']){
+  const source=readFileSync(new URL('../src/'+file,import.meta.url),'utf8')
+  for(const [,key] of source.matchAll(/(?:data-(?:t|tip|label)="|\b(?:tr|toast)\(')(\w+)/g)){
+    assert(Object.hasOwn(messages,key),file+' missing translation for '+key)
+  }
+}
+for(const [i,code] of locales.entries()){
+  setLanguage(code,false)
+  assert.equal(language,code)
+  assert.equal(tr('start'),['Start engines','エンジン始動','启动引擎'][i])
+  assert.equal(tr('gate','03'),['Gate 03 / 05','ゲート 03 / 05','航标 03 / 05'][i])
+  for(const sys of systems){
+    assert(tr(sys.name))
+    for(const body of [sys.star,...sys.planets])assert(tr(body.name))
+  }
+  for(const w of worlds){
+    assert(tr(w.name)&&tr(w.site)&&tr(w.atmos)&&tr(w.sample))
+    assert(tr('sampleCount',tr(w.sample),2,4).includes(tr(w.sample)))
+  }
+}
+setLanguage('en',false)
+setLanguage('unsupported',false)
+assert.equal(language,'en')
+console.log('English, Japanese and Simplified Chinese UI verified',Object.keys(messages).length,'messages')
 
 const sim=new FlightDynamics(obstacles(rocks()))
 assert.equal(systemScale,10)

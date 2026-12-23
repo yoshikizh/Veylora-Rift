@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {tr,onLanguageChange} from './i18n.js'
 import {approachHeight,worlds,pad,contact,Passage,Walker,spawn,sampleHeight} from './survey.js'
 import {approachRoute} from './return-path.js'
 import {landscape} from './landscape.js'
@@ -102,7 +103,7 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
    if(previous>=0){
      if(previous+1<worlds.length){autoplay=previous+1;begin(worlds[autoplay])}
      else chart(true)
-   }else ui.toast('已回到轨道   ·   按 L 选择下一颗星球',3.5)
+   }else ui.toast('orbitAgain',3.5)
  }
  function button(id){
     if(blocked())return
@@ -121,9 +122,9 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
        startCam.copy(cam.position);startFocus.set(0,pad,0)
        phase('exit',liftDuration);audio.cue('hatch')
     }else if(id==='board'&&m==='walk'){
-       if(!walker.ground){ui.toast('落地后再返船',1.6);return}
+       if(!walker.ground){ui.toast('groundFirst',1.6);return}
        route=approachRoute(walker.pos,walker.solids)
-       if(!route){ui.toast('前方受阻，请走出岩缝后再返船',3);return}
+       if(!route){ui.toast('blocked',3);return}
        routeLength=route.slice(1).reduce((d,p,i)=>d+p.distanceTo(route[i]),0)
        legSeconds=routeLength<.14?0:Math.max(.38,routeLength/(routeLength>3?4.32:1.44))
        jets.visible=false;startCam.copy(cam.position);startFocus.copy(target)
@@ -219,9 +220,9 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
     const leg=t<boundary?t/boundary:clamp(elapsed/(span-boundary),0,1)
     const h=orbital?spaceLeg(leg,out,clock):lowLeg(leg,out,clock)
     air.set(site,clock,out?-elapsed:elapsed,out)
-    const name=out?(u<.14?'垂直起飞':elapsed<-1.55?'爬升加速':elapsed<1.45?'穿出大气层':'进入轨道'):
-       (elapsed< -1.52?'轨道接近':elapsed<1.5?'穿越大气层':elapsed<4?'低空进场':elapsed<6?'展开起落架':'垂直着陆')
-    view.pass(out?'ASCENT  /  02':'DESCENT  /  01',name,u,h)
+    const name=out?(u<.14?'takeoff':elapsed<-1.55?'climb':elapsed<1.45?'exitAir':'orbit'):
+       (elapsed< -1.52?'approachOrbit':elapsed<1.5?'entry':elapsed<4?'low':elapsed<6?'gear':'vertical')
+    view.pass(out?tr('ascent')+'  /  02':tr('descent')+'  /  01',name,u,h)
     cockpit.pose(10,clock,false)
     wind=Math.max(0,1-Math.abs(elapsed)/3.6)
     if(t>=span){if(out)finish();else park()}
@@ -252,7 +253,7 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
     cam.position.copy(startCam).lerp(offset,f)
     cam.position.y=Math.max(cam.position.y,sampleHeight(site.type,cam.position.x,cam.position.z)+.5)
     cockpit.deploy(Math.max(1-s(left,0,1.63),1-s(actor.position.distanceTo(spawn),.6,2.45)))
-    view.pass('PIP-07  /  RETURN','沿地面返船',t/span,null)
+    view.pass('PIP-07  /  '+tr('return'),'returnWalk',t/span,null)
     camera(52)
  }
  function transfer(out,clock,dt){
@@ -282,8 +283,8 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
        target.lerp(startFocus,1-s(u,0,.167))
     }
     camera(48+4*(1-s(v,.1,.5))+3*(1-s(v,0,.16)))
-    const stage=out?(u<.26?'开启舱盖':u<.64?'跨出驾驶席':'升降台下降'):(v<.4?'升降台对接':v<.74?'跨入驾驶席':'锁定舱盖')
-    view.pass(out?'PIP-07  /  EVA':'PIP-07  /  RETURN',stage,t/span,null)
+    const stage=out?(u<.26?'openHatch':u<.64?'leaveSeat':'liftDown'):(v<.4?'liftReady':v<.74?'takeSeat':'lockHatch')
+    view.pass('PIP-07  /  '+tr(out?'eva':'return'),stage,t/span,null)
     if(t>=span){if(out)foot();else park()}
  }
  function stride(dt,clock){
@@ -318,7 +319,7 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
    cockpit.deploy(1-s(a.pos.distanceTo(spawn),.6,2.45))
    if(!localSample&&a.toBeacon<3.65){
       localSample=true;surveyed.add(site.type);audio.cue('finish')
-      ui.toast(site.sample+'已记录   ·   '+(auto?autoplay+1:surveyed.size)+' / '+worlds.length,3.5)
+      ui.toast('sampleCount',3.5,()=>tr(site.sample),auto?autoplay+1:surveyed.size,worlds.length)
    }
    const airborne=Math.min(1,a.air/3.75)
    const viewTilt=Math.min(1.27,tilt+.21*airborne)
@@ -364,6 +365,15 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
  let aimed=null
  const tempDir=new V()
  const toPlanet=document.getElementById('f-land')
+ let targetRange=0
+ function landingLabel(){
+    toPlanet.title=aimed?tr('directLand',tr(aimed.name)):tr('chooseKey')+' (L)'
+    const label=aimed?tr(aimed.name)+' ↓ '+(targetRange>1000?(targetRange/1000).toFixed(1)+' km':Math.round(targetRange)+' m'):tr('land')
+    const node=toPlanet.querySelector('.destination')
+    if(node.textContent!==label)node.textContent=label
+    toPlanet.querySelector('kbd').textContent=aimed?String(aimed.type+1):'L'
+ }
+ onLanguageChange(landingLabel)
  function near(){
     const w=contact(sim.pos)
     if(w){begin(w);return}
@@ -376,15 +386,11 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
           best=body;t=height
        }
     }
-    if(aimed!==best){
-       aimed=best
+    if(aimed!==best||best&&targetRange!==t){
+       aimed=best;targetRange=t
        toPlanet.classList.toggle('aimed',!!aimed)
-       toPlanet.title=aimed?'直接着陆 '+aimed.name+' · L 选择其他星球':'选择着陆星球 (L)'
+       landingLabel()
     }
-    const label=aimed?aimed.name+' ↓ '+(t>1000?(t/1000).toFixed(1)+' km':Math.round(t)+' m'):'星球着陆'
-    const node=toPlanet.querySelector('.destination')
-    if(node.textContent!==label)node.textContent=label
-    toPlanet.querySelector('kbd').textContent=aimed?String(aimed.type+1):'L'
  }
  function land(){if(aimed)begin(aimed);else chart(true)}
  return {tick,reset,key,look,wheel,chart,stop,land,near,
