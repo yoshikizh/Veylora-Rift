@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.22** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.23** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -10,11 +10,17 @@ Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starli
 
 ## Flight footage
 
+**[▶ Into Nadir, the black hole · 0:40](media/nadir-dive.mp4?raw=true)** · [Full-resolution still](media/nadir-dive.jpg)
+
+[![KITE-07 banks through the glowing accretion disc of Nadir as starlight bends around the black hole](media/nadir-preview.webp)](media/nadir-dive.mp4?raw=true)
+
+At 26 seconds, KITE-07 crosses the event horizon. The last 14 seconds imagine what the pilot might see beyond it. Select the preview for the full **1080p** flight with in-game sound.
+
 | [▶ Xihe at close range · 0:15](media/xihe-approach.mp4?raw=true) · [Still](media/xihe-approach.jpg) | [▶ Through the wormhole · 0:18](media/wormhole.mp4?raw=true) · [Still](media/wormhole.jpg) |
 | :---: | :---: |
 | [![KITE-07 flies toward Xihe until the thermal shield lights up beside the star’s plasma loops](media/xihe-preview.webp)](media/xihe-approach.mp4?raw=true) | [![KITE-07 approaches the spherical wormhole, crosses the tunnel and emerges in the Jilan system](media/rift-preview.webp)](media/wormhole.mp4?raw=true) |
 
-Both previews play at 3× speed. Select a title to download the full **1080p MP4** with in-game sound.
+The Xihe and wormhole previews play at 3× speed. Select a title to download the full **1080p MP4** with in-game sound.
 
 | [▶ Tidal Coast landing · 0:14](media/tidal-landing.mp4?raw=true) | [▶ Low gravity on Frost Moon · 0:12](media/frost-moon.mp4?raw=true) | [▶ Dawn Station flythrough · 0:16](media/dawn-station.mp4?raw=true) |
 | :---: | :---: | :---: |
