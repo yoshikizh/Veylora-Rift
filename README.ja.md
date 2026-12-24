@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.29** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
+**開発版 v0.1.30** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
 
 宇宙船 KITE-07 で球状のワームホールに近づき、手前で機体を止めてみてください。縁に沿って星の光が曲がり、球の中には別の恒星系の青白い太陽が見えます。帰りは蒼い海が広がる「滄瀾星」に降り立ち、海岸と氷の衛星「霜月」でジャンプの滞空時間を比べてみましょう。
 
@@ -116,7 +116,7 @@ npm test
 npm run build
 ```
 
-配布版の GLB 内の PNG は LitePNG の `medium` 設定で圧縮済みです。新しい PNG を組み込んだ場合は、環境変数 `LITEPNG_BIN` に LitePNG の実行ファイルのパスを設定してから `npm run build` を実行します。圧縮結果はキャッシュされ、処理済みの画像は再圧縮されません。`public/` 内の元ファイルはそのまま残ります。
+同梱素材は `npm ci` の後に `npm run build` だけで再ビルドできます。新しいテクスチャを圧縮するには、ビルド前に `MAGICK_BIN` に ImageMagick の `magick` 実行ファイルのパスを、`LITEPNG_BIN` に LitePNG の実行ファイルのパスを設定します。配布版の JPEG 品質はカラーが 86、法線と材質のマップが 90 です。PNG には LitePNG の `medium` を使います。解像度は維持され、圧縮結果はキャッシュされます。処理済みの画像を再圧縮せず、`public/` 内の元ファイルも変更しません。
 
 初回の素材展開が終わるまで、ダウンロードした `index.html` を残しておいてください。`npm test` と `npm run build` は、このファイルから不足しているモデル、テクスチャ、効果音を復元します。`npm run assets` で素材だけを展開することもできます。`public/` にある既存のファイルは保持されます。ビルド後は新しい `index.html` を開いて動作を確認できます。
 
@@ -129,13 +129,13 @@ npm run build
 | 軌道、ワームホール、光速航行、シールド | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | ブラックホール、飛行、計器 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光源、地形 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
-| 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) |
+| 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
-ビルド時に ES モジュールと Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。9 点の素材は HTML に各 1 回だけ格納し、GLB モデルは gzip で圧縮しています。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。
+ビルド時に ES モジュールと Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。9 点の素材は HTML に各 1 回だけ格納します。Meshoptimizer で三角形のインデックスを圧縮し、頂点座標、法線、UV を量子化してから GLB を gzip で圧縮します。ボーンのウェイトとアニメーションの値は保持されます。`EXT_meshopt_compression` のデコーダーを内蔵しているため、オフラインでも動作します。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。
 
 ## ライセンス
 
 - **独自のプログラムコード** © 2026 yoshikizh。[MIT ライセンス](LICENSE) で公開しています。
 - **オリジナルの美術素材**（モデル、キャラクターアニメーション、自作テクスチャ）は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開しています。再利用の際は作者名、作品名、ライセンスへのリンクを記載し、変更した場合はその旨を明記してください。クレジット表記例は「[Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)」です。
 - **寂淵での船体の効果音** は OpenAI Sound で制作し、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開しています。
-- **第三者のライブラリと素材** にはそれぞれのライセンスが適用されます。[Three.js](https://github.com/mrdoob/three.js) は MIT ライセンスで、全文を HTML に収録しています。Poly Haven の [Rock Face 03](https://polyhaven.com/a/rock_face_03) は [CC0](https://creativecommons.org/publicdomain/zero/1.0/) です。撮影は Dario Barresi、画像処理は Rico Cilliers が担当しています。
+- **第三者のライブラリと素材** にはそれぞれのライセンスが適用されます。[Three.js](https://github.com/mrdoob/three.js) と [meshoptimizer](https://github.com/zeux/meshoptimizer) は MIT ライセンスで、両方の許諾文を HTML に収録しています。Poly Haven の [Rock Face 03](https://polyhaven.com/a/rock_face_03) は [CC0](https://creativecommons.org/publicdomain/zero/1.0/) です。撮影は Dario Barresi、画像処理は Rico Cilliers が担当しています。

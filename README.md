@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.29** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.30** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -116,7 +116,7 @@ npm test
 npm run build
 ```
 
-The release already includes GLB textures compressed with LitePNG’s `medium` setting. To optimize new embedded PNGs, set `LITEPNG_BIN` to the LitePNG executable before running `npm run build`. The build caches results, skips previously optimized images and leaves the files in `public/` untouched.
+You can rebuild the included assets with `npm run build` alone after `npm ci`. To optimize new textures, set `MAGICK_BIN` to the ImageMagick `magick` executable and `LITEPNG_BIN` to the LitePNG executable before building. The release uses JPEG quality 86 for color and 90 for normal and material maps, plus LitePNG `medium` for PNGs. The build keeps the original resolution, caches results and skips previously optimized images. Files in `public/` stay untouched.
 
 Keep the downloaded `index.html` until the first asset extraction. Both `npm test` and `npm run build` restore missing models, textures and sound from this file. Run `npm run assets` to extract them separately. Existing files in `public/` are preserved. Open the rebuilt `index.html` to try your changes.
 
@@ -129,13 +129,13 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Orbits, wormhole, light speed and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | Black hole, flight and instruments | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
-| Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) |
+| Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
-The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the nine assets once, with gzip compression for GLB models. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.
+The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the nine assets once. Meshoptimizer compresses the triangle indices and quantizes vertex positions, normals and UVs before gzip compression. The bone weights and animation tracks retain their original values. The `EXT_meshopt_compression` decoder runs offline. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.
 
 ## Licenses
 
 - **Original code** © 2026 yoshikizh, under the [MIT License](LICENSE).
 - **Original artwork**, including models, character animations and original textures, is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the author and work, link to the license and indicate any changes. Suggested credit — [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - The **Nadir hull sound effects** were created with OpenAI Sound and are included under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- **Third-party components** retain their own licenses. [Three.js](https://github.com/mrdoob/three.js) is MIT licensed. The full notice is embedded in the HTML. [Rock Face 03](https://polyhaven.com/a/rock_face_03) from Poly Haven is [CC0](https://creativecommons.org/publicdomain/zero/1.0/), photographed by Dario Barresi and processed by Rico Cilliers.
+- **Third-party components** retain their own licenses. [Three.js](https://github.com/mrdoob/three.js) and [meshoptimizer](https://github.com/zeux/meshoptimizer) use the MIT license. Both notices are embedded in the HTML. [Rock Face 03](https://polyhaven.com/a/rock_face_03) from Poly Haven is [CC0](https://creativecommons.org/publicdomain/zero/1.0/), photographed by Dario Barresi and processed by Rico Cilliers.

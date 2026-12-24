@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.29**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
+**开发版 v0.1.30**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
 
 从驾驶舱望出去，虫洞里那颗蓝白色恒星属于另一个星系。你可以在球面外刹停，看背景星光沿边缘弯曲，也可以直接飞进去。返航后，试着穿过沧澜星的云层，把星鸢号停在潮汐海岸。
 
@@ -116,7 +116,7 @@ npm test
 npm run build
 ```
 
-发布版 GLB 内的 PNG 贴图已用 LitePNG 的 `medium` 档压缩。要处理新嵌入的 PNG，先把环境变量 `LITEPNG_BIN` 设为 LitePNG 可执行文件的路径，再运行 `npm run build`。构建时会缓存结果，跳过已压缩的图片，并保留 `public/` 中的原始文件。
+使用仓库自带素材时，执行 `npm ci` 后即可用 `npm run build` 重新打包。要压缩新贴图，构建前把 `MAGICK_BIN` 设为 ImageMagick 的 `magick` 可执行文件路径，把 `LITEPNG_BIN` 设为 LitePNG 可执行文件路径。发布版 JPEG 颜色贴图使用质量 86，法线和材质参数贴图使用 90，PNG 使用 LitePNG 的 `medium` 档。构建时保留原分辨率，缓存压缩结果，跳过已处理的图片，`public/` 中的原始文件保持不变。
 
 `npm test` 和 `npm run build` 会在需要时从仓库自带的 `index.html` 还原模型、贴图和音效。也可以运行 `npm run assets` 单独还原。这一步只补齐 `public/` 中缺失的文件，已有文件会保留。首次还原前，请保留下载的 `index.html`。构建完成后直接打开新的 `index.html`。
 
@@ -129,13 +129,13 @@ npm run build
 | 轨道、虫洞、光速航行和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
-| 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) |
+| 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
-构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。GLB 模型使用 gzip 压缩。九份运行素材只在 HTML 中存储一次。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。
+构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。九份运行素材只在 HTML 中存储一次。打包时用 Meshoptimizer 压缩三角形索引，量化顶点位置、法线和 UV，再对 GLB 做 gzip 压缩。骨骼权重和动画轨道保留原始数值。网页自带 `EXT_meshopt_compression` 解码器，离线可用。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。
 
 ## 使用许可
 
 - **自有程序代码** © 2026 yoshikizh，采用 [MIT License](LICENSE)。
 - **自有美术资产** 包括模型、角色动画和原创贴图，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。复用时请标注作者、作品和许可链接，说明做过的修改。署名可写为 [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
 - **寂渊航段的船体音效** 使用 OpenAI Sound 制作，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
-- **第三方素材与组件** 保留原许可。[Three.js](https://github.com/mrdoob/three.js) 采用 MIT，完整声明已内嵌于网页。[Rock Face 03](https://polyhaven.com/a/rock_face_03) 来自 Poly Haven，摄影 Dario Barresi，处理 Rico Cilliers，采用 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)。
+- **第三方素材与组件** 保留原许可。[Three.js](https://github.com/mrdoob/three.js) 和 [meshoptimizer](https://github.com/zeux/meshoptimizer) 均采用 MIT 许可，完整声明已内嵌于网页。[Rock Face 03](https://polyhaven.com/a/rock_face_03) 来自 Poly Haven，摄影 Dario Barresi，处理 Rico Cilliers，采用 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)。

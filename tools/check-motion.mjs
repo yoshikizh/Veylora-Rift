@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {AnimationMixer,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'meshoptimizer'
 import {playAction,startAtZero} from '../src/animation.js'
 
 // Use the real pilot skeleton and animation accessors, without GPU or DOM textures.
@@ -28,7 +29,7 @@ for(const mesh of gltf.meshes)for(const prim of mesh.primitives){
 delete gltf.materials
 delete gltf.images
 delete gltf.textures
-const loader=new GLTFLoader()
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const bin=glb.subarray(28+length)
 const json=Buffer.from(JSON.stringify(gltf))
 const padding=(4-json.length%4)%4

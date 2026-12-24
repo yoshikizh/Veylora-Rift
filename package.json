@@ -1,6 +1,6 @@
 {
   "name": "veylora-rift",
-  "version": "0.1.29",
+  "version": "0.1.30",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "esbuild": "^0.25.10",
+    "meshoptimizer": "0.25.0",
     "three": "^0.180.0"
   }
 }

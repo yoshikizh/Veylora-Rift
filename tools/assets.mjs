@@ -2,6 +2,8 @@
 // paths are fixed here. No HTML or downloaded code is executed by this tool.
 import assert from 'node:assert/strict'
 import {packPng} from './litepng.mjs'
+import {packJpeg} from './jpeg.mjs'
+import {readModel,packModel} from './models.mjs'
 import {existsSync, mkdirSync, readFileSync, writeFileSync, lstatSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
 import {gunzipSync, gzipSync} from 'node:zlib'
@@ -57,13 +59,26 @@ export function restore() {
   }
 }
 
-export function prepareResources(litepng) {
-  const data = resources.map((_,i) => readFileSync(filename(i)))
-  if (litepng) {
-    const models = packPng(data.filter((_,i) => isModel(i)), litepng, join(root,'node_modules','.cache','veylora'))
-    for (const i of resources.keys()) if (isModel(i)) data[i] = models.shift()
-  }
-  return data
+export async function prepareResources(litepng, magick) {
+  const cache = join(root, 'node_modules', '.cache', 'veylora')
+  const png = [], jpeg = []
+  const entries = resources.map((name,i) => {
+    const data = readFileSync(filename(i))
+    if (isModel(i)) {
+      const model = readModel(data)
+      for (const v of model.views) {
+        if (v.image?.mimeType === 'image/png') png.push(v)
+        if (v.image?.mimeType === 'image/jpeg') jpeg.push(v)
+      }
+      return {model}
+    }
+    const item = {data, technical: /_(?:nor_gl|normal|arm)(?:_|\.)/i.test(name)}
+    if (name.endsWith('.jpg')) jpeg.push(item)
+    return item
+  })
+  if (litepng) packPng(png, litepng, cache)
+  if (magick) packJpeg(jpeg, magick, cache)
+  return Promise.all(entries.map(item => item.model ? packModel(item.model) : item.data))
 }
 
 export function embed(inputs) {

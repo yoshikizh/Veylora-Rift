@@ -7,6 +7,7 @@ import {flight} from './flight.js'
 import {playAction,startAtZero} from './animation.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'meshoptimizer/meshopt_decoder.module.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {orbit} from './orbit.js'
 import {icon} from './icons.js'
@@ -57,7 +58,7 @@ async function main(){
     redraw()
  }
  resize();window.addEventListener('resize',resize)
- const loader=new GLTFLoader()
+ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  async function asset(s){
     const data=Uint8Array.from(atob(s),v=>v.charCodeAt(0))
     const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))

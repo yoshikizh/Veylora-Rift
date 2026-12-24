@@ -9,6 +9,7 @@ import {root, restore, prepareResources, embed, verifyResources, resources} from
 const read = file => readFileSync(join(root, file), 'utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n')
 const project = 'https://github.com/yoshikizh/Veylora-Rift'
 const threeLicense = read('node_modules/three/LICENSE').trim()
+const meshoptLicense = read('node_modules/meshoptimizer/LICENSE.md').trim()
 export const license = 'MIT License\n\nCopyright (c) 2026 yoshikizh\n\n' +
   threeLicense.slice(threeLicense.indexOf('Permission is hereby granted')) + '\n'
 assert(license.includes('THE SOFTWARE IS PROVIDED'))
@@ -21,7 +22,8 @@ function credits(version) {
     'https://creativecommons.org/licenses/by/4.0/',
     'Rock Face 03, photography Dario Barresi, processing Rico Cilliers. CC0.',
     'https://polyhaven.com/a/rock_face_03',
-    'Original application code:', license, 'Three.js and bundled Three.js addons:', threeLicense
+    'Original application code:', license, 'Three.js and bundled Three.js addons:', threeLicense,
+    'Meshoptimizer decoder:', meshoptLicense
   ].join('\n')
 }
 
@@ -42,10 +44,10 @@ export function checkPage(html, version, inputs) {
   console.log('Verified readable JavaScript and', resources.length, 'assets. HTML', (size / 1048576).toFixed(2), 'MiB')
 }
 
-export async function buildPage(version = JSON.parse(read('package.json')).version, litepng = process.env.LITEPNG_BIN) {
+export async function buildPage(version = JSON.parse(read('package.json')).version, litepng = process.env.LITEPNG_BIN, magick = process.env.MAGICK_BIN) {
   assert(/^\d+\.\d+\.\d+$/.test(version), 'Expected a numeric version')
   restore()
-  const inputs = prepareResources(litepng)
+  const inputs = await prepareResources(litepng, magick)
   // Bundle the ES modules so the game runs on file:// without a local server.
   // Keep JS, shader strings and CSS readable. Only GLB data uses gzip.
   const result = await build({
@@ -74,7 +76,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const output = process.argv[2] || 'index.html'
   assert(['KITE-07.html', 'index.html'].includes(output))
   const target = join(root, output)
-  const html = await buildPage(undefined, process.env.LITEPNG_BIN || process.argv[3])
+  const html = await buildPage(undefined, process.env.LITEPNG_BIN || process.argv[3], process.env.MAGICK_BIN || process.argv[4])
   const temp = target + '.' + process.pid + '.tmp'
   writeFileSync(temp, html, {flag: 'wx'})
   renameSync(temp, target)

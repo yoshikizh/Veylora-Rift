@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {DoubleSide, Raycaster, Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'meshoptimizer'
 import {course, FlightDynamics, guidance, obstacles, rocks} from '../src/dynamics.js'
 
 // Check the actual exported cabin. The roof must open independently of the hull.
@@ -23,7 +24,7 @@ delete gltf.images;delete gltf.textures
 const buf=Buffer.from(JSON.stringify(gltf))
 assert.ok(buf.length<=len)
 bytes.fill(32,20,20+len);buf.copy(bytes,20)
-const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
+const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
 scene.updateMatrixWorld(true)
 scene.traverse(o=>{if(o.isMesh)o.material.side=DoubleSide})
 assert.ok(scene.getObjectByName('KITE_Canopy'))
