@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.26** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
+**開発版 v0.1.27** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
 
 宇宙船 KITE-07 で球状のワームホールに近づき、手前で機体を止めてみてください。縁に沿って星の光が曲がり、球の中には別の恒星系の青白い太陽が見えます。帰りは蒼い海が広がる「滄瀾星」に降り立ち、海岸と氷の衛星「霜月」でジャンプの滞空時間を比べてみましょう。
 
@@ -60,6 +60,8 @@
 
 **H** を押すと太陽の動きだけが 18 倍速になります。カメラを固定して、岩壁や翼、宇宙服の上を影が移動する様子を観察できます。もう一度 **H** を押すと元の速さに戻ります。**R** で自動的に船に戻り、搭乗後に **T** で離陸します。
 
+**赤霞星の環を飛ぶ**　羲和星系で **I** を押すか、**V** で星図を開き、赤霞星の「環を飛行」を選びます。**Enter** で接近区間をスキップできます。機体が環の隙間に入ったら、**C** でコックピットに切り替えてみましょう。もう一度 **I** を押すか、機体を操作すると手動操縦に戻ります。大きな岩に衝突するとシールドが消耗します。**2** で赤霞星に着陸できます。
+
 ### 04　恒星「羲和」を間近で観測する
 
 「羲和星系」で **U** を押すと、時間を短縮して恒星に接近します。**Enter** で観測地点までスキップできます。もう一度 **U** を押すか、機体を操作すると手動操縦に戻ります。**C** でコックピットに切り替え、恒星の縁から弧を描いて立ち上がるプロミネンスや、光球を横切る黒点を観察してみましょう。
@@ -88,7 +90,7 @@
 | 飛行姿勢 | ドラッグで操舵、**A / D** で左右を向く、**↑ / ↓** で機首を上下、**Q / E** でロール、**スペース / Z** で上下に移動 |
 | 推力 | **W / S** で推力を増減、**Shift** でブースト、**X** で制動 |
 | 霽藍のブラックホール | **B** で周回または手動操縦、**K** で降下、地平面の手前で **R** を押して離脱 |
-| 視点と航法 | **C** でコックピット視点、右ドラッグで周囲を見渡す。**G** で飛行補助、**V** で星図、**U** で恒星観測、**J** でワームホール、**L** で着陸先を選択 |
+| 視点と航法 | **C** でコックピット視点、右ドラッグで周囲を見渡す。**G** で飛行補助、**V** で星図、**U** で恒星観測，**I** で環を飛行、**J** でワームホール、**L** で着陸先を選択 |
 | 地表 | **WASD** で歩行、**Shift** で走行、**スペース** でジャンプ。**E** で乗り降り、**R** で自動帰船、**T** で離陸 |
 | 演出とメニュー | **Enter** で演出をスキップ。**P** で一時停止し、コースのやり直しやモデル表示への切り替えが可能 |
 
@@ -106,6 +108,8 @@ npm test
 npm run build
 ```
 
+配布版の GLB 内の PNG は LitePNG の `medium` 設定で圧縮済みです。新しい PNG を組み込んだ場合は、環境変数 `LITEPNG_BIN` に LitePNG の実行ファイルのパスを設定してから `npm run build` を実行します。圧縮結果はキャッシュされ、処理済みの画像は再圧縮されません。`public/` 内の元ファイルはそのまま残ります。
+
 初回の素材展開が終わるまで、ダウンロードした `index.html` を残しておいてください。`npm test` と `npm run build` は、このファイルから不足しているモデル、テクスチャ、効果音を復元します。`npm run assets` で素材だけを展開することもできます。`public/` にある既存のファイルは保持されます。ビルド後は新しい `index.html` を開いて動作を確認できます。
 
 | 変更したい箇所 | 関連ファイル |
@@ -113,10 +117,11 @@ npm run build
 | スタート画面、モデル表示、バージョン表示 | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
 | 表示言語と翻訳 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | 操縦とコックピット | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
+| 赤霞星の環と自動飛行 | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | 軌道、ワームホール、光速航行、シールド | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | ブラックホール、飛行、計器 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光源、地形 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
-| 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |
+| 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) |
 
 ビルド時に ES モジュールと Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。9 点の素材は HTML に各 1 回だけ格納し、GLB モデルは gzip で圧縮しています。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。
 

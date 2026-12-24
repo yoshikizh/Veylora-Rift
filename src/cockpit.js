@@ -87,11 +87,12 @@ export function cabin(ship,pilot){
  screen.position.set(0,.763,2.292);screen.rotation.set(-.22,PI,0,'YXZ');bay.add(screen)
  const bearing=new V(),inverse=new Q()
  let last=''
- function draw(sim,guided=false){
+ function draw(sim,guide=null){
     const speed=Math.round(sim.vel.length()),energy=Math.round(sim.energy),shield=Math.round(sim.shield)
-    const observing=guided||solarGap(sim)<solarWarning
+    const ring=!!guide?.ring
+    const observing=!ring&&(!!guide||solarGap(sim)<solarWarning)
     const tracking=sim.system&&sim.well.watching
-    const goal=observing?systems[0].star.centre.toArray():tracking?nadir.centre.toArray():sim.system?systems[1].gate.centre.toArray():course[sim.checkpoint]
+    const goal=ring?systems[0].planets[1].centre.toArray():observing?systems[0].star.centre.toArray():tracking?nadir.centre.toArray():sim.system?systems[1].gate.centre.toArray():course[sim.checkpoint]
     let dx=0,dy=0
     if(goal){
       bearing.fromArray(goal).sub(sim.pos).normalize().applyQuaternion(inverse.copy(sim.renderQ).invert())
@@ -102,7 +103,7 @@ export function cabin(ship,pilot){
     }
     const readout=sim.well.locked?'LINK LOST':tracking?'NADIR '+sim.well.range.toFixed(1)+' Rs':''
     screen.material.color.setScalar(sim.well.locked?1-.985*smooth(sim.well.t,0,2.6):1)
-    const id=[speed,energy,shield,sim.system,sim.checkpoint,observing,Math.round(sim.throttle*100),sim.boost>.15,sim.hot,dx,dy,readout].join()
+    const id=[speed,energy,shield,sim.system,sim.checkpoint,observing,ring,Math.round(sim.throttle*100),sim.boost>.15,sim.hot,dx,dy,readout].join()
     if(id===last)return
     secondary(sim)
     last=id
@@ -127,7 +128,7 @@ export function cabin(ship,pilot){
       ctx.strokeStyle='#081922';ctx.fillStyle='#9cfbff';ctx.beginPath()
       ctx.arc(373+dx,149+dy,9,0,PI*2);ctx.fill();ctx.stroke()
     }
-    const label=observing?'XIHE':tracking?readout:sim.system?'RETURN':!goal?'FREE':sim.checkpoint===course.length-1?'STATION':'NAV 0'+(sim.checkpoint+1)
+    const label=ring?'CHIXIA':observing?'XIHE':tracking?readout:sim.system?'RETURN':!goal?'FREE':sim.checkpoint===course.length-1?'STATION':'NAV 0'+(sim.checkpoint+1)
     ctx.fillStyle='#9fecff';ctx.fillText(label,373-ctx.measureText(label).width/2,285)
     tex.needsUpdate=true
  }

@@ -52,12 +52,13 @@
  #flight.bh-tracking #f-bottom button{padding:0 6px;font-size:10px}
  #flight.bh-tracking #f-toast{bottom:37%}
 }
-#flight #system-map,#flight #f-jump,#flight #chart-jump,#flight #f-sun{display:flex;align-items:center;gap:7px}
-#flight #f-sun{border:1px solid #ffc67373;background:#251609b8;color:#ffd49d;padding:0 11px;height:30px;margin-top:6px;font-size:12px;letter-spacing:.05em}
-#flight #f-sun:hover{background:#733b17e3;color:white}
-#flight #f-sun kbd{font:600 11px Consolas;border:1px solid #ffce9261;border-radius:4px;padding:1px 4px}
-#flight:is(.boarding,.exploring,.jumping,.abroad) #f-sun,#flight.observing :is(#f-steps,#f-guide){display:none}
-@media(max-width:760px),(max-height:560px){#flight #f-sun{height:23px;font-size:11px;margin-top:4px}}
+#flight #system-map,#flight #f-jump,#flight #chart-jump,#flight :is(#f-sun,#f-belt){display:flex;align-items:center;gap:7px}
+#flight :is(#f-sun,#f-belt){border:1px solid #ffc67373;background:#251609b8;color:#ffd49d;padding:0 11px;height:30px;margin-top:6px;font-size:12px;letter-spacing:.05em}
+#flight #f-belt{background:#321e1ad9;color:#ffbd98;border-color:#ed996b80}
+#flight :is(#f-sun,#f-belt):hover{background:#733b17e3;color:white}
+#flight :is(#f-sun,#f-belt) kbd{font:600 11px Consolas;border:1px solid #ffce9261;border-radius:4px;padding:1px 4px}
+#flight:is(.boarding,.exploring,.jumping,.abroad) :is(#f-sun,#f-belt),#flight.observing :is(#f-steps,#f-guide){display:none}
+@media(max-width:760px),(max-height:560px){#flight :is(#f-sun,#f-belt){height:23px;font-size:11px;margin-top:4px}}
 #flight #system-map{border:1px solid #a5dfff4a;background:#061424a6;margin-top:12px;font-size:12px;padding:0 11px;height:30px;letter-spacing:.05em}
 #flight #system-map:hover,#flight #f-jump:hover{background:#342765d4;color:#fff}
 #flight #system-map svg{color:#8cefff}

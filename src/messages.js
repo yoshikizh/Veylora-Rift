@@ -144,6 +144,10 @@ export const messages = {
 
   // Flight notifications
   "manualOn": ["Manual control engaged","手動操縦に切り替えました","手动驾驶已接入"],
+  "ringFly": ["Ring flight","環を飛行","星环穿行"],
+  "ringAltitude": ["Altitude","高度","距行星表面"],
+  "ringToast": ["Chixia rings · Enter to skip the approach, I to take over","赤霞星の環へ　Enter で接近をスキップ、I で手動操縦","前往赤霞星环 · 回车跳过接近，按 I 接管"],
+  "ringArrival": ["Manual flight · Watch for rocks ahead","手動操縦に切り替えました。岩塊に注意","已切换手动驾驶 · 注意避让岩块"],
   "solarToast": ["Stellar approach · Enter to skip, steer to take over","恒星に接近中　Enter で到着、操縦で解除","恒星观测 · 回车直达，操作飞船可接管"],
   "jumpOff": ["Manual control · J to resume approach","手動操縦　J で接近を再開","手动驾驶　J 继续穿梭"],
   "jilanArrival": ["Jilan · B to orbit the black hole · J to return","霽藍星系　B でブラックホール周回　J で帰還","霁蓝星系 · B 绕飞黑洞　J 虫洞返航"],

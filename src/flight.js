@@ -4,6 +4,7 @@ import {FlightDynamics,rocks,obstacles,course,guidance} from './dynamics.js'
 import {expedition} from './expedition.js'
 import {systems,locate,systemSolids,gateEntry,spaceFar,solarLimit,nadir} from './systems.js'
 import {SolarApproach} from './solar.js'
+import {RingFlight} from './rings.js'
 import {Jump,lens,duration,pulseAt,lightAt,brakeAt,lightDuration} from './passage.js'
 import {navigation} from './navigation.js'
 import {sector} from './sector.js'
@@ -47,15 +48,15 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  const survey=expedition({renderer,space:world,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,
     blocked:()=>paused||state!=='flight'||sim.wrecked,
     prepare:()=>{
-       solar=null;assisted=first=boosting=false;zoom=lookX=lookY=0;clear()
+       excursion=null;assisted=first=boosting=false;zoom=lookX=lookY=0;clear()
        cockpit.glass.visible=true;ui.show(state)
     },
     release:()=>{orbit.copy(sim.renderQ);frame.quaternion.copy(sim.renderQ);ui.show(state)}
  })
  const localSolids=sim.solids,deepSolids=systemSolids(systems[1])
- let trip=null,solar=null,restoreView=false
+ let trip=null,excursion=null,restoreView=false
  const prior=new V()
- const nav=navigation(sim,cam,{jump:()=>bridge(),sun:seekSun,nadir:seekNadir,land:i=>{
+ const nav=navigation(sim,cam,{jump:()=>bridge(),sun:seekSun,belt:seekRing,nadir:seekNadir,land:i=>{
     if(trip||paused||sim.system||survey.active||state!=='flight')return
     nav.map(false);survey.key('Digit'+(i+1))
  },chart:chartSystem,skip:()=>trip?.mode==='approach'?stopApproach():skipJump()})
@@ -66,19 +67,21 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     document.activeElement?.blur()
  }
  function resetSpace(){
-    trip=solar=null;restoreView=false
+    trip=excursion=null;restoreView=false
     well.reset()
     nav.reset()
     for(const sys of systems)locate(sys,0)
     sim.solids=localSolids;sim.system=0
  }
- function seekSun(){
+ function seekSun(){startGuide(false)}
+ function seekRing(){startGuide(true)}
+ function startGuide(ring){
     if(paused||trip||state!=='flight'||sim.system||survey.active||survey.choosing||sim.wrecked)return
     nav.map(false);clear();document.activeElement?.blur()
-    if(solar){solar=null;sim.throttle=0;ui.toast('manualOn',1.4);return}
+    if(excursion&&!!excursion.ring===ring){excursion=null;sim.throttle=0;ui.toast('manualOn',1.4);return}
     assisted=false;lookX=lookY=0;zoom=0
-    solar=new SolarApproach(sim)
-    audio.cue('align');ui.toast('solarToast',2.8)
+    excursion=ring?new RingFlight(sim):new SolarApproach(sim)
+    audio.cue('align');ui.toast(ring?'ringToast':'solarToast',ring?4:2.8)
  }
  function seekNadir(action='approach'){
     if(!sim.system||trip||well.locked||paused||state!=='flight'||sim.wrecked)return
@@ -100,7 +103,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     }
     nav.map(false)
     well.cancel()
-    solar=null;assisted=false;restoreView=first;first=false;lookX=lookY=0;clear()
+    excursion=null;assisted=false;restoreView=first;first=false;lookX=lookY=0;clear()
     trip=new Jump(sim,manual);ui.show(state)
     cockpit.glass.visible=true
     audio.cue(trip.mode==='tunnel'?'transit':'align')
@@ -181,7 +184,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  function toggleSound(){audio.enabled=!audio.enabled;sound();if(audio.enabled)audio.cue('click')}
  function assist(){
     if(!state||sim.finish||paused||survey.active||survey.choosing||sim.system||trip||nav.open)return
-    solar=null;assisted=!assisted
+    excursion=null;assisted=!assisted
     clear();audio.cue('click')
     if(state==='boarding'){ui.queued(assisted);return}
     ui.toast(assisted?'assistOn':'manualOn',2)
@@ -204,6 +207,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
       if(['KeyV','Escape'].includes(e.code))chartSystem()
       else if(e.code==='KeyJ')bridge()
       else if(e.code==='KeyU')seekSun()
+      else if(e.code==='KeyI')seekRing()
       else if(e.code==='KeyB')seekNadir()
       else if(!sim.system&&/^Digit[1234]$/.test(e.code)){nav.map(false);survey.key(e.code)}
       return
@@ -242,7 +246,12 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
          if(e.code==='Enter'&&well.mode==='approach'){e.preventDefault();well.t=well.duration;return}
       }
       if(e.code==='KeyU'&&!e.ctrlKey){if(!e.repeat)seekSun();return}
-      if(solar&&e.code==='Enter'){e.preventDefault();solar.t=solar.duration;return}
+      if(e.code==='KeyI'&&!e.ctrlKey){if(!e.repeat)seekRing();return}
+      if(excursion&&e.code==='Enter'){
+         e.preventDefault()
+         if(excursion.t<excursion.duration){excursion.t=excursion.duration;excursion.snap=true}
+         return
+      }
       if(e.code==='KeyJ'){if(!e.repeat)bridge();return}
       if(e.code==='KeyV'){if(!e.repeat)chartSystem();return}
       if(sim.system&&(e.code==='KeyL'||/^Digit[1234]$/.test(e.code)||e.code==='KeyG')){
@@ -396,18 +405,20 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(pathState)ui.elapse(dt)
     if(active){
         let data=input()
-        if(dt>0&&!well.locked&&(assisted||solar||well.mode)&&Object.values(data).some(Boolean)){
+        if(dt>0&&!well.locked&&(assisted||excursion||well.mode)&&Object.values(data).some(Boolean)){
            if(well.mode){well.cancel();sim.throttle=sim.boost=0}
-           solar=null;assisted=false;ui.toast('manualOn',1.25)
+           excursion=null;assisted=false;ui.toast('manualOn',1.25)
         }
         if(assisted)data=guidance(sim)
         const sys=systems[sim.system]
         prior.copy(sim.pos)
-        const guiding=!!solar||!!well.mode
-        if(dt>0&&solar){
-           solar.step(sim,dt)
-           if(solar.done){
-              solar=null;orbit.copy(sim.renderQ);ui.toast('',0);audio.cue('arrival')
+        const guiding=!!excursion||!!well.mode
+        if(dt>0&&excursion){
+           excursion.step(sim,dt)
+           if(excursion.snap){orbit.copy(sim.renderQ);excursion.snap=false}
+           if(excursion.done){
+              ui.toast(excursion.ring?'ringArrival':'',excursion.ring?3:0)
+              excursion=null;orbit.copy(sim.renderQ);audio.cue('arrival')
            }
         }else if(dt>0){
            locate(sys,sys.time+dt)
@@ -428,7 +439,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
         boosting=sim.hot
         frame.quaternion.copy(sim.renderQ)
         cockpit.pose(10,clock,first,data.yaw,data.pitch)
-        if(first)cockpit.draw(sim,!!solar)
+        if(first)cockpit.draw(sim,excursion)
         cockpit.glass.visible=!first
         chase(dt)
         ui.read(sim,dt,targetInfo(),first,drag&&!drag.view?drag:null,sim.hot,assisted)
@@ -437,7 +448,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
            if(gateEntry(sys.gate,prior,sim.pos))bridge(true)
            else if(!sim.system)survey.near()
         }
-        if(!survey.active)nav.read(trip,solar)
+        if(!survey.active)nav.read(trip,excursion)
     }
     const star=systems[sim.system].star
     key.position.subVectors(star.centre,sim.pos)
@@ -510,7 +521,11 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     audio.diveAt(paused||nav.open?-1:s)
     const pressure=tunnel?.36+flash*.99+.27*Math.sin(v*PI)+.77*jolt-.26*slip-.36*settle:pathState?.wind
     if(!paused)audio.level(!survey.choosing&&!nav.open&&cutoff>.01,force,trip?1-settle:(pathState?.boost??sim.boost),first,pathState?.quiet,pressure,cutoff*(1-.57*slip+.42*jolt))
-    if(!pathState||pathState.scene===world)background(sim,dt,active,trip,heat)
+    if(!pathState||pathState.scene===world){
+       // Cache this frame's closest rocks for the next physics substeps.
+       sim.belt.sample(sim,clock)
+       background(sim,dt,active,trip,heat)
+    }
     else renderer.render(pathState.scene,cam)
  }
  return {get active(){return !!state},tick,start}

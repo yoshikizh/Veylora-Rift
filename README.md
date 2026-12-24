@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.26** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.27** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -60,6 +60,8 @@ In Xihe, press **L** to choose a destination or use the number keys below. Watch
 
 Press **H** to speed up the sun’s apparent motion by 18×. Hold the camera still to see shadows move across the cliffs, wings and spacesuit. Press **H** again to restore normal lighting speed. Press **R** to return to the ship automatically, then **T** to take off.
 
+**Fly through Chixia’s rings.** Press **I** in Xihe or select **Ring flight** on the **V** star map. **Enter** skips the approach. Switch to the cockpit with **C** as the ship banks into a gap in the rings. Press **I** again or steer to take over. Large rocks can damage your shields. Press **2** to land on Chixia.
+
 ### 04 · Skim the edge of Xihe
 
 In the home system, press **U** to approach the star. The long cruise runs in compressed time. Press **Enter** to go straight to the observation point, or steer or press **U** again to take control. Switch to the cockpit with **C** and watch bright plasma loop over the limb while dark spots drift across the surface.
@@ -88,7 +90,7 @@ Distances use the horizon radius (Rs). Light bending uses a non-rotating black h
 | Flight | Drag to steer, **A / D** yaw, **↑ / ↓** pitch, **Q / E** roll, **Space / Z** move up or down |
 | Engines | **W / S** increase or decrease thrust, **Shift** boost, **X** brake |
 | Black hole in Jilan | **B** orbit or take over, **K** dive, **R** escape before crossing the horizon |
-| View and navigation | **C** cockpit view, right-drag to look around, **G** flight assist, **V** star map, **U** stellar observation, **J** wormhole, **L** landing menu |
+| View and navigation | **C** cockpit view, right-drag to look around, **G** flight assist, **V** star map, **U** stellar observation, **I** ring flight, **J** wormhole, **L** landing menu |
 | Surface | **WASD** walk, **Shift** run, **Space** jump, **E** disembark or board nearby, **R** return automatically, **T** take off |
 | Sequences | **Enter** skip the current sequence. Press **P** to restart the route or return to the model viewer from the pause menu |
 
@@ -106,6 +108,8 @@ npm test
 npm run build
 ```
 
+The release already includes GLB textures compressed with LitePNG’s `medium` setting. To optimize new embedded PNGs, set `LITEPNG_BIN` to the LitePNG executable before running `npm run build`. The build caches results, skips previously optimized images and leaves the files in `public/` untouched.
+
 Keep the downloaded `index.html` until the first asset extraction. Both `npm test` and `npm run build` restore missing models, textures and sound from this file. Run `npm run assets` to extract them separately. Existing files in `public/` are preserved. Open the rebuilt `index.html` to try your changes.
 
 | To change | Start here |
@@ -113,10 +117,11 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Model viewer, start screen and version | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
 | Interface language and translations | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | Flight controls and cockpit | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
+| Chixia rings and guided flyby | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | Orbits, wormhole, light speed and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | Black hole, flight and instruments | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
-| Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |
+| Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) |
 
 The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the nine assets once, with gzip compression for GLB models. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.
 

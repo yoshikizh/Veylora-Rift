@@ -1,6 +1,7 @@
 // Restore missing development assets from the standalone release. The resource
 // paths are fixed here. No HTML or downloaded code is executed by this tool.
 import assert from 'node:assert/strict'
+import {packPng} from './litepng.mjs'
 import {existsSync, mkdirSync, readFileSync, writeFileSync, lstatSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
 import {gunzipSync, gzipSync} from 'node:zlib'
@@ -56,18 +57,27 @@ export function restore() {
   }
 }
 
-export function embed() {
+export function prepareResources(litepng) {
+  const data = resources.map((_,i) => readFileSync(filename(i)))
+  if (litepng) {
+    const models = packPng(data.filter((_,i) => isModel(i)), litepng, join(root,'node_modules','.cache','veylora'))
+    for (const i of resources.keys()) if (isModel(i)) data[i] = models.shift()
+  }
+  return data
+}
+
+export function embed(inputs) {
   return resources.map((name, i) => {
-    const data = readFileSync(filename(i))
+    const data = inputs[i]
     const packed = isModel(i) ? gzipSync(data, {level: 9}) : data
     return marker(i) + packed.toString('base64') + endTag
   }).join('\n')
 }
 
-export function verifyResources(html) {
+export function verifyResources(html, inputs) {
   for (const i of resources.keys()) {
-    assert(readEmbedded(html, i).equals(readFileSync(filename(i))), 'Resource mismatch: ' + resources[i])
+    assert(readEmbedded(html, i).equals(inputs[i]), 'Resource mismatch: ' + resources[i])
   }
 }
 
-if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) restore()
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) restore()

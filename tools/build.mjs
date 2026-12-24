@@ -4,7 +4,7 @@ import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {Script} from 'node:vm'
 import {build} from 'esbuild'
-import {root, restore, embed, verifyResources, resources} from './assets.mjs'
+import {root, restore, prepareResources, embed, verifyResources, resources} from './assets.mjs'
 
 const read = file => readFileSync(join(root, file), 'utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n')
 const project = 'https://github.com/yoshikizh/Veylora-Rift'
@@ -25,7 +25,7 @@ function credits(version) {
   ].join('\n')
 }
 
-export function checkPage(html, version) {
+export function checkPage(html, version, inputs) {
   const size = Buffer.byteLength(html)
   assert(size < 100 * 1024 * 1024, 'Reduce the asset size before publishing this file on GitHub')
   assert(html.includes('name="vey-release" content="' + version + '"'))
@@ -33,7 +33,7 @@ export function checkPage(html, version) {
   assert(!/<script[^>]*\bsrc\s*=|\/\*__(STYLE|SCRIPT)__\*\/|<!--__ASSETS__-->|\{\{VERSION\}\}/i.test(html))
   assert(!html.includes(root) && !html.includes('file:///'))
   assert.equal((html.match(/type="application\/octet-stream"/g) || []).length, resources.length)
-  verifyResources(html)
+  verifyResources(html, inputs)
   const script = html.match(/<script>([\s\S]+?)<\/script>/)
   assert(script && html.indexOf('<script>') === html.lastIndexOf('<script>'))
   assert(script[1].includes('// src/main.js') && script[1].includes('function readResources('))
@@ -42,9 +42,10 @@ export function checkPage(html, version) {
   console.log('Verified readable JavaScript and', resources.length, 'assets. HTML', (size / 1048576).toFixed(2), 'MiB')
 }
 
-export async function buildPage(version = JSON.parse(read('package.json')).version) {
+export async function buildPage(version = JSON.parse(read('package.json')).version, litepng = process.env.LITEPNG_BIN) {
   assert(/^\d+\.\d+\.\d+$/.test(version), 'Expected a numeric version')
   restore()
+  const inputs = prepareResources(litepng)
   // Bundle the ES modules so the game runs on file:// without a local server.
   // Keep JS, shader strings and CSS readable. Only GLB data uses gzip.
   const result = await build({
@@ -64,16 +65,16 @@ export async function buildPage(version = JSON.parse(read('package.json')).versi
     .replaceAll('{{VERSION}}', version)
     .replace('/*__STYLE__*/', () => css)
     .replace('/*__SCRIPT__*/', () => '\n' + js)
-    .replace('<!--__ASSETS__-->', () => embed() + '\n<!--\n' + credits(version) + '\n-->')
-  checkPage(html, version)
+    .replace('<!--__ASSETS__-->', () => embed(inputs) + '\n<!--\n' + credits(version) + '\n-->')
+  checkPage(html, version, inputs)
   return html
 }
 
-if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const output = process.argv[2] || 'index.html'
   assert(['KITE-07.html', 'index.html'].includes(output))
   const target = join(root, output)
-  const html = await buildPage()
+  const html = await buildPage(undefined, process.env.LITEPNG_BIN || process.argv[3])
   const temp = target + '.' + process.pid + '.tmp'
   writeFileSync(temp, html, {flag: 'wx'})
   renameSync(temp, target)

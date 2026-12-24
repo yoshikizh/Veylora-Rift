@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.26**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
+**开发版 v0.1.27**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
 
 从驾驶舱望出去，虫洞里那颗蓝白色恒星属于另一个星系。你可以在球面外刹停，看背景星光沿边缘弯曲，也可以直接飞进去。返航后，试着穿过沧澜星的云层，把星鸢号停在潮汐海岸。
 
@@ -60,6 +60,8 @@
 
 按 **H** 开启 18 倍光照延时，保持镜头不动，观察岩壁、机翼和宇航服的受光变化。再按一次恢复原速。按 **R** 自动返船，登船后按 **T** 起飞。
 
+**穿行赤霞星环**　在羲和星系按 **I**，或按 **V** 打开星图，选择赤霞星的「星环穿行」。按 **Enter** 可以跳过接近过程。飞船沿着岩块之间的空隙转弯时，按 **C** 切换到驾驶舱。再按 **I** 或直接操纵飞船即可接管。撞上大块岩石会损耗护盾，按 **2** 可转入赤霞星着陆流程。
+
 ### 04　近距离观测羲和
 
 在羲和星系按 **U** 开始恒星观测。远距离巡航会压缩时间，按 **Enter** 可直接抵达观测点。再次按 **U** 或操纵飞船即可接管。按 **C** 切进驾驶舱，沿着恒星边缘看日珥升起，观察光球表面的黑子和翻涌的亮斑。
@@ -88,7 +90,7 @@
 | 飞行姿态 | 鼠标拖动转向，**A / D** 偏航，**↑ / ↓** 俯仰，**Q / E** 翻滚，**空格 / Z** 上下平移 |
 | 动力 | **W / S** 增减推力，**Shift** 加力，**X** 制动 |
 | 霁蓝黑洞 | **B** 绕飞或接管，**K** 俯冲，越过视界前按 **R** 逃逸 |
-| 视角与导航 | **C** 切换座舱，右键拖动自由观察，**G** 航线辅助，**V** 星图，**U** 恒星观测，**J** 虫洞，**L** 着陆 |
+| 视角与导航 | **C** 切换座舱，右键拖动自由观察，**G** 航线辅助，**V** 星图，**U** 恒星观测，**I** 星环穿行，**J** 虫洞，**L** 着陆 |
 | 地表 | **WASD** 移动，**Shift** 奔跑，**空格** 跳跃，**E** 下船或就近登船，**R** 自动返船，**T** 起飞 |
 | 过场 | **Enter** 跳过当前动画，**P** 菜单中可重置航线或返回展台 |
 
@@ -106,6 +108,8 @@ npm test
 npm run build
 ```
 
+发布版 GLB 内的 PNG 贴图已用 LitePNG 的 `medium` 档压缩。要处理新嵌入的 PNG，先把环境变量 `LITEPNG_BIN` 设为 LitePNG 可执行文件的路径，再运行 `npm run build`。构建时会缓存结果，跳过已压缩的图片，并保留 `public/` 中的原始文件。
+
 `npm test` 和 `npm run build` 会在需要时从仓库自带的 `index.html` 还原模型、贴图和音效。也可以运行 `npm run assets` 单独还原。这一步只补齐 `public/` 中缺失的文件，已有文件会保留。首次还原前，请保留下载的 `index.html`。构建完成后直接打开新的 `index.html`。
 
 | 想改什么 | 从哪里开始 |
@@ -113,10 +117,11 @@ npm run build
 | 启动页、展台与版本标识 | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
 | 界面语言与译文 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | 飞行手感和驾驶舱 | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
+| 赤霞星环和引导航线 | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | 轨道、虫洞、光速航行和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
-| 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |
+| 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) |
 
 构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。GLB 模型使用 gzip 压缩。九份运行素材只在 HTML 中存储一次。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。
 

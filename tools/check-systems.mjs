@@ -6,6 +6,7 @@ import {horizonAt,blackoutAt,restoreAt} from '../src/nadir.js'
 import {systems,home,other,nadir,locate,gateEntry,systemSolids,gateRoute,exitPoint,observationRadius,
         systemScale,solarGap,solarLimit,solarWarning,maxSpeed,cruiseSpeed,flightRadius,spaceFar} from '../src/systems.js'
 import {SolarApproach} from '../src/solar.js'
+import {RingFlight} from '../src/rings.js'
 import {energyField,clearance,standoff,warningRange} from '../src/barrier.js'
 import {Jump,duration,tunnelDuration,lightDuration} from '../src/passage.js'
 import {FlightDynamics,obstacles,rocks} from '../src/dynamics.js'
@@ -200,6 +201,21 @@ for(const fps of [15,30,60,120]){
    assert(quick.done&&sim.vel.length()===0&&Math.abs(solarGap(sim)-.8)<1e-5)
 }
 console.log('10x orbits, solar tours, 1525 m/s boost, thermal braking, strafing and reverse OK')
+// Skipping the cruise must still leave the flyby intact and clear of contact.
+{
+ const sim=new FlightDynamics(),tour=new RingFlight(sim)
+ tour.step(sim,tour.duration)
+ let peak=0
+ for(let i=0;i<100&&!tour.done;i++){
+    tour.step(sim,.25);sim.belt.sample(sim,tour.t)
+    assert(!contact(sim.pos))
+    for(const {p,r} of sim.belt.solids)assert(p.distanceTo(sim.pos)>r+6)
+    peak=Math.max(peak,sim.belt.near.length)
+ }
+ assert(peak>500&&tour.done&&sim.vel.length()<.01)
+ sim.reset()
+ assert(!sim.belt.active&&!sim.belt.solids.length)
+}
 // No impact or bounce, even under sustained boost toward the nearest planet.
 for(const fps of [15,30,60,120]){
  const view=new FlightDynamics(systemSolids(other))

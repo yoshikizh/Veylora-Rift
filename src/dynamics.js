@@ -1,4 +1,5 @@
 import {Vector3 as V,Quaternion as Q,MathUtils as M} from 'three'
+import {RingBelt} from './rings.js'
 import {NadirFlight} from './nadir.js'
 import {home,systemSolids,observationRadius,flightRadius,cruiseSpeed,maxSpeed,speedFactor,solarLimit,solarGap} from './systems.js'
 const {clamp,damp}=M
@@ -72,13 +73,14 @@ export function guidance(sim){
 export class FlightDynamics{
  constructor(solids=[]){
     this.solids=solids
+    this.belt=new RingBelt(seeded)
     this.well=new NadirFlight()
     this.pos=new V();this.vel=new V();this.q=new Q();this.renderQ=new Q()
     this.forward=new V();this.up=new V();this.delta=new V();this.aim=new V();this.old=new V()
     this.reset()
  }
  reset(){
-    this.well.reset()
+    this.well.reset();this.belt.reset()
     this.pos.set(0,0,0);this.vel.set(0,0,-29)
     this.q.identity();this.renderQ.identity()
     this.forward.set(0,0,-1);this.up.set(0,1,0)
@@ -140,7 +142,7 @@ export class FlightDynamics{
     this.quiet+=dt;this.cooldown=Math.max(0,this.cooldown-dt)
     this.kick*=Math.exp(-5*dt)
     if(this.quiet>5)this.shield=Math.min(100,this.shield+dt*4.5)
-    for(const {p,r} of this.solids){
+    for(const list of [this.solids,this.belt.solids])for(const {p,r} of list){
       const radius=r+6
       if(this.pos.distanceToSquared(p)>radius*radius)continue
       const normal=this.delta.subVectors(this.pos,p)

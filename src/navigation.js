@@ -10,10 +10,12 @@ const svg=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke
 const logo=svg('<ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-27 12 12)"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="6" r="1.75" fill="currentColor"/>')
 const vortex=svg('<path d="M1 12C6-1 22 3 19 12S5 22 5 13 17 7 15 13 8 13 11 12M23 12c-4 12-20 11-21 2"/>')
 const sunIcon=svg('<circle cx="12" cy="12" r="5"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>')
-export function navigation(sim,cam,{jump,land,chart,skip,sun,nadir:guide}){
+export function navigation(sim,cam,{jump,land,chart,skip,sun,belt,nadir:guide}){
  const panel=by('flight')
  by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="system-map" data-tip="map" data-shortcut="V">'+logo+'<span></span><kbd>V</kbd></button>')
  by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="f-sun">'+sunIcon+'<span></span><kbd>U</kbd></button>')
+ by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="f-belt">'+logo+'<span></span><kbd>I</kbd></button>')
+ by('f-belt').onclick=belt
  by('f-sun').onclick=sun
  by('f-land').insertAdjacentHTML('afterend','<button class="glass" id="f-jump">'+vortex+'<span></span><kbd>J</kbd></button>')
  panel.insertAdjacentHTML('beforeend',`
@@ -129,10 +131,16 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun,nadir:guide}){
    monitor(index&&!trip)
    const margin=index?clearance(sim):Math.max(0,solarGap(sim))
    warning.hidden=!!trip||margin>=(index?warningRange:solarWarning)
-   put(by('f-sun').querySelector('span'),tr(guide?'takeOver':'observe'))
+   put(by('f-sun').querySelector('span'),tr(guide&&!guide.ring?'takeOver':'observe'))
+   put(by('f-belt').querySelector('span'),tr(guide?.ring?'takeOver':'ringFly'))
    const watching=!index&&!trip&&(!!guide||margin<solarWarning)
    panel.classList.toggle('observing',watching)
-   if(watching){
+   if(guide?.ring){
+      const planet=sys.planets[1],approach=guide.t<guide.duration
+      put(by('f-mode'),tr(planet.name)+'  /  '+tr('ringFly'))
+      put(by('f-target'),tr(approach?'compressed':'ringAltitude'))
+      put(by('f-distance'),dist(approach?sim.pos.distanceTo(guide.entry):sim.pos.distanceTo(planet.centre)-planet.r))
+   }else if(watching){
       put(by('f-mode'),guide?tr('compressed'):tr(sys.star.name)+'  /  KITE-07')
       put(by('f-target'),tr(guide?'observe':'starSurface'))
       put(by('f-distance'),dist(guide?margin:margin+solarLimit-sys.star.r))
@@ -183,6 +191,11 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun,nadir:guide}){
        row.innerHTML='<i></i><b>'+tr(b.name)+'</b><small>'+tr('orbits',tr(b.orbit.parent.name))+'</small><em>'+(id?dist(b.centre.distanceTo(sim.pos)):(j+1)+' ↗')+'</em>'
        if(!id)row.onclick=()=>land(j)
        items.append(row)
+       if(!id&&j===1){
+          const orbit=row.cloneNode(true)
+          put(orbit.querySelector('small'),tr('ringFly'));put(orbit.querySelector('em'),'I ↗')
+          orbit.onclick=belt;items.append(orbit)
+       }
     }
     diagram(by('planetarium'),sys,sim)
  }
