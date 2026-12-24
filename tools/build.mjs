@@ -4,7 +4,7 @@ import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {Script} from 'node:vm'
 import {build} from 'esbuild'
-import {root, restore, embed, verifyResources} from './assets.mjs'
+import {root, restore, embed, verifyResources, resources} from './assets.mjs'
 
 const read = file => readFileSync(join(root, file), 'utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n')
 const project = 'https://github.com/yoshikizh/Veylora-Rift'
@@ -17,6 +17,7 @@ function credits(version) {
   return [
     'Veylora Rift v' + version + ' (development) | ' + project,
     'Original artwork, models, textures and animation by yoshikizh. CC BY 4.0',
+    'Nadir spacecraft sound effects by yoshikizh with OpenAI Sound. CC BY 4.0',
     'https://creativecommons.org/licenses/by/4.0/',
     'Rock Face 03, photography Dario Barresi, processing Rico Cilliers. CC0.',
     'https://polyhaven.com/a/rock_face_03',
@@ -31,14 +32,14 @@ export function checkPage(html, version) {
   assert(html.includes('DEV / v' + version) && html.includes(credits(version)))
   assert(!/<script[^>]*\bsrc\s*=|\/\*__(STYLE|SCRIPT)__\*\/|<!--__ASSETS__-->|\{\{VERSION\}\}/i.test(html))
   assert(!html.includes(root) && !html.includes('file:///'))
-  assert.equal((html.match(/type="application\/octet-stream"/g) || []).length, 8)
+  assert.equal((html.match(/type="application\/octet-stream"/g) || []).length, resources.length)
   verifyResources(html)
   const script = html.match(/<script>([\s\S]+?)<\/script>/)
   assert(script && html.indexOf('<script>') === html.lastIndexOf('<script>'))
   assert(script[1].includes('// src/main.js') && script[1].includes('function readResources('))
   assert(script[1].includes('function flight(') && script[1].includes('function expedition('))
   new Script(script[1])
-  console.log('Verified readable JavaScript and 8 assets. HTML', (size / 1048576).toFixed(2), 'MiB')
+  console.log('Verified readable JavaScript and', resources.length, 'assets. HTML', (size / 1048576).toFixed(2), 'MiB')
 }
 
 export async function buildPage(version = JSON.parse(read('package.json')).version) {

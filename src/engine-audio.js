@@ -1,10 +1,16 @@
-// All sound is synthesized locally and only started by a user gesture.
+// Start the local engine and the embedded Nadir recording only on a user gesture.
 export class EngineAudio{
- constructor(){this.enabled=true}
+ constructor(infallSound){this.enabled=true;this.infallSound=infallSound}
  init(){
    if(this.ctx){this.ctx.resume().catch(()=>{});return}
    if(!window.AudioContext){this.enabled=false;return}
    const c=this.ctx=new AudioContext()
+   if(this.infallSound){
+      const bytes=Uint8Array.from(atob(this.infallSound),ch=>ch.charCodeAt(0))
+      this.infallSound=null
+      c.decodeAudioData(bytes.buffer).then(clip=>{this.recording=clip})
+        .catch(()=>console.warn('Nadir audio unavailable'))
+   }
    const main=this.main=c.createGain()
    main.gain.value=0;main.connect(c.destination)
    const buffer=this.buffer=c.createBuffer(1,c.sampleRate*2,c.sampleRate)
@@ -21,10 +27,30 @@ export class EngineAudio{
      o.connect(gain).connect(main);o.start();return {o,f,gain,amp:gain.gain.value}
    })
  }
- level(on,thrust=0,boost=0,internal=false,quiet=false,wind=0){
+ // This clip has its own gain because the engine loses power at the horizon.
+ // Resume from simulation time after pause, mute or frame stalls.
+ diveAt(seconds){
+    const c=this.ctx,clip=this.recording
+    if(!c||!clip)return
+    const play=this.enabled&&seconds>=0&&seconds<clip.duration
+    const now=c.currentTime
+    if(this.take){
+       const {src,gain,start}=this.take
+       if(play&&Math.abs(now-start-seconds)<.26)return
+       gain.gain.setTargetAtTime(0,now,.018)
+       src.stop(now+.095);this.take=null
+    }
+    if(!play)return
+    const src=c.createBufferSource(),gain=c.createGain()
+    src.buffer=clip;src.connect(gain).connect(c.destination)
+    gain.gain.value=0;gain.gain.setTargetAtTime(.66,now,.03)
+    src.onended=()=>{src.disconnect();gain.disconnect()}
+    src.start(now,seconds);this.take={src,gain,start:now-seconds}
+ }
+ level(on,thrust=0,boost=0,internal=false,quiet=false,wind=0,drive=1){
     if(!this.ctx)return
     const t=this.ctx.currentTime
-    this.main.gain.setTargetAtTime(this.enabled&&on?(internal?.34:.51):0,t,.056)
+    this.main.gain.setTargetAtTime(this.enabled&&on?(internal?.34:.51)*drive:0,t,.056)
     this.rush.gain.setTargetAtTime(quiet?.052:.14+thrust*.21+boost*.16+wind*.26,t,.1)
     this.filter.frequency.setTargetAtTime((quiet?615:205+thrust*555+boost*1280+wind*1370)*(internal?.6:1),t,.16)
     for(const {gain,amp} of this.bass)gain.gain.setTargetAtTime(quiet?.03*amp:amp,t,.18)

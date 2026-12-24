@@ -63,7 +63,7 @@ async function main(){
     const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
     return loader.parseAsync(await new Response(stream).arrayBuffer(),'')
  }
- const {models:MODELS,rocks:ROCKS,cabin:CABIN}=readResources()
+ const {models:MODELS,rocks:ROCKS,cabin:CABIN,infallSound}=readResources()
  const [craft,character]=await Promise.all([...MODELS.map(asset),loadRock(ROCKS),loadCabin(CABIN)])
  MODELS.length=0
  const ship=craft.scene,pilot=character.scene
@@ -135,7 +135,7 @@ async function main(){
  }
 
  const exhaust=drives(ship)
- const sim=flight({renderer,showcase:scene,ship,pilot,hull,person,mixer,clips,exhaust,exit:()=>{
+ const sim=flight({renderer,showcase:scene,ship,pilot,hull,person,mixer,clips,exhaust,infallSound,exit:()=>{
     active=null
     view(0)
     thrust=dist=rotX=rotY=0

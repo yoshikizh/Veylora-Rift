@@ -14,8 +14,8 @@ const {clamp,lerp,damp}=T.MathUtils, V=T.Vector3, Q=T.Quaternion
 const $=id=>document.getElementById(id),PI=Math.PI
 const keysUsed=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','KeyX','Space','KeyZ','ControlLeft','ControlRight','ShiftLeft','ShiftRight','AltLeft','AltRight']
 const distLabel=d=>d>1000?(d/1000).toFixed(2)+' km':Math.round(d)+' m'
-export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exhaust,exit}){
- const ui=instruments(),audio=new EngineAudio(),cockpit=cabin(ship,pilot)
+export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exhaust,exit,infallSound}){
+ const ui=instruments(),audio=new EngineAudio(infallSound),cockpit=cabin(ship,pilot)
  const canvas=renderer.domElement,cam=new T.PerspectiveCamera(56,1,.3,spaceFar)
  const world=new T.Scene(),frame=new T.Group(),model=new T.Group(),orbit=new Q()
  const asteroids=rocks(),sim=new FlightDynamics(obstacles(asteroids))
@@ -39,7 +39,11 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  let assisted=false,state='',paused=false,first=false,t=0,clock=0,drag=null,lookX=0,lookY=0,zoom=0,boosting=false
  const on=(...names)=>names.some(k=>keys.has(k)||[...touchKeys.values()].includes(k))
  function clear(){keys.clear();touchKeys.clear();drag=null}
- function sound(){ui.sound(audio.enabled);audio.level(!!state&&!paused,Math.abs(sim.throttle),sim.boost,first)}
+ function sound(){
+    ui.sound(audio.enabled)
+    if(!state||paused||!audio.enabled)audio.diveAt(-1)
+    audio.level(!!state&&!paused,Math.abs(sim.throttle),sim.boost,first)
+ }
  const survey=expedition({renderer,space:world,frame,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,
     blocked:()=>paused||state!=='flight'||sim.wrecked,
     prepare:()=>{
@@ -78,7 +82,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  }
  function seekNadir(action='approach'){
     if(!sim.system||trip||well.locked||paused||state!=='flight'||sim.wrecked)return
-    if(action!=='approach'&&!well.near)return
+    if(action!=='approach'&&(!well.near||well.mode===action))return
     nav.map(false);clear();document.activeElement?.blur()
     if(action==='approach'&&well.mode){
        well.cancel();sim.throttle=sim.boost=0;ui.toast('manualOn',1.4);return
@@ -168,8 +172,9 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(assisted)ui.toast('assistOn',2)
  }
  function changeCamera(){
-    if(state!=='flight'||paused||trip||well.locked||nav.open)return
+    if(state!=='flight'||paused||trip||nav.open)return
     first=!first;lookX=lookY=0;drag=null
+    if(well.locked)return
     audio.cue('click');ui.toast(first?'cockpit':'chase',1.2)
  }
  function toggleSound(){audio.enabled=!audio.enabled;sound();if(audio.enabled)audio.cue('click')}
@@ -214,6 +219,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
    }
    if(paused)return
    if(well.locked){
+      if(!e.repeat&&e.code==='KeyC')changeCamera()
       if(!e.repeat&&e.code==='KeyM')toggleSound()
       if(!e.repeat&&e.code==='KeyF')$('full').click()
       return
@@ -315,6 +321,9 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  }
  function chase(dt){
    const {range:multiplier,fov,rise}=lens(cam.aspect)
+   const s=well.sequence,stress=well.strain
+   const rush=pulseAt(s,10,2.2),inner=smooth(s,25,33)
+   const edge=smooth(s,17,26)
    cam.near=first?.037:.42
    const free=drag?.view
    lookX=damp(lookX,free?clamp(drag.dx*1.18,-PI,PI):0,10,dt)
@@ -324,18 +333,22 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
    if(first){
       cam.position.set(0,1.23,-1.413).applyQuaternion(sim.renderQ)
       cam.quaternion.copy(sim.renderQ)
-      cam.rotateY(-clamp(lookX,-1.33,1.33));cam.rotateX(-.079-clamp(lookY,-.58,.63))
+      cam.rotateY(-clamp(lookX,-1.33,1.33));cam.rotateX(-.079-.05*inner-clamp(lookY,-.58,.63))
    }else{
       swing.copy(orbit).multiply(new Q().setFromEuler(new T.Euler(-lookY,-lookX,0,'YXZ')))
-      camOffset.set(0,5.9+rise+sim.boost*.97,20.7+zoom+sim.boost*3.4).multiplyScalar(multiplier).applyQuaternion(swing)
+      // Slide along the wing, then pull away as the engines fail.
+      const slip=s<0?0:6.8*pulseAt(s,7.3,2.6)-7.1*pulseAt(s,13,2.5)+4.9*pulseAt(s,22.2,2.7)
+      const distance=s<0?1:1-.21*pulseAt(s,6,2.4)+.42*rush+.25*edge+1.38*inner+.93*smooth(s,33,39)
+      camOffset.set(slip,5.9+rise+sim.boost*.97,20.7+zoom+sim.boost*3.4)
+         .multiplyScalar(multiplier*distance).applyQuaternion(swing)
       cam.position.copy(camOffset)
-      cam.quaternion.copy(swing);cam.rotateX(-.14)
+      cam.quaternion.copy(swing);cam.rotateY(.039*slip);cam.rotateX(-.14-.055*inner)
    }
-   const jitter=(sim.kick*.22+sim.boost*.014+well.heat*.052+well.tide*.19)*(first?.21:1)
+   const jitter=(sim.kick*.22+sim.boost*.014+well.heat*.052+well.tide*.048+stress*.185)*(first?.115:1)
    cam.position.x+=jitter*Math.sin(clock*103);cam.position.y+=jitter*Math.sin(clock*126)
    if(well.glow>0){
-      cam.fov+=well.tide*18
-      cam.rotateZ((.0018*well.heat+.007*well.tide)*Math.sin(clock*13))
+      cam.fov=Math.min(106,cam.fov+(1-inner)*(well.tide*14+15*rush+edge*6)+inner*4)
+      cam.rotateZ((.0018*well.heat+.014*stress)*Math.sin(clock*13))
    }
    cam.updateProjectionMatrix()
  }
@@ -405,10 +418,10 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
            if(ev==='finish'){assisted=false;audio.cue('finish');ui.toast('finish',5,sim.finish.toFixed(1))}
            if(ev==='limit')ui.toast('limit')
            if(ev==='orbital'){orbit.copy(sim.renderQ);audio.cue('arrival');ui.toast('bhOrbitReady',3.2)}
-           if(ev==='tidal'){audio.cue('impact');ui.toast('bhDanger',2)}
+           if(ev==='tidal'){if(well.mode!=='dive')audio.cue('impact');ui.toast('bhDanger',2)}
            if(ev==='escaped'){audio.cue('arrival');ui.toast('bhEscaped',3)}
-           if(ev==='horizon'){clear();audio.cue('fold');ui.toast('',0)}
-           if(ev==='recovered'){clear();orbit.copy(sim.renderQ);audio.cue('arrival');ui.toast('bhRestored',3)}
+           if(ev==='horizon'){clear();ui.toast('',0)}
+           if(ev==='recovered'){clear();zoom=lookX=lookY=0;orbit.copy(sim.renderQ);audio.cue('arrival');ui.toast('bhRestored',3)}
         }
         if(sim.hot&&!boosting)ui.toast('cool')
         boosting=sim.hot
@@ -446,15 +459,18 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     rim.intensity=tunnel?2.34+flash*8+Math.sin(v*PI)*1.8:2.34+heat*1.7
     fill.intensity=trip?2.27+flash*5.7:1.28+heat*1.4
     world.environmentIntensity=(trip?.81:.54-.23*heat)+flash*.45
-    const force=trip?1.4+.46*Math.sin(trip.u*PI):pathState?pathState.force:active?clamp(.38+sim.vel.length()/640,.28,1.7):.34*smooth(t,0,1.4)+smooth(t,8.32,10)*.38
-    pulse.intensity=trip?.49:first?.099:.088
+    const s=active?well.sequence:-1
+    const cutoff=(1-smooth(s,20.4,25.9))*(1-.86*pulseAt(s,22.7,.34)-.91*pulseAt(s,24.1,.19))
+    const force=trip?1.4+.46*Math.sin(trip.u*PI):pathState?pathState.force:active?cutoff*clamp(.38+sim.vel.length()/640,.28,1.7):.34*smooth(t,0,1.4)+smooth(t,8.32,10)*.38
+    pulse.intensity=trip?.49:cutoff*(first?.099:.088)
     instrumentLight.intensity=first&&!trip&&!pathState?.285:0
     instrumentLight.color.set(0xffecd4)
     if(active&&well.glow>0){
        // The disc lights the hull from the centre of the well, independent
        // of the view direction. Preserve the cold blue star as a rim light.
        const glow=well.glow*(1+.06*Math.sin(clock*4.5)+.034*Math.sin(clock*9.3))
-       const light=glow*(1+well.heat*1.1)*(1-well.fade)
+       const night=smooth(s,25.6,27.5),blue=smooth(s,27,34)
+       const light=glow*(1+well.heat*1.1+well.strain*1.45)*(1-.84*night)
        key.position.lerp(target.subVectors(nadir.centre,sim.pos).setLength(29),well.glow).setLength(29)
        key.color.lerp(hotLight,well.glow*.85);key.intensity+=light*6.1
        rim.color.lerp(warpBlue,well.glow);rim.intensity*=1-.38*well.glow
@@ -462,9 +478,19 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
        instrumentLight.color.lerp(hotLight,well.glow)
        if(first)instrumentLight.intensity+=light*.73
        world.environmentIntensity*=1-.55*well.glow
+       if(s>=0){
+          const dim=1-.92*night
+          key.color.lerp(warpBlue,blue);key.intensity*=dim
+          fill.intensity*=dim;world.environmentIntensity*=dim
+          rim.color.lerp(warpBlue,night);rim.intensity+=blue*(3.7+4*well.strain)
+          rim.position.set(-9,5,4).lerp(target.set(4,6,-11).applyQuaternion(sim.renderQ),night)
+          instrumentLight.intensity*=dim
+       }
     }
+    if(s<0)rim.position.set(-9,5,4)
     exhaust(clock,force)
-    if(!paused)audio.level(!survey.choosing&&!nav.open&&well.fade<.8,force,trip?1:(pathState?.boost??sim.boost),first,pathState?.quiet,tunnel?.36+flash*.99+.27*Math.sin(v*PI):pathState?.wind)
+    audio.diveAt(paused||nav.open?-1:s)
+    if(!paused)audio.level(!survey.choosing&&!nav.open&&cutoff>.01,force,trip?1:(pathState?.boost??sim.boost),first,pathState?.quiet,tunnel?.36+flash*.99+.27*Math.sin(v*PI):pathState?.wind,cutoff)
     if(!pathState||pathState.scene===world)background(sim,dt,active,trip,heat)
     else renderer.render(pathState.scene,cam)
  }

@@ -246,6 +246,10 @@ export function avionics(bay,mats,lid){
  }
  return sim=>{
    for(const {g,map,side} of screens){
+      if(sim.well.locked){
+         g.fillStyle='#020305';g.fillRect(0,0,440,512)
+         map.needsUpdate=true;continue
+      }
       const left=side===1,frac=left?(sim.boost>.15?1:Math.abs(sim.throttle)):sim.energy/100
       const title=left?'ENGINE  /  01':'POWER  /  02'
       g.fillStyle='#07141d';g.fillRect(0,0,440,512)
@@ -273,7 +277,7 @@ export function avionics(bay,mats,lid){
       }
       const well=sim.well
       g.font='bold 21px monospace';g.fillStyle=sim.hot||well.heat>.2?amber:cyan
-      g.fillText(well.locked?'LINK LOST':well.near?(left?'GRAV '+well.gravity.toFixed(1)+' M/S²':'TIME ×'+well.rate.toFixed(2)):sim.hot?'THERMAL LIMIT':'●    SYSTEM NOMINAL',220,491)
+      g.fillText(well.near?(left?'GRAV '+well.gravity.toFixed(1)+' M/S²':'TIME ×'+well.rate.toFixed(2)):sim.hot?'THERMAL LIMIT':'●    SYSTEM NOMINAL',220,491)
       map.needsUpdate=true
    }
  }

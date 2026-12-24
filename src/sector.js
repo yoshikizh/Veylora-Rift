@@ -3,6 +3,7 @@ import {mineralImages} from './geology.js'
 import {aperture,transitFX} from './rift.js'
 import {systems,exitPoint,spaceFar,nadir} from './systems.js'
 import {blackHole} from './black-hole.js'
+import {tidalDebris} from './infall.js'
 import {energyField} from './barrier.js'
 import {luminary,solarGlare} from './radiance.js'
 import {seeded,station,course} from './dynamics.js'
@@ -408,6 +409,7 @@ export function sector(scene,asteroids,renderer,cam){
  const world=new T.Group();scene.add(world)
  const barrier=energyField(skyPass,time)
  const drawNadir=blackHole(skyPass,renderer,cam,time,noise,windows[1].texture,buffer,snapshot)
+ const dust=tidalDebris(scene,time)
  const through=transitFX(skyPass,time,noise,field)
  // A paired exit sees a full sphere, including the side/back rays near the
  // critical curve. Only refresh an endpoint when its orbital time has changed.
@@ -474,6 +476,7 @@ export function sector(scene,asteroids,renderer,cam){
    // From the exit side it remains a foreground object.
    if(index)active.hole.renderOrder=sim.pos.distanceTo(nadir.centre)<sim.pos.distanceTo(systems[1].gate.centre)?2:5
    drawNadir(sim,index&&(!transit||jump.u>.73))
+   dust(sim,dt,index&&inFlight&&!jump)
    through(transit?jump.u:-1,cam,transit?windows[1-jump.origin].texture:null,transit?windows[jump.origin].texture:null,jump?.origin===0)
    spokes.rotation.z+=dt*.063
    gates.forEach((g,i)=>{g.visible=inFlight&&!jump&&i===sim.checkpoint;g.rotation.z+=dt*.065})

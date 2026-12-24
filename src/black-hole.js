@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {nadir} from './systems.js'
+import {lastSky} from './infall.js'
 
 // For a spherical metric every ray is planar. Integrate one family indexed
 // by camera angle rather than stepping through spacetime in every fragment.
@@ -116,7 +117,7 @@ const optics=`
 
 const discShader=optics+`
  uniform sampler2D plasma;
- uniform float tm;
+ uniform float tm,stress;
  uniform vec3 east,north;
  // Blend two bounded shears: inner gas overtakes the outer filaments,
  // without winding the texture into subpixel lines on long flights.
@@ -167,6 +168,29 @@ const discShader=optics+`
     float hot=clamp((temperature+ring)/max(.001,power),0.,1.);
     vec3 color=mix(vec3(2.15,.62,.19),vec3(1.86,1.12,.58),hot);
     vec3 rgb=1.-exp(-color*vec3(pow(power,.85),power,pow(power,1.12)));
+    // Inside the gas layer, soften the reversal of the thin-disc image as
+    // the camera crosses the midplane. Only the nearby column scatters.
+    float column=(1.-smoothstep(.01,.34,abs(elevation)*d))*smoothstep(3.,4.,d)*(1.-smoothstep(8.,13.,d));
+    if(column>.0){
+       vec3 dir=normalize(ray);
+       float a=atan(dot(north,dir),dot(east,dir))/TAU;
+       float depth=abs(dot(dir,pole));
+       float fog=textureLod(plasma,vec2(a-.18*tm,depth*.56+.16),2.3).r;
+       float opacity=column*(.35+.45*fog)*exp(-depth*.85);
+       rgb=mix(rgb,vec3(.96,.44,.17),opacity);
+       transmission*=1.-opacity;
+    }
+    // Higher order images pile up just outside the shadow. Keep the
+    // secondary arcs narrower than the primary as the camera banks past.
+    float nearRing=1.-smoothstep(1.6,5.5,d);
+    if(nearRing>.0){
+       float a=atan(dot(north,tangent),dot(east,tangent))/TAU;
+       float fil=textureLod(plasma,vec2(a-.08*tm,clamp(.4+delta*1.9,.01,.99)),1.1).r;
+       float caustic=exp(-abs(theta-params.z-.013)/max(.0012,thin));
+       caustic+=.36*exp(-abs(theta-params.z-.041)/max(.002,thin*1.7));
+       vec3 blue=vec3(.32,.64,1.)*(.23+fil+stress*.26);
+       rgb+=nearRing*blue*(.64*caustic+(.12+fil)*exp(-delta*19.));
+    }
     gl_FragColor=vec4(rgb,1.-transmission)*reach;
  }`.replace('FLOAT_STEPS',steps+'.')
 
@@ -209,6 +233,7 @@ export function blackHole(scene,renderer,cam,clock,noise,windowMap,buffer,snapsh
  const emission=new T.WebGLRenderTarget(1,1,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  const east=new T.Vector3(1,0,0).projectOnPlane(nadir.normal).normalize()
  const uniforms={tm:clock,paths:{value:lut.map},params:{value:new T.Vector4()},observer:{value:new T.Vector3()},
+    inside:{value:0},stress:{value:0},captureFrame:{value:new T.Matrix3()},
     pole:{value:nadir.normal},east:{value:east},north:{value:east.clone().cross(nadir.normal)},
     sky:{value:windowMap},backdrop:buffer,plasma:{value:null},disc:{value:emission.texture},blur:{value:3}}
  const plane=new T.PlaneGeometry(2,2)
@@ -219,12 +244,25 @@ export function blackHole(scene,renderer,cam,clock,noise,windowMap,buffer,snapsh
     mesh.frustumCulled=false;return mesh
  }
  const field=new T.Scene(),disc=quad(discShader,false),image=quad(composite,true)
+ const last=quad(lastSky,true),rotation=new T.Matrix4()
+ last.name='Nadir / last starlight';last.visible=false;last.renderOrder=4
+ last.material.blending=T.NormalBlending
+ scene.add(last)
  field.add(disc)
  image.renderOrder=3;image.visible=false;image.onBeforeRender=snapshot
  image.name='Nadir / light deflection';scene.add(image)
  return (sim,enabled)=>{
-    image.visible=false
+    image.visible=last.visible=false
     if(!enabled)return
+    const well=sim.well
+    uniforms.stress.value=well.strain
+    if(well.locked){
+       if(!uniforms.plasma.value)uniforms.plasma.value=filaments(noise)
+       last.visible=true
+       uniforms.inside.value=well.t
+       uniforms.captureFrame.value.setFromMatrix4(rotation.makeRotationFromQuaternion(well.initial)).transpose()
+       if(well.t>=1.95)return
+    }
     const from=uniforms.observer.value.copy(sim.pos).add(cam.position).sub(nadir.centre)
     const d=Math.max(1.003,from.length()/nadir.r)
     from.normalize()

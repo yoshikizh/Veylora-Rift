@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.20** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
+**開発版 v0.1.21** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
 
 宇宙船 KITE-07 で球状のワームホールに近づき、手前で機体を止めてみてください。縁に沿って星の光が曲がり、球の中には別の恒星系の青白い太陽が見えます。帰りは蒼い海が広がる「滄瀾星」に降り立ち、海岸と氷の衛星「霜月」でジャンプの滞空時間を比べてみましょう。
 
@@ -64,7 +64,11 @@
 
 ワームホールを抜けたら **B** を押すか、**V** の星図で寂淵を選びます。**Enter** で接近をスキップできます。降着円盤を上から見下ろした後、円盤の縁まで降りて周回します。裏側から届く光が影の上下に回り込む様子を **C** で操縦席から眺めてみましょう。
 
-もう一度 **B** を押すか機体を操作すると手動操縦に戻ります。小さな図は推力を切った場合の 6 秒間の予測軌道です。制動中も重力は働きます。船内と基地の時計のずれや、高温のガスに近づいたときのシールドの減り方にも注目してください。**K** で降下し、事象の地平面を越える前なら **R** で緊急離脱できます。地平面を越えると通信が途絶え、直前の安全な地点から飛行を再開します。
+もう一度 **B** を押すか機体を操作すると手動操縦に戻ります。小さな図は推力を切った場合の 6 秒間の予測軌道です。制動中も重力は働きます。船内と基地の時計のずれや、高温のガスに近づいたときのシールドの減り方にも注目してください。
+
+**K** で約 40 秒の降下が始まります。機体は螺旋を描いて降着円盤を突き抜け、光子リングに沿って旋回しながら推力を失います。画面左上のカウントダウンがゼロになるまでの 26 秒間は、**R** で緊急離脱できます。
+
+続く 14 秒間は、事象の地平面の内側を想像して描いた演出です。**C** で視点を切り替え、霽藍の星空が一筋の光に縮む様子を眺めてみてください。通信が途絶えて約 2 秒後に、直前の安全な地点から飛行を再開します。船体のきしみを含む飛行音は **M** で切り替えられます。
 
 距離の単位は地平面の半径（Rs）です。光の偏向には回転しないブラックホールのモデルを使い、機体の運動、熱の影響、時計の進み方はゲーム向けに簡略化しています。
 
@@ -94,7 +98,7 @@ npm test
 npm run build
 ```
 
-初回の素材展開が終わるまで、ダウンロードした `index.html` を残しておいてください。`npm test` と `npm run build` は、このファイルから不足しているモデルとテクスチャを復元します。`npm run assets` で素材だけを展開することもできます。`public/` にある既存のファイルは保持されます。ビルド後は新しい `index.html` を開いて動作を確認できます。
+初回の素材展開が終わるまで、ダウンロードした `index.html` を残しておいてください。`npm test` と `npm run build` は、このファイルから不足しているモデル、テクスチャ、効果音を復元します。`npm run assets` で素材だけを展開することもできます。`public/` にある既存のファイルは保持されます。ビルド後は新しい `index.html` を開いて動作を確認できます。
 
 | 変更したい箇所 | 関連ファイル |
 | --- | --- |
@@ -102,14 +106,15 @@ npm run build
 | 表示言語と翻訳 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | 操縦とコックピット | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | 軌道、ワームホール、シールド | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/barrier.js](src/barrier.js) |
-| ブラックホール、飛行、計器 | [src/black-hole.js](src/black-hole.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) |
+| ブラックホール、飛行、計器 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光源、地形 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
 | 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |
 
-ビルド時に ES モジュールと Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。8 点の素材は HTML に各 1 回だけ格納し、GLB モデルは gzip で圧縮しています。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。
+ビルド時に ES モジュールと Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。9 点の素材は HTML に各 1 回だけ格納し、GLB モデルは gzip で圧縮しています。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。
 
 ## ライセンス
 
 - **独自のプログラムコード** © 2026 yoshikizh。[MIT ライセンス](LICENSE) で公開しています。
 - **オリジナルの美術素材**（モデル、キャラクターアニメーション、自作テクスチャ）は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開しています。再利用の際は作者名、作品名、ライセンスへのリンクを記載し、変更した場合はその旨を明記してください。クレジット表記例は「[Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)」です。
+- **寂淵での船体の効果音** は OpenAI Sound で制作し、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開しています。
 - **第三者のライブラリと素材** にはそれぞれのライセンスが適用されます。[Three.js](https://github.com/mrdoob/three.js) は MIT ライセンスで、全文を HTML に収録しています。Poly Haven の [Rock Face 03](https://polyhaven.com/a/rock_face_03) は [CC0](https://creativecommons.org/publicdomain/zero/1.0/) です。撮影は Dario Barresi、画像処理は Rico Cilliers が担当しています。

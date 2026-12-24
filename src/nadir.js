@@ -3,8 +3,12 @@ import {nadir,other,exitPoint,heading,corridor,maxSpeed} from './systems.js'
 
 const {centre,normal,r:rs}=nadir
 const {smoothstep,clamp,lerp}=M
-const Y=new V(0,1,0),Z=new V(0,0,1)
+const X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1)
 const ease=t=>t*t*t*(10+t*(-15+6*t))
+// The camera, pressure sounds and cockpit instruments all use simulation
+// seconds. Pausing or opening the chart must freeze the entire sequence.
+export const horizonAt=26,blackoutAt=40,restoreAt=42
+const crest=(t,at,span)=>Math.exp(-(((t-at)/span)**2))
 // World units are compressed for flight. Only the optical calculation uses
 // Schwarzschild null rays. This is a local, softened-by-distance flight model.
 const lightSpeed=370,mu=.5*lightSpeed**2*rs
@@ -40,6 +44,13 @@ export class NadirFlight{
    this.closePass=false;this.warning=false
  }
  get locked(){return this.mode==='lost'}
+ get sequence(){return this.locked?horizonAt+this.t:this.mode==='dive'?this.t:-1}
+ get strain(){
+   const s=this.sequence
+   if(s<0)return .24*this.tide
+   return .82*crest(s,10.2,1.62)+.42*crest(s,16.5,1.3)+.55*crest(s,24.7,2.1)
+     +.67*crest(s,25.9,.16)+.74*crest(s,36.8,2.3)+.57*crest(s,38.5,.16)
+ }
  get near(){return this.range<=fieldRadius}
  get watching(){return this.near||!!this.mode}
  cancel(){
@@ -47,7 +58,7 @@ export class NadirFlight{
  }
  guide(sim,action){
    if(!sim.system||this.locked||range(sim.pos)<=1)return
-   if(action!=='approach'&&!this.near)return
+   if(action!=='approach'&&(!this.near||this.mode===action))return
    const offset=this.v.subVectors(sim.pos,centre).normalize()
    this.side=offset.dot(normal)<0?-1:1
    this.lat=Math.asin(clamp(offset.dot(normal),-1,1))
@@ -60,7 +71,7 @@ export class NadirFlight{
       const target=radial(this.axis,.145*this.side,0,new V()).multiplyScalar(rs*12).add(centre)
       if(this.start>16)this.track=corridor(other,sim.pos,target,centre).route
       this.duration=clamp(3.6+sim.pos.distanceTo(target)/530,3.6,10)
-   }else this.duration=action==='dive'?clamp(3.5+this.start*.46,4,12):5.8
+   }else this.duration=action==='dive'?horizonAt:5.8
    idle(sim)
  }
  // Keep lateral momentum when the pilot cuts thrust. Braking applies drag,
@@ -87,10 +98,17 @@ export class NadirFlight{
  fly(sim,dt){
    this.t+=dt;sim.events.length=0
    if(this.locked){
-      this.fade=smoothstep(this.t,.6,2.9)
-      sim.pos.copy(centre).addScaledVector(this.axis,rs*(1-.8*smoothstep(this.t,0,3)))
-      steer(sim,this.initial.clone().multiply(this.rotation.setFromAxisAngle(Z,.38*this.t)))
-      if(this.t>=5){
+      // Beyond the horizon this is a visual epilogue. The flight controls
+      // cannot change the trajectory or teleport the ship back out.
+      const t=this.t,s=this.sequence,u=clamp(t/(blackoutAt-horizonAt),0,1)
+      this.fade=smoothstep(s,blackoutAt-1.2,blackoutAt)
+      sim.pos.copy(centre).addScaledVector(this.axis,rs*(1-.91*u))
+      const roll=.38*Math.sin(t*.64)+1.04*smoothstep(t,1,6)-1.76*smoothstep(t,7,13)
+      sim.q.copy(this.initial).multiply(this.rotation.setFromAxisAngle(Z,roll))
+      sim.q.multiply(this.rotation.setFromAxisAngle(Y,.17*Math.sin(t*.71)*(1-u)))
+      sim.q.multiply(this.rotation.setFromAxisAngle(X,.09*Math.sin(t*.91)*(1-u)))
+      steer(sim,sim.q)
+      if(s>=restoreAt){
          idle(sim);sim.pos.copy(this.anchor)
          sim.shield=this.safeShield;sim.energy=this.safePower;sim.hot=false
          sim.quiet=sim.cooldown=0
@@ -113,10 +131,15 @@ export class NadirFlight{
       lat=this.side*(.145+.31*Math.sin(angle)**2-.099*low)
       bank=.085*Math.sin(angle*2)
    }else if(this.mode==='dive'){
-      const plunge=u*u*(1.42-.42*u)
-      r=lerp(this.start,1,plunge)
-      angle=1.46*plunge;lat=lerp(this.lat,.32*this.side,f)
-      yaw=.89*smoothstep(u,.76,1);bank=-.44*plunge
+      // A logarithmic spiral keeps the last few radii in view. Slice
+      // through the disc, emerge below it and bank along the photon ring.
+      const t=this.t
+      r=this.start**(1-u*u*(1.8-.8*u))
+      angle=t*(.145+.34*u*u)
+      lat=lerp(this.lat,this.side*(.29-.57*smoothstep(t,6.4,13.6)+.68*smoothstep(t,14,22)),smoothstep(t,0,6))
+      yaw=-.17*smoothstep(t,1,6)-.49*smoothstep(t,6,11)+.38*smoothstep(t,12,17)-.57*smoothstep(t,18,26)
+      bank=this.side*(-.55*smoothstep(t,0,7)+1.56*smoothstep(t,7,13)-1.87*smoothstep(t,13,21)+1.22*smoothstep(t,22,26))
+      sim.throttle=.33*crest(t,3,1.8)+.16*crest(t,11,1.5)
    }else{
       r=lerp(this.start,21,1-(1-u)**3*(1+2*u))
       angle=-.78*f;lat=lerp(this.lat,.21*this.side,f)

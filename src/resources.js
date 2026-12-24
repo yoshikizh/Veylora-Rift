@@ -1,4 +1,4 @@
-// Resource tags contain only GLB/JPEG data, never JavaScript. Keeping them
+// Resource tags contain only GLB/JPEG/MP3 data, never JavaScript. Keeping them
 // separate from the readable bundle also allows running directly via file://.
 export function readResources() {
   function read(id) {
@@ -11,6 +11,7 @@ export function readResources() {
   return {
     models: [0, 1].map(read),
     rocks: [2, 3, 4].map(read),
-    cabin: [5, 6, 7].map(read)
+    cabin: [5, 6, 7].map(read),
+    infallSound: read(8)
   }
 }

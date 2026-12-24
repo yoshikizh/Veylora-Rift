@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Vector3 as V,Vector4,PerspectiveCamera,Group} from 'three'
 import {photonTable} from '../src/black-hole.js'
+import {horizonAt,blackoutAt,restoreAt} from '../src/nadir.js'
 import {systems,home,other,nadir,locate,gateEntry,systemSolids,gateRoute,exitPoint,observationRadius,
         systemScale,solarGap,solarLimit,solarWarning,maxSpeed,cruiseSpeed,flightRadius,spaceFar} from '../src/systems.js'
 import {SolarApproach} from '../src/solar.js'
@@ -275,16 +276,22 @@ console.log('Guided and manual round trips, flight controls and checkpoint prese
  well.guide(ship,'approach');run(26)
  assert.equal(well.mode,'orbit')
  assert(well.baseTime>well.shipTime&&ship.shield<100)
- well.guide(ship,'dive');run(5)
- assert(well.range<5&&well.range>1)
+ well.guide(ship,'dive');run(horizonAt-1)
+ assert(well.range<1.5&&well.range>1&&!well.locked)
  well.guide(ship,'escape');run(7)
  assert(!well.near&&events.filter(e=>e==='escaped').length===1)
  well.guide(ship,'approach');run(6)
  const safe=well.anchor.clone()
- well.guide(ship,'dive');run(10)
+ well.guide(ship,'dive');run(8)
+ const side=ship.pos.clone().sub(nadir.centre).dot(nadir.normal)
+ run(4)
+ assert(side*ship.pos.clone().sub(nadir.centre).dot(nadir.normal)<0)
+ run(horizonAt-12+1)
  well.guide(ship,'escape')
  assert(well.locked&&events.includes('horizon'))
- run(6)
+ run(blackoutAt-horizonAt-3)
+ assert(well.locked&&well.fade===0)
+ run(restoreAt-blackoutAt+3)
  assert(!well.locked&&ship.pos.distanceTo(safe)<.001&&ship.checkpoint===2&&ship.system===1)
  ship.pos.copy(nadir.centre).add(new V(0,0,nadir.r*5))
  ship.vel.setScalar(0);run(1)

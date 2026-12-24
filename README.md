@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.20** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.21** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -64,7 +64,11 @@ The thermal shield stops inward motion about **15.13 km above the surface**. You
 
 After crossing to Jilan, press **B** or select Nadir on the **V** chart. **Enter** skips the approach. The ship climbs above the glowing disc, then banks down toward its edge. Watch the far side wrap above and below the shadow. Switch to **C** for a view from the cockpit.
 
-Press **B** again or steer to take over. The small plot predicts six seconds of coasting. Gravity keeps pulling when you brake. Compare the ship and base clocks, and watch the shields dip close to hot gas. **K** starts a dive. Press **R** before crossing the horizon to escape. Beyond it the signal fades and the game restores the last safe position from this flight.
+Press **B** again or steer to take over. The small plot predicts six seconds of coasting. Gravity keeps pulling when you brake. Compare the ship and base clocks, and watch the shields dip close to hot gas.
+
+Press **K** to start a 40-second dive. The ship spirals through the accretion disc, banks along the photon ring and loses thrust. Watch the countdown. You have 26 seconds to press **R** and break away before crossing the event horizon.
+
+The final 14 seconds show an imagined view from inside the horizon. Switch cameras with **C** as the light from Jilan narrows to a sliver. After two seconds of signal loss, flight resumes at your last safe position. **M** toggles all flight audio, including the creaks of the hull.
 
 Distances use the horizon radius (Rs). Light bending uses a non-rotating black hole model. The flight controls, heating and clock rates are simplified for play.
 
@@ -94,7 +98,7 @@ npm test
 npm run build
 ```
 
-Keep the downloaded `index.html` until the first asset extraction. Both `npm test` and `npm run build` restore missing models and textures from this file. Run `npm run assets` to extract them separately. Existing files in `public/` are preserved. Open the rebuilt `index.html` to try your changes.
+Keep the downloaded `index.html` until the first asset extraction. Both `npm test` and `npm run build` restore missing models, textures and sound from this file. Run `npm run assets` to extract them separately. Existing files in `public/` are preserved. Open the rebuilt `index.html` to try your changes.
 
 | To change | Start here |
 | --- | --- |
@@ -102,14 +106,15 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Interface language and translations | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | Flight controls and cockpit | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | Orbits, wormhole and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/barrier.js](src/barrier.js) |
-| Black hole, flight and instruments | [src/black-hole.js](src/black-hole.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) |
+| Black hole, flight and instruments | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
 | Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |
 
-The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the eight assets once, with gzip compression for GLB models. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.
+The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the nine assets once, with gzip compression for GLB models. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.
 
 ## Licenses
 
 - **Original code** © 2026 yoshikizh, under the [MIT License](LICENSE).
 - **Original artwork**, including models, character animations and original textures, is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the author and work, link to the license and indicate any changes. Suggested credit — [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- The **Nadir hull sound effects** were created with OpenAI Sound and are included under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Third-party components** retain their own licenses. [Three.js](https://github.com/mrdoob/three.js) is MIT licensed. The full notice is embedded in the HTML. [Rock Face 03](https://polyhaven.com/a/rock_face_03) from Poly Haven is [CC0](https://creativecommons.org/publicdomain/zero/1.0/), photographed by Dario Barresi and processed by Rico Cilliers.

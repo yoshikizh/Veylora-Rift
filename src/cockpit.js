@@ -100,7 +100,8 @@ export function cabin(ship,pilot){
       const heading=Math.atan2(bearing.y,bearing.x)
       dx=Math.round(radius*Math.cos(heading));dy=Math.round(-radius*Math.sin(heading))
     }
-    const readout=tracking?'NADIR '+sim.well.range.toFixed(1)+' Rs':''
+    const readout=sim.well.locked?'LINK LOST':tracking?'NADIR '+sim.well.range.toFixed(1)+' Rs':''
+    screen.material.color.setScalar(sim.well.locked?1-.985*smooth(sim.well.t,0,2.6):1)
     const id=[speed,energy,shield,sim.system,sim.checkpoint,observing,Math.round(sim.throttle*100),sim.boost>.15,sim.hot,dx,dy,readout].join()
     if(id===last)return
     secondary(sim)

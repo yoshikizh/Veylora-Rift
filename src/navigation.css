@@ -21,6 +21,13 @@
 #bh-loss b{display:block;font-size:clamp(18px,2.1vw,32px);letter-spacing:.12em;color:#ffac74}
 #bh-loss span{display:block;margin-top:15px;font-size:14px;color:#cedfef}
 #flight.bh-tracking #f-ring{opacity:.4}
+#flight.bh-diving :is(#bh-dive,#compass,#sky-tags,#f-ring,#f-steps){display:none}
+#flight.bh-diving #f-mode{color:#ffd5a6}
+#flight.bh-diving #f-toast{top:auto;bottom:calc(var(--gap) + 108px)}
+#flight.bh-diving #bh-timer{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 0 5px;font-size:10px;letter-spacing:.03em;color:#ffca8d}
+#flight.bh-diving #bh-timer b{color:inherit;white-space:nowrap}
+#flight #bh-timer[hidden]{display:none}
+#flight.bh-lost:before{opacity:0}
 @media(max-width:960px),(max-height:660px){
  #flight #bh-start{font-size:11px;padding:0 8px;height:25px}
  #bh-data{width:154px;font-size:10px;margin-top:7px;padding:5px 8px}

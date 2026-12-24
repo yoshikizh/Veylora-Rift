@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.20**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
+**开发版 v0.1.21**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
 
 从驾驶舱望出去，虫洞里那颗蓝白色恒星属于另一个星系。你可以在球面外刹停，看背景星光沿边缘弯曲，也可以直接飞进去。返航后，试着穿过沧澜星的云层，把星鸢号停在潮汐海岸。
 
@@ -64,7 +64,11 @@
 
 穿过虫洞后，按 **B** 或在 **V** 星图中选择寂渊。**Enter** 可跳过接近过程。飞船会先爬高俯瞰吸积盘，再贴近盘面绕飞。远侧的光会沿着黑洞阴影上下弯成两道弧，按 **C** 可以从座舱内观察。
 
-再按 **B** 或手动操纵即可接管。小图预测关闭推力后六秒内的航迹，制动时引力依然存在。注意飞船与基地时钟的差距，以及掠过热气体时的护盾消耗。**K** 开始俯冲，越过事件视界前按 **R** 可紧急逃逸。越过视界后信号会中断，随后自动恢复至本次飞行最近的安全位置。
+再按 **B** 或手动操纵即可接管。小图预测关闭推力后六秒内的航迹，制动时引力依然存在。注意飞船与基地时钟的差距，以及掠过热气体时的护盾消耗。
+
+按 **K** 开始约 40 秒的俯冲。飞船会沿螺旋航线穿过吸积盘，贴着光子环转向，推进器逐渐失去动力。留意左上方的倒计时，前 26 秒内按 **R** 可以在越过事件视界前逃逸。
+
+接下来的 14 秒是对视界内景象的想象。按 **C** 切换视角，观察霁蓝的星光如何收缩成一线。信号中断约 2 秒后，飞船会回到本次飞行最近的安全位置。按 **M** 可开关飞行音效，包括船体受力时的金属挤压声。
 
 距离以视界半径（Rs）计。光线偏折采用非旋转黑洞模型，飞行动力、受热和时钟倍率均为游戏化近似。
 
@@ -94,7 +98,7 @@ npm test
 npm run build
 ```
 
-`npm test` 和 `npm run build` 会在需要时从仓库自带的 `index.html` 还原模型和贴图。也可以运行 `npm run assets` 单独还原。这一步只补齐 `public/` 中缺失的文件，已有文件会保留。首次还原前，请保留下载的 `index.html`。构建完成后直接打开新的 `index.html`。
+`npm test` 和 `npm run build` 会在需要时从仓库自带的 `index.html` 还原模型、贴图和音效。也可以运行 `npm run assets` 单独还原。这一步只补齐 `public/` 中缺失的文件，已有文件会保留。首次还原前，请保留下载的 `index.html`。构建完成后直接打开新的 `index.html`。
 
 | 想改什么 | 从哪里开始 |
 | --- | --- |
@@ -102,14 +106,15 @@ npm run build
 | 界面语言与译文 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | 飞行手感和驾驶舱 | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | 轨道、虫洞和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/barrier.js](src/barrier.js) |
-| 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) |
+| 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
 | 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |
 
-构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。GLB 模型使用 gzip 压缩。八份运行素材只在 HTML 中存储一次。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。
+构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。GLB 模型使用 gzip 压缩。九份运行素材只在 HTML 中存储一次。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。
 
 ## 使用许可
 
 - **自有程序代码** © 2026 yoshikizh，采用 [MIT License](LICENSE)。
 - **自有美术资产** 包括模型、角色动画和原创贴图，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。复用时请标注作者、作品和许可链接，说明做过的修改。署名可写为 [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+- **寂渊航段的船体音效** 使用 OpenAI Sound 制作，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
 - **第三方素材与组件** 保留原许可。[Three.js](https://github.com/mrdoob/three.js) 采用 MIT，完整声明已内嵌于网页。[Rock Face 03](https://polyhaven.com/a/rock_face_03) 来自 Poly Haven，摄影 Dario Barresi，处理 Rico Cilliers，采用 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)。

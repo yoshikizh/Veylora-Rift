@@ -1,6 +1,6 @@
 import {Vector3 as V} from 'three'
 import {nadir} from './systems.js'
-import {pull} from './nadir.js'
+import {pull,horizonAt} from './nadir.js'
 import {tr} from './i18n.js'
 
 const stamp=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+(Math.floor(t*10)%600/10).toFixed(1).padStart(4,'0')
@@ -47,6 +47,7 @@ export function wellDisplay(panel,sim,guide){
      <span></span><kbd>B</kbd>
    </button>
    <div id="bh-data" hidden>
+     <p id="bh-timer" hidden><span data-t="bhHorizon"></span><b></b></p>
      <div><span data-t="bhShip"></span><b id="bh-ship"></b></div>
      <div><span data-t="bhBase"></span><b id="bh-base"></b></div>
      <div><span data-t="bhRate"></span><b id="bh-rate"></b></div>
@@ -63,6 +64,7 @@ export function wellDisplay(panel,sim,guide){
    </div>`)
  const start=by('bh-start'),title=start.querySelector('span'),data=by('bh-data')
  const fall=by('bh-dive'),burn=by('bh-escape'),loss=by('bh-loss'),path=by('bh-vector')
+ const timer=by('bh-timer'),count=timer.querySelector('b')
  start.onclick=()=>guide('approach')
  fall.onclick=()=>guide('dive')
  burn.onclick=()=>guide('escape')
@@ -72,10 +74,13 @@ export function wellDisplay(panel,sim,guide){
     const watching=enabled&&well.watching,locked=enabled&&well.locked
     panel.classList.toggle('bh-tracking',!!watching)
     panel.classList.toggle('bh-lost',!!locked)
+    const diving=enabled&&well.mode==='dive'
+    panel.classList.toggle('bh-diving',!!diving)
+    timer.hidden=!diving
     start.hidden=!enabled
     burn.hidden=fall.hidden=!enabled||!well.near||locked
     data.hidden=!watching||locked
-    loss.hidden=!locked
+    loss.hidden=!locked||well.fade<=0
     if(!enabled)return
     set(title,tr(well.mode?'takeOver':'bhObserve'))
     if(!watching)return
@@ -83,7 +88,9 @@ export function wellDisplay(panel,sim,guide){
     data.classList.toggle('danger',danger)
     burn.classList.toggle('urgent',danger)
     burn.disabled=well.mode==='escape';fall.disabled=well.mode==='dive'
-    set(by('f-mode'),tr(phases[well.mode]||(danger?'bhAlert':'bhManual')))
+    const phase=diving?(well.t<7?'bhSpiral':well.t<13?'bhGas':well.t<21?'bhLight':'bhBlackout'):phases[well.mode]
+    set(by('f-mode'),tr(phase||(danger?'bhAlert':'bhManual')))
+    if(diving)set(count,'T−'+(horizonAt-well.t).toFixed(1)+' s')
     set(by('f-target'),tr('bhName'))
     set(by('f-distance'),well.range.toFixed(2)+' Rs')
     if(locked){

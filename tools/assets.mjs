@@ -10,7 +10,8 @@ export const root = fileURLToPath(new URL('../', import.meta.url))
 export const resources = [
   ...['kite', 'pip'].map(n => 'models/' + n + '.glb'),
   ...['diff', 'nor_gl', 'arm'].map(n => 'rocks/rock_face_03_' + n + '_2k.jpg'),
-  ...['color', 'normal', 'arm'].map(n => 'cabin/KITE_Deck_' + n + '.jpg')
+  ...['color', 'normal', 'arm'].map(n => 'cabin/KITE_Deck_' + n + '.jpg'),
+  'audio/nadir.mp3'
 ]
 const filename = i => join(root, 'public', resources[i])
 const marker = i => '<script id="vr-' + i + '" type="application/octet-stream">'
@@ -28,6 +29,10 @@ function readEmbedded(html, i) {
     const raw = gunzipSync(packed, {maxOutputLength: 128 * 1024 * 1024})
     assert(raw.subarray(0, 4).toString() === 'glTF' && raw.readUInt32LE(8) === raw.length)
     return raw
+  }
+  if (resources[i].endsWith('.mp3')) {
+    assert(packed.subarray(0, 3).toString() === 'ID3' || (packed.readUInt16BE(0) & 0xffe0) === 0xffe0)
+    return packed
   }
   assert(packed[0] === 255 && packed[1] === 216 && packed.at(-2) === 255 && packed.at(-1) === 217)
   return packed
