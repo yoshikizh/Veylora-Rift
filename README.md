@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.27** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.28** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 

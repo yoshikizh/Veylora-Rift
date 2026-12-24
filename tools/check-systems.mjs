@@ -208,13 +208,14 @@ console.log('10x orbits, solar tours, 1525 m/s boost, thermal braking, strafing 
  let peak=0
  for(let i=0;i<100&&!tour.done;i++){
     tour.step(sim,.25);sim.belt.sample(sim,tour.t)
+    assert.equal(sim.belt.detail,1,'Flat ring must stay hidden throughout the flyby')
     assert(!contact(sim.pos))
     for(const {p,r} of sim.belt.solids)assert(p.distanceTo(sim.pos)>r+6)
     peak=Math.max(peak,sim.belt.near.length)
  }
  assert(peak>500&&tour.done&&sim.vel.length()<.01)
  sim.reset()
- assert(!sim.belt.active&&!sim.belt.solids.length)
+ assert(!sim.belt.active&&!sim.belt.solids.length&&sim.belt.detail===0)
 }
 // No impact or bounce, even under sustained boost toward the nearest planet.
 for(const fps of [15,30,60,120]){

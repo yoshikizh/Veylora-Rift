@@ -10,6 +10,15 @@ const inverse=ringFrame.clone().transpose()
 const R=chixia.r,lane=R*1.565
 const arcSeconds=21,accel=.08,brake=.2,travel=1-(accel+brake)/2
 const {smoothstep:s,lerp}=M
+export const innerRing=1.18,outerRing=2.13
+export const meshStart=1080,meshEnd=1420
+
+// One radial distribution drives the distant profile, particle orbits and shadow.
+export function ringDensity(r){
+ const gap=(r>1.72&&r<1.781)||(r>1.93&&r<1.95)
+ return Math.min(1,(.64+.14*Math.sin(77*r)+.2*Math.cos(19*r)+.1*Math.sin(340*r))
+    *s(r,innerRing,1.32)*(1-s(r,1.92,outerRing))*(gap ? .055 : 1))
+}
 
 // Thin annuli shear at different angular velocities. Only resolve the
 // neighbouring arc into individual rocks; keep the rest in polar coordinates.
@@ -21,23 +30,22 @@ export class RingBelt {
    this.reset()
  }
  reset(){
-   this.active=false;this.near.length=this.solids.length=0
+   this.detail=0;this.near.length=this.solids.length=0
  }
+ get active(){return this.detail>0}
  populate(){
    const rng=this.seed(71863),rows=[],bands=96,samples=1024
    const grains=new Float32Array(bands*samples*4)
+   const width=(outerRing-innerRing)/bands
    let i=0
    for(let k=0;k<bands;k++){
-      const r=1.18+(k+.5)*.95/bands
+      const r=innerRing+(k+.5)*width
       const rate=-.0041*(1.6/r)**1.5
-      const gap=(r>1.72&&r<1.781)||(r>1.93&&r<1.95)
-      const density=(.64+.14*Math.sin(77*r)+.2*Math.cos(19*r)+.1*Math.sin(340*r))
-         *s(r,1.18,1.32)*(1-s(r,1.92,2.13))
-         *(gap ? .055 : 1)
+      const density=ringDensity(r)
       const rocks=[]
       for(let j=0;j<samples;j++){
          if(rng()>density)continue
-         const radius=(r+(rng()-.5)*.95/bands)*R,a=rng()*Math.PI*2
+         const radius=(r+(rng()-.5)*width)*R,a=rng()*Math.PI*2
          const z=(rng()+rng()+rng()-1.5)*(55+53*rng())
          if(j%3){
             grains[i++]=radius;grains[i++]=a;grains[i++]=z*.79;grains[i++]=rate
@@ -56,19 +64,24 @@ export class RingBelt {
  sample(sim,time){
    this.reset()
    if(sim.system||sim.pos.distanceToSquared(chixia.centre)>11000**2)return
-   this.active=true;this.time=time
-   if(!this.rows)this.populate()
    const p=this.local.subVectors(sim.pos,chixia.centre).applyMatrix4(inverse)
-   if(Math.abs(p.z)>1560)return
    const radial=Math.hypot(p.x,p.y)
+   // Resolve the whole annulus together, even at a grazing viewing angle.
+   // A fade per fragment would leave a hard arc between two representations.
+   const gap=Math.hypot(p.z,Math.max(0,innerRing*R-radial,radial-outerRing*R))
+   this.detail=1-s(gap,2000,6500)
+   if(!this.active)return
+   this.time=time
+   if(!this.rows)this.populate()
+   if(gap>meshEnd+165)return
    for(const row of this.rows){
-      if(Math.abs(radial-row.radius)>1440)continue
+      if(Math.abs(radial-row.radius)>meshEnd+20)continue
       const a=time*row.rate,c=Math.cos(a),b=Math.sin(a)
       for(const o of row.rocks){
          const x=o.x*c-o.y*b,dx=x-p.x
-         if(Math.abs(dx)>1420)continue
+         if(Math.abs(dx)>meshEnd)continue
          const y=o.x*b+o.y*c,d2=dx*dx+(y-p.y)**2+(o.z-p.z)**2
-         if(d2>1420**2)continue
+         if(d2>meshEnd**2)continue
          o.rx=x;o.ry=y;o.distance=Math.sqrt(d2)
          this.near.push(o)
          if(d2<235**2&&o.size>=3){

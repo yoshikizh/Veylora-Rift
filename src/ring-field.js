@@ -1,43 +1,124 @@
 import * as T from 'three'
-import {chixia,ringFrame} from './rings.js'
+import {chixia,ringFrame,ringNormal,innerRing,outerRing,ringDensity,meshStart,meshEnd} from './rings.js'
 
-// Small fragments share one GPU draw. Keep them in the planetary depth pass
-// so the far side of the rings disappears behind the limb.
-function fragments(grains,centre,starPosition){
+// Integrate the same orbital distribution at a distance. Mipmaps remove
+// subpixel stripes as the ring recedes or turns edge-on.
+const samples=new Uint8Array(1024)
+for(let i=0;i<samples.length;i++){
+ const r=T.MathUtils.lerp(innerRing,outerRing,(i+.5)/samples.length)
+ samples[i]=Math.round(255*ringDensity(r))
+}
+export const ringProfile=new T.DataTexture(samples,samples.length,1,T.RedFormat)
+ringProfile.generateMipmaps=true
+ringProfile.minFilter=T.LinearMipmapLinearFilter
+ringProfile.magFilter=T.LinearFilter
+ringProfile.needsUpdate=true
+
+// Give every seed a small family of fragments on adjacent orbits. Draw the
+// diffuse dust first, then the chips and finally the distant faces of the
+// same boulders that become collidable meshes. One immutable GPU buffer.
+function particles(belt){
+ const count=belt.grains.length/4,random=belt.seed(90812)
+ const boulders=belt.rows.reduce((sum,row)=>sum+row.rocks.length,0)
+ const data=new Float32Array((count*6+boulders)*5)
+ let i=0
+ function add(r,a,z,rate,diameter){
+    data[i++]=r;data[i++]=a;data[i++]=z;data[i++]=rate;data[i++]=diameter
+ }
+ for(let layer=0;layer<6;layer++){
+    const soft=layer<2
+    for(let j=0;j<belt.grains.length;j+=4){
+       const g=belt.grains,r=g[j],dr=(random()-.5)*27
+       const a=g[j+1]+(random()-.5)*125/r
+       const z=soft?g[j+2]*.61+(random()-.5)*31:g[j+2]+(random()-.5)*52
+       // Negative diameters represent unresolved clouds of fine grains.
+       const diameter=soft?-(44+random()*34):.28+1.63*random()**2
+       add(r+dr,a,z,g[j+3]*(1-1.5*dr/r),diameter)
+    }
+ }
+ for(const row of belt.rows)for(const o of row.rocks)
+    add(Math.hypot(o.x,o.y),o.phase,o.z,row.rate,2*o.size)
+ return data
+}
+
+// Keep the cloud in the planet's depth pass so the limb occludes the far arc.
+function fragments(belt,centre,starPosition){
  const g=new T.BufferGeometry()
- const polar=new T.InterleavedBuffer(grains,4)
+ const polar=new T.InterleavedBuffer(particles(belt),5)
  g.setAttribute('position',new T.InterleavedBufferAttribute(polar,3,0))
- g.setAttribute('rate',new T.InterleavedBufferAttribute(polar,1,3))
+ g.setAttribute('orbit',new T.InterleavedBufferAttribute(polar,2,3))
  const dust=new T.Points(g,new T.ShaderMaterial({
     transparent:true,depthWrite:false,
-    uniforms:{time:{value:0},height:{value:1},centre:{value:centre},star:{value:starPosition},radius:{value:chixia.r}},
+    uniforms:{time:{value:0},height:{value:1},detail:{value:0},centre:{value:centre},
+       star:{value:starPosition},radius:{value:chixia.r},fade:{value:new T.Vector2(meshStart,meshEnd)}},
     vertexShader:`
-      uniform float time,height,radius;
+      uniform float time,height,radius,detail;
+      uniform vec2 fade;
       uniform vec3 centre,star;
-      attribute float rate;
+      attribute vec2 orbit;
       varying vec4 shade;
+      varying vec3 sun;
+      varying vec2 axis;
       void main(){
-        float a=position.y+rate*time;
+        float a=position.y+orbit.x*time;
         vec3 p=vec3(cos(a)*position.x,sin(a)*position.x,position.z);
-        vec3 v=mat3(modelMatrix)*p;
-        vec3 light=normalize(star-centre);
-        float lit=smoothstep(.953,1.055,length(v-light*min(0.,dot(v,light)))/radius);
         vec4 eye=modelViewMatrix*vec4(p,1.);
         float d=length(eye.xyz);
-        float t=fract(position.x*.883+position.z*.72);
-        float size=(.24+1.6*t*t)*height*projectionMatrix[1][1]/max(1.,-eye.z);
-        gl_PointSize=clamp(size,1.2,10.);
+        bool cloud=orbit.y<0.;
+        float alpha=detail*smoothstep(16.,48.,d);
+        if(cloud)alpha*=smoothstep(480.,3000.,d);
+        if(orbit.y>2.)alpha*=smoothstep(fade.x-130.,fade.y-40.,d);
+        if(eye.z>=-12.||alpha<=0.){
+           gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;
+        }
         gl_Position=projectionMatrix*eye;
-        float alpha=smoothstep(19.,65.,d)*(1.-smoothstep(2700.,6600.,d));
-        shade=vec4(mix(vec3(.12,.076,.051),vec3(.82,.54,.32),t)*(.12+.88*lit),
-             alpha*min(.9,.48*size));
+        vec3 v=mat3(modelMatrix)*p;
+        vec3 light=normalize(star-centre);
+        vec3 pole=modelMatrix[2].xyz;
+        float lit=smoothstep(.953,1.055,length(v-light*min(0.,dot(v,light)))/radius);
+        float exposed=smoothstep(-53.,41.,p.z*sign(dot(pole,light)));
+        float illumination=(.12+.88*lit)*(.58+.42*exposed);
+        float seed=fract(position.x*.883+position.z*.72);
+        float pixels=abs(orbit.y)*.5*height*projectionMatrix[1][1]/(-eye.z);
+        sun=mat3(viewMatrix)*light;
+        if(cloud){
+           // Each soft point integrates a patch of dust. Avoid a bright line
+           // when the camera looks down the much longer grazing column.
+           float slope=abs(dot(normalize(centre+v-cameraPosition),pole));
+           float column=.15+.85*sqrt(slope);
+           gl_PointSize=min(pixels,clamp(height*.043,16.,64.));
+           axis=vec2(0.);
+           shade=vec4(mix(vec3(.43,.26,.155),vec3(.92,.62,.38),seed)*illumination,
+                      .24*column*alpha);
+        }else{
+           float spin=seed*37.+(seed-.5)*time*.44;
+           axis=vec2(cos(spin),sin(spin));
+           gl_PointSize=clamp(pixels,1.4,38.);
+           vec3 ore=mix(vec3(.18,.115,.093),vec3(.77,.51,.32),seed);
+           ore=mix(ore,vec3(.57,.54,.52),smoothstep(.78,.97,seed));
+           shade=vec4(ore*illumination,alpha*min(.98,.52*pixels*pixels));
+        }
       }`,
     fragmentShader:`
       varying vec4 shade;
+      varying vec3 sun;
+      varying vec2 axis;
       void main(){
-        vec2 p=gl_PointCoord*2.-1.;
-        float a=1.-smoothstep(.46,1.,dot(p,p));
-        gl_FragColor=vec4(shade.rgb*(.64-.4*p.y),shade.a*a);
+        vec2 p=vec2(gl_PointCoord.x,1.-gl_PointCoord.y)*2.-1.;
+        if(dot(axis,axis)<.5){
+           float w=max(0.,1.-dot(p,p));
+           gl_FragColor=vec4(shade.rgb,shade.a*w*w);
+        }else{
+           // A rotating irregular silhouette and a sun-facing edge, including
+           // for fragments too small to justify an individual triangle mesh.
+           vec2 q=vec2(dot(p,axis),dot(p,vec2(-axis.y,axis.x)));
+           q.y*=1.08+.25*abs(axis.y);
+           float r2=dot(q,q)+q.x*q.y*(.42*q.x-.32*q.y);
+           float w=1.-smoothstep(.57,1.,r2);
+           vec3 normal=normalize(vec3(p+.14*axis,sqrt(max(0.,1.-r2))));
+           float light=.18+.93*max(0.,dot(normal,sun));
+           gl_FragColor=vec4(shade.rgb*light,shade.a*w);
+        }
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -47,7 +128,7 @@ function fragments(grains,centre,starPosition){
  return dust
 }
 
-export function ringField(scene,sky,renderer,{rock,shapes,shape},starPosition){
+export function ringField(scene,sky,renderer,{rock,shapes,shape},starPosition,proxy){
  const group=new T.Group()
  group.setRotationFromMatrix(ringFrame)
  group.visible=false;scene.add(group)
@@ -55,9 +136,9 @@ export function ringField(scene,sky,renderer,{rock,shapes,shape},starPosition){
  const rotation=new T.Euler(),m=new T.Matrix4(),scale=new T.Vector3()
  let dust,high,low
  function initialize(belt){
-    dust=fragments(belt.grains,centre,starPosition);sky.add(dust)
+    dust=fragments(belt,centre,starPosition);sky.add(dust)
     const mat=new T.ShaderMaterial({
-       uniforms:{...rock.uniforms,ringCentre:{value:centre},radius:{value:chixia.r}},
+       uniforms:{...rock.uniforms,ringCentre:{value:centre},ringNormal:{value:ringNormal},radius:{value:chixia.r}},
        defines:{CHIXIA:1},vertexShader:rock.vertexShader,fragmentShader:rock.fragmentShader
     })
     function pool(geometry,n){
@@ -71,7 +152,10 @@ export function ringField(scene,sky,renderer,{rock,shapes,shape},starPosition){
  }
  return (sim,visible)=>{
    const belt=sim.belt
-   if(!visible||!belt.active){
+   const detail=visible?belt.detail:0
+   proxy.visible=detail<1
+   proxy.material.uniforms.opacity.value=1-detail
+   if(!detail){
       group.visible=false
       if(dust)dust.visible=false
       return
@@ -79,13 +163,14 @@ export function ringField(scene,sky,renderer,{rock,shapes,shape},starPosition){
    if(!dust)initialize(belt)
    centre.subVectors(chixia.centre,sim.pos)
    dust.position.copy(centre);dust.visible=true
+   dust.material.uniforms.detail.value=detail
    dust.material.uniforms.time.value=belt.time
    dust.material.uniforms.height.value=renderer.domElement.height
    group.visible=belt.near.length>0
    if(!group.visible)return
    for(const mesh of group.children)mesh.count=0
    for(const o of belt.near){
-      const size=o.size*(1-T.MathUtils.smoothstep(o.distance,890,1420))
+      const size=o.size*(1-T.MathUtils.smoothstep(o.distance,meshStart,meshEnd))
       const mesh=(size>.034*o.distance?high:low)[o.shape]
       if(mesh.count>=mesh.instanceMatrix.count)continue
       rotation.set(o.phase*3.1,o.phase+belt.time*o.spin,o.phase*4.2+belt.time*o.spin*.67)
