@@ -2,13 +2,21 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.28** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
+**開発版 v0.1.29** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
 
 宇宙船 KITE-07 で球状のワームホールに近づき、手前で機体を止めてみてください。縁に沿って星の光が曲がり、球の中には別の恒星系の青白い太陽が見えます。帰りは蒼い海が広がる「滄瀾星」に降り立ち、海岸と氷の衛星「霜月」でジャンプの滞空時間を比べてみましょう。
 
 **[ZIP をダウンロード](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip)** · [単体版 HTML を保存](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html) · [ソースからビルド](#ソースからビルド) · [ライセンス](#ライセンス)
 
 ## プレイ映像
+
+**[▶ 赤霞星の環を飛ぶ · 0:24](media/chixia-rings.mp4?raw=true)** · [高解像度の画像](media/chixia-rings.jpg)
+
+[![赤霞星の環へ降下する KITE-07 と、操縦席の窓をかすめる岩の群れ](media/chixia-preview.webp)](media/chixia-rings.mp4?raw=true)
+
+遠くからは光の帯に見える環も、近づくと一つひとつの岩が見えてきます。**0:11** で操縦席の視点に切り替わります。3 倍速のプレビューをクリックすると、ゲーム音声付きの 1080p 映像を等速でご覧いただけます。羲和星系で **I** を押すと、同じ航路を飛べます。
+
+**縦型ショート動画 · 0:20** · [日本語](media/chixia-rings-ja.mp4?raw=true) · [English](media/chixia-rings-en.mp4?raw=true) · [简体中文](media/chixia-rings-zh.mp4?raw=true)
 
 **[▶ ワームホールを抜けて光速へ · 0:30](media/wormhole.mp4?raw=true)** · [高解像度の画像](media/wormhole.jpg)
 

@@ -2,13 +2,21 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.28** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.29** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
 **[Download ZIP](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip)** · [Save the standalone HTML](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html) · [Build from source](#build-from-source) · [Licenses](#licenses)
 
 ## Flight footage
+
+**[▶ Inside Chixia’s rings · 0:24](media/chixia-rings.mp4?raw=true)** · [Full-resolution still](media/chixia-rings.jpg)
+
+[![KITE-07 descends between Chixia’s rings, then the view switches to the cockpit as rocks pass the canopy](media/chixia-preview.webp)](media/chixia-rings.mp4?raw=true)
+
+Watch the bright rings break up into individual rocks as KITE-07 descends. At **0:11** the view switches to the cockpit. Select the 3× preview for the full 1080p flight with game audio, or press **I** in Xihe to fly it yourself.
+
+**Vertical cut · 0:20** · [English](media/chixia-rings-en.mp4?raw=true) · [Japanese](media/chixia-rings-ja.mp4?raw=true) · [Simplified Chinese](media/chixia-rings-zh.mp4?raw=true)
 
 **[▶ Through the wormhole at light speed · 0:30](media/wormhole.mp4?raw=true)** · [Full-resolution still](media/wormhole.jpg)
 

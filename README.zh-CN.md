@@ -2,13 +2,21 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.28**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
+**开发版 v0.1.29**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
 
 从驾驶舱望出去，虫洞里那颗蓝白色恒星属于另一个星系。你可以在球面外刹停，看背景星光沿边缘弯曲，也可以直接飞进去。返航后，试着穿过沧澜星的云层，把星鸢号停在潮汐海岸。
 
 **[下载可运行版 ZIP](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip)** · [下载单文件 HTML](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html) · [从源码构建](#从源码构建) · [使用许可](#使用许可)
 
 ## 实机演示
+
+**[▶ 穿行赤霞星环 · 0:24](media/chixia-rings.mp4?raw=true)** · [高清截图](media/chixia-rings.jpg)
+
+[![星鸢号沿赤霞星环外缘下降，切入驾驶舱后，岩块从舷窗旁掠过](media/chixia-preview.webp)](media/chixia-rings.mp4?raw=true)
+
+远处的一圈光带，飞近了就能看清其中的岩块。**0:11** 切进驾驶舱，看岩块从舷窗旁掠过。点击 3 倍速预览可观看带游戏原声的 1080p 完整版。在羲和星系按 **I** 就能亲自试飞。
+
+**竖屏短片 · 0:20** · [简体中文](media/chixia-rings-zh.mp4?raw=true) · [English](media/chixia-rings-en.mp4?raw=true) · [日本語](media/chixia-rings-ja.mp4?raw=true)
 
 **[▶ 穿越虫洞，进入光速巡航 · 0:30](media/wormhole.mp4?raw=true)** · [高清截图](media/wormhole.jpg)
 
