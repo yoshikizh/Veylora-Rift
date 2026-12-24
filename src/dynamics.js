@@ -1,4 +1,5 @@
 import {Vector3 as V,Quaternion as Q,MathUtils as M} from 'three'
+import {NadirFlight} from './nadir.js'
 import {home,systemSolids,observationRadius,flightRadius,cruiseSpeed,maxSpeed,speedFactor,solarLimit,solarGap} from './systems.js'
 const {clamp,damp}=M
 const Z=new V(0,0,1)
@@ -71,11 +72,13 @@ export function guidance(sim){
 export class FlightDynamics{
  constructor(solids=[]){
     this.solids=solids
+    this.well=new NadirFlight()
     this.pos=new V();this.vel=new V();this.q=new Q();this.renderQ=new Q()
     this.forward=new V();this.up=new V();this.delta=new V();this.aim=new V();this.old=new V()
     this.reset()
  }
  reset(){
+    this.well.reset()
     this.pos.set(0,0,0);this.vel.set(0,0,-29)
     this.q.identity();this.renderQ.identity()
     this.forward.set(0,0,-1);this.up.set(0,1,0)
@@ -86,10 +89,16 @@ export class FlightDynamics{
  }
  update(dt,inputs){
     this.events.length=0
-    if(this.wrecked)return
+    if(this.wrecked||!(dt>0))return
+    if(this.system&&this.well.mode){
+       this.well.fly(this,dt)
+       this.well.monitor(this,dt)
+       return
+    }
     // Substep fast approaches so even the smallest rocks cannot be skipped.
     const n=Math.ceil(dt*Math.max(120,this.vel.length()/6))
-    for(let i=0;i<n&&!this.wrecked;i++)this.step(dt/n,inputs)
+    for(let i=0;i<n&&!this.wrecked&&!this.well.locked;i++)this.step(dt/n,inputs)
+    if(this.system)this.well.monitor(this,dt)
  }
  step(dt,k){
     if(this.system===0)this.elapsed+=dt
@@ -112,7 +121,7 @@ export class FlightDynamics{
     const targetSpeed=cruiseSpeed*this.throttle*(1-this.boost)+maxSpeed*this.boost
     this.aim.copy(this.forward).multiplyScalar(targetSpeed).addScaledVector(this.up,(k.lift||0)*48).clampLength(0,maxSpeed)
     if(k.brake)this.aim.setScalar(0)
-    this.vel.lerp(this.aim,1-Math.exp(-dt*(k.brake?5.8:2.74)))
+    if(!this.system||!this.well.drift(this,dt,k))this.vel.lerp(this.aim,1-Math.exp(-dt*(k.brake?5.8:2.74)))
     if(k.brake&&this.vel.length()<.1)this.vel.setScalar(0)
     this.old.copy(this.pos)
     if(!this.system&&solarGap(this)<2500){
@@ -127,6 +136,7 @@ export class FlightDynamics{
        if(gap<.1&&this.throttle>0&&this.forward.dot(n)<-.98&&!k.accel)this.throttle=0
     }
     this.pos.addScaledVector(this.vel,dt)
+    if(this.system)this.well.capture(this)
     this.quiet+=dt;this.cooldown=Math.max(0,this.cooldown-dt)
     this.kick*=Math.exp(-5*dt)
     if(this.quiet>5)this.shield=Math.min(100,this.shield+dt*4.5)

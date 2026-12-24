@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {Vector3 as V,PerspectiveCamera,Group} from 'three'
-import {systems,home,other,locate,gateEntry,systemSolids,gateRoute,exitPoint,observationRadius,
+import {Vector3 as V,Vector4,PerspectiveCamera,Group} from 'three'
+import {photonTable} from '../src/black-hole.js'
+import {systems,home,other,nadir,locate,gateEntry,systemSolids,gateRoute,exitPoint,observationRadius,
         systemScale,solarGap,solarLimit,solarWarning,maxSpeed,cruiseSpeed,flightRadius,spaceFar} from '../src/systems.js'
 import {SolarApproach} from '../src/solar.js'
 import {energyField,clearance,standoff,warningRange} from '../src/barrier.js'
@@ -24,7 +25,7 @@ for(const [key,translations] of Object.entries(messages)){
     assert.deepEqual(slots(text),slots(translations[0]),key)
   }
 }
-for(const file of ['index.html','main.js','flight-ui.js','flight.js','expedition.js','landing-ui.js','navigation.js']){
+for(const file of ['index.html','main.js','flight-ui.js','flight.js','expedition.js','landing-ui.js','navigation.js','nadir-ui.js']){
   const source=readFileSync(new URL('../src/'+file,import.meta.url),'utf8')
   for(const [,key] of source.matchAll(/(?:data-(?:t|tip|label)="|\b(?:tr|toast)\(')(\w+)/g)){
     assert(Object.hasOwn(messages,key),file+' missing translation for '+key)
@@ -248,3 +249,45 @@ for(const fps of [15,30,60,120]){
  }
 }
 console.log('Guided and manual round trips, flight controls and checkpoint preservation OK')
+
+// The shadow must shrink with distance. Check its apparent radius against
+// the critical impact parameter for a stationary observer outside 4.7 Rs.
+{
+ const rays=photonTable(),params=new Vector4()
+ for(const d of [10,42]){
+    rays.trace(d,params)
+    const radius=Math.asin(1.5*Math.sqrt(3*(1-1/d))/d)
+    assert(Math.abs(params.z-radius)<radius*.01)
+ }
+}
+// A safe orbit, an aborted dive and a second crossing with no way back.
+{
+ const ship=new FlightDynamics(systemSolids(other)),well=ship.well
+ ship.pos.copy(exitPoint(other));ship.system=1;ship.checkpoint=2
+ const events=[]
+ function run(seconds){
+    for(let i=0;i<seconds*30;i++){
+       ship.update(1/30,{})
+       assert(ship.pos.length()<observationRadius)
+       events.push(...ship.events)
+    }
+ }
+ well.guide(ship,'approach');run(26)
+ assert.equal(well.mode,'orbit')
+ assert(well.baseTime>well.shipTime&&ship.shield<100)
+ well.guide(ship,'dive');run(5)
+ assert(well.range<5&&well.range>1)
+ well.guide(ship,'escape');run(7)
+ assert(!well.near&&events.filter(e=>e==='escaped').length===1)
+ well.guide(ship,'approach');run(6)
+ const safe=well.anchor.clone()
+ well.guide(ship,'dive');run(10)
+ well.guide(ship,'escape')
+ assert(well.locked&&events.includes('horizon'))
+ run(6)
+ assert(!well.locked&&ship.pos.distanceTo(safe)<.001&&ship.checkpoint===2&&ship.system===1)
+ ship.pos.copy(nadir.centre).add(new V(0,0,nadir.r*5))
+ ship.vel.setScalar(0);run(1)
+ assert(ship.vel.z<0&&well.range<5)
+ console.log('Nadir orbit, gravity, escape, horizon and recovery OK')
+}

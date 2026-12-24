@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {mineralImages} from './geology.js'
 import {aperture,transitFX} from './rift.js'
-import {systems,exitPoint,spaceFar} from './systems.js'
+import {systems,exitPoint,spaceFar,nadir} from './systems.js'
+import {blackHole} from './black-hole.js'
 import {energyField} from './barrier.js'
 import {luminary,solarGlare} from './radiance.js'
 import {seeded,station,course} from './dynamics.js'
@@ -406,6 +407,7 @@ export function sector(scene,asteroids,renderer,cam){
  })
  const world=new T.Group();scene.add(world)
  const barrier=energyField(skyPass,time)
+ const drawNadir=blackHole(skyPass,renderer,cam,time,noise,windows[1].texture,buffer,snapshot)
  const through=transitFX(skyPass,time,noise,field)
  // A paired exit sees a full sphere, including the side/back rays near the
  // critical curve. Only refresh an endpoint when its orbital time has changed.
@@ -468,12 +470,16 @@ export function sector(scene,asteroids,renderer,cam){
    active.world.position.copy(sim.pos).negate()
    for(const o of active.bodies)o.userData.sync()
    active.hole.visible=!transit||jump.u<.26
+   // When looking back across Nadir the return gate is itself lensed.
+   // From the exit side it remains a foreground object.
+   if(index)active.hole.renderOrder=sim.pos.distanceTo(nadir.centre)<sim.pos.distanceTo(systems[1].gate.centre)?2:5
+   drawNadir(sim,index&&(!transit||jump.u>.73))
    through(transit?jump.u:-1,cam,transit?windows[1-jump.origin].texture:null,transit?windows[jump.origin].texture:null,jump?.origin===0)
    spokes.rotation.z+=dt*.063
    gates.forEach((g,i)=>{g.visible=inFlight&&!jump&&i===sim.checkpoint;g.rotation.z+=dt*.065})
    lines.visible=inFlight&&!transit
    lines.material.uniforms.pos.value.copy(sim.pos)
-   lines.material.uniforms.speed.value.copy(sim.vel).clampLength(0,450).multiplyScalar(1.-.94*heat)
+   lines.material.uniforms.speed.value.copy(sim.vel).clampLength(0,450).multiplyScalar((1.-.94*heat)*(1-.97*sim.well.glow))
    lines.material.uniforms.boost.value=sim.boost
    barrier(sim,inFlight&&!jump)
    // Reserve enough depth precision for planetary surfaces hundreds of km

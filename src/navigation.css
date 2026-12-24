@@ -1,4 +1,50 @@
 /* Interstellar navigation and annotated orbital chart */
+#flight :is(#bh-start,#bh-dive,#bh-escape,#bh-loss,#bh-data,#bh-vector)[hidden],
+#flight:not(.abroad) #bh-start,#flight.bh-tracking #f-guide,
+#flight.bh-lost :is(#fly-readings,#sky-tags,.fly-top,#f-toast,#field-warning){display:none}
+#flight #bh-start{margin-top:6px;border:1px solid #ffbc6d99;background:#361f12d6;font-size:12px;color:#ffdaab;height:31px;padding:0 11px}
+#flight #bh-start:hover{background:#6f3c1e}
+#flight :is(#bh-start,#bh-dive,#bh-escape) kbd{font:600 11px Consolas;border:1px solid #ffffff55;border-radius:4px;padding:1px 4px}
+#flight #f-bottom #bh-dive{border-color:#ffa25f79;background:#33190ed9;color:#ffbe8c}
+#flight #f-bottom #bh-escape{border-color:#79f3ff7a;background:#062736d9;color:#a5f5ff}
+#flight #f-bottom #bh-escape.urgent{background:#b23719;color:white;border-color:#ffcb9d}
+#flight #f-bottom :is(#bh-dive,#bh-escape):disabled{opacity:.58;cursor:default}
+#flight #f-bottom :is(#bh-dive,#bh-escape):enabled:hover{filter:brightness(1.48)}
+#bh-data{width:181px;margin-top:12px;padding:9px 11px;background:linear-gradient(120deg,#040c19dc,#07132780);border-radius:6px;color:#c8deef;font-size:12px}
+#bh-data div{display:flex;justify-content:space-between;align-items:center;line-height:1.65}
+#bh-data b{font:600 13px Consolas,monospace;color:#f3fcff}
+#bh-data div:nth-child(3) b{color:#ffcb91}
+#bh-data div:nth-child(4){border-top:1px solid #ffffff29;margin-top:5px;padding-top:5px}
+#bh-data.danger b{color:#ffa979}
+#bh-vector{width:100%;height:auto;display:block;margin-top:6px}
+#flight #bh-loss{position:absolute;inset:0;z-index:4;background:#010309;display:grid;place-items:center;text-align:center;pointer-events:auto}
+#bh-loss b{display:block;font-size:clamp(18px,2.1vw,32px);letter-spacing:.12em;color:#ffac74}
+#bh-loss span{display:block;margin-top:15px;font-size:14px;color:#cedfef}
+#flight.bh-tracking #f-ring{opacity:.4}
+@media(max-width:960px),(max-height:660px){
+ #flight #bh-start{font-size:11px;padding:0 8px;height:25px}
+ #bh-data{width:154px;font-size:10px;margin-top:7px;padding:5px 8px}
+ #bh-data b{font-size:11px}
+ #flight.bh-tracking #f-mode{letter-spacing:.02em}
+}
+@media(max-width:730px),(max-height:530px){
+ #flight.bh-tracking #f-status{padding-left:7px}
+ #flight.bh-tracking #f-target{font-size:14px;margin:6px 0}
+ #flight.bh-tracking #f-bottom button{gap:4px;padding:0 7px;font-size:11px}
+ #flight.bh-tracking #f-toast{top:auto;bottom:calc(var(--gap) + 97px);max-width:72vw;font-size:11px}
+ #flight.bh-tracking #bh-data div{line-height:1.4}
+ #flight.bh-tracking #bh-data{width:139px}
+ #flight.bh-tracking #bh-vector{display:none}
+}
+@media(max-height:465px){
+ #flight.bh-tracking #system-map,#flight.bh-tracking #bh-data div:nth-child(4){display:none}
+ #flight.bh-tracking #bh-data{margin-top:3px}
+}
+@media(max-width:470px){
+ #flight.abroad #f-camera kbd,#flight.bh-tracking #bh-start svg{display:none}
+ #flight.bh-tracking #f-bottom button{padding:0 6px;font-size:10px}
+ #flight.bh-tracking #f-toast{bottom:37%}
+}
 #flight #system-map,#flight #f-jump,#flight #chart-jump,#flight #f-sun{display:flex;align-items:center;gap:7px}
 #flight #f-sun{border:1px solid #ffc67373;background:#251609b8;color:#ffd49d;padding:0 11px;height:30px;margin-top:6px;font-size:12px;letter-spacing:.05em}
 #flight #f-sun:hover{background:#733b17e3;color:white}

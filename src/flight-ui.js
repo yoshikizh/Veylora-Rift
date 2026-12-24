@@ -159,7 +159,8 @@ export function instruments(){
    menuArgs=p?[p,wrecked,boarding,surface,remote,trip]:null
    if(!p)return
    const transit=[['J','cancelApproach'],['Enter','skipJump'],['P','resume']]
-   manual(surface?surfaceKeys:trip?transit:remote?rows.filter(([code])=>!['G','L','U','1 / 2 / 3 / 4'].includes(code)):rows)
+   const remoteKeys=[['B','bhKey'],['K','bhDive'],['R','bhEscape'],...rows.filter(([code])=>!['G','L','U','1 / 2 / 3 / 4'].includes(code))]
+   manual(surface?surfaceKeys:trip?transit:remote?remoteKeys:rows)
    $('p-desc').textContent=trip?tr('helpJump',tr(trip.target.name)):tr(surface?'helpSurface':remote?'helpRemote':'helpFlight')
    $('p-title').textContent=tr(wrecked?'wreck':boarding?'boardPaused':surface?'surfacePaused':'paused')
    $('f-resume').hidden=wrecked

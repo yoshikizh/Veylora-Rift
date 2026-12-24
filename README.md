@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.19** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.20** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -27,7 +27,7 @@ Both previews play at 3× speed. Select a title to download the full **1080p MP4
 3. For the guided tour, select **Explore** → **Tour all four sites**. Select **Take over** on the tour counter to fly manually.
 4. To fly yourself, choose **Start engines**. Press **F** for full screen, **M** for flight audio and **P** to pause.
 
-## Four routes to try
+## Five routes to try
 
 ### 01 · Fly through Dawn Station
 
@@ -37,7 +37,7 @@ Press **G** during boarding to engage flight assist. Once airborne, press **C** 
 
 In free flight, press **J** to approach the wormhole. Press **J** again during the approach to resume manual control, then hold **X** to stop and watch the light bend. Fly through the sphere yourself or press **J** to resume guidance. The crossing takes about 12.7 seconds. **Enter** skips it.
 
-The Jilan system is open for observation only. Fly straight ahead after exiting the wormhole to see a translucent energy field and a distance indicator at the edge of the flight zone. Fly along the boundary or press **J** to return to Xihe. Landings are available only in Xihe.
+Fly straight ahead in Jilan to see the translucent field at the edge of the observation zone. Look to the right for Nadir, the black hole. **J** guides you back to Xihe, where you can land.
 
 ### 03 · Compare gravity on four worlds
 
@@ -60,13 +60,22 @@ Glare grows as you approach Xihe. Hold **Q** or **E**, or the **Roll left** or *
 
 The thermal shield stops inward motion about **15.13 km above the surface**. You can still fly along the shield or hold **S** to back away. Orbital distances and the initial distance to Xihe are 10 times their original values. For manual flight, full thrust reaches **660 m/s** and **Shift** boosts up to **1,525 m/s**.
 
+### 05 · Skim the accretion disc of Nadir
+
+After crossing to Jilan, press **B** or select Nadir on the **V** chart. **Enter** skips the approach. The ship climbs above the glowing disc, then banks down toward its edge. Watch the far side wrap above and below the shadow. Switch to **C** for a view from the cockpit.
+
+Press **B** again or steer to take over. The small plot predicts six seconds of coasting. Gravity keeps pulling when you brake. Compare the ship and base clocks, and watch the shields dip close to hot gas. **K** starts a dive. Press **R** before crossing the horizon to escape. Beyond it the signal fades and the game restores the last safe position from this flight.
+
+Distances use the horizon radius (Rs). Light bending uses a non-rotating black hole model. The flight controls, heating and clock rates are simplified for play.
+
 ## Controls
 
 | Mode | Keys and mouse |
 | --- | --- |
 | Model viewer | **1 / 2 / 3** show both models, the ship or the pilot. Drag to rotate, scroll to zoom, **0** to reset |
 | Flight | Drag to steer, **A / D** yaw, **↑ / ↓** pitch, **Q / E** roll, **Space / Z** move up or down |
-| Engines | **W / S** increase or decrease thrust, **Shift** boost, **X** brake to a stop |
+| Engines | **W / S** increase or decrease thrust, **Shift** boost, **X** brake |
+| Black hole in Jilan | **B** orbit or take over, **K** dive, **R** escape before crossing the horizon |
 | View and navigation | **C** cockpit view, right-drag to look around, **G** flight assist, **V** star map, **U** stellar observation, **J** wormhole, **L** landing menu |
 | Surface | **WASD** walk, **Shift** run, **Space** jump, **E** disembark or board nearby, **R** return automatically, **T** take off |
 | Sequences | **Enter** skip the current sequence. Press **P** to restart the route or return to the model viewer from the pause menu |
@@ -93,6 +102,7 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Interface language and translations | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | Flight controls and cockpit | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | Orbits, wormhole and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/barrier.js](src/barrier.js) |
+| Black hole, flight and instruments | [src/black-hole.js](src/black-hole.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) |
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
 | Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |
 

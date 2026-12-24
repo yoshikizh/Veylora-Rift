@@ -271,7 +271,9 @@ export function avionics(bay,mats,lid){
         g.fillStyle=i<19*(j&&!left?sim.shield/100:frac)?(i>=16?amber:cyan):'#293c45'
         g.fillRect(37+i*9+j*200,419,6,28)
       }
-      g.font='bold 21px monospace';g.fillStyle=sim.hot?amber:cyan;g.fillText(sim.hot?'THERMAL LIMIT':'●    SYSTEM NOMINAL',220,491)
+      const well=sim.well
+      g.font='bold 21px monospace';g.fillStyle=sim.hot||well.heat>.2?amber:cyan
+      g.fillText(well.locked?'LINK LOST':well.near?(left?'GRAV '+well.gravity.toFixed(1)+' M/S²':'TIME ×'+well.rate.toFixed(2)):sim.hot?'THERMAL LIMIT':'●    SYSTEM NOMINAL',220,491)
       map.needsUpdate=true
    }
  }

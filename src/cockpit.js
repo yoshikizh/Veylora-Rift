@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {cockpitMaterials,avionics,finish,hatchRail} from './avionics.js'
 import {accessLift} from './access.js'
-import {systems,solarGap,solarWarning} from './systems.js'
+import {systems,solarGap,solarWarning,nadir} from './systems.js'
 import {course} from './dynamics.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -90,7 +90,8 @@ export function cabin(ship,pilot){
  function draw(sim,guided=false){
     const speed=Math.round(sim.vel.length()),energy=Math.round(sim.energy),shield=Math.round(sim.shield)
     const observing=guided||solarGap(sim)<solarWarning
-    const goal=observing?systems[0].star.centre.toArray():sim.system?systems[1].gate.centre.toArray():course[sim.checkpoint]
+    const tracking=sim.system&&sim.well.watching
+    const goal=observing?systems[0].star.centre.toArray():tracking?nadir.centre.toArray():sim.system?systems[1].gate.centre.toArray():course[sim.checkpoint]
     let dx=0,dy=0
     if(goal){
       bearing.fromArray(goal).sub(sim.pos).normalize().applyQuaternion(inverse.copy(sim.renderQ).invert())
@@ -99,7 +100,8 @@ export function cabin(ship,pilot){
       const heading=Math.atan2(bearing.y,bearing.x)
       dx=Math.round(radius*Math.cos(heading));dy=Math.round(-radius*Math.sin(heading))
     }
-    const id=[speed,energy,shield,sim.system,sim.checkpoint,observing,Math.round(sim.throttle*100),sim.boost>.15,sim.hot,dx,dy].join()
+    const readout=tracking?'NADIR '+sim.well.range.toFixed(1)+' Rs':''
+    const id=[speed,energy,shield,sim.system,sim.checkpoint,observing,Math.round(sim.throttle*100),sim.boost>.15,sim.hot,dx,dy,readout].join()
     if(id===last)return
     secondary(sim)
     last=id
@@ -124,7 +126,7 @@ export function cabin(ship,pilot){
       ctx.strokeStyle='#081922';ctx.fillStyle='#9cfbff';ctx.beginPath()
       ctx.arc(373+dx,149+dy,9,0,PI*2);ctx.fill();ctx.stroke()
     }
-    const label=observing?'XIHE':sim.system?'RETURN':!goal?'FREE':sim.checkpoint===course.length-1?'STATION':'NAV 0'+(sim.checkpoint+1)
+    const label=observing?'XIHE':tracking?readout:sim.system?'RETURN':!goal?'FREE':sim.checkpoint===course.length-1?'STATION':'NAV 0'+(sim.checkpoint+1)
     ctx.fillStyle='#9fecff';ctx.fillText(label,373-ctx.measureText(label).width/2,285)
     tex.needsUpdate=true
  }

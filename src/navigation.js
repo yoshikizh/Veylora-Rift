@@ -1,7 +1,8 @@
 import {tr,onLanguageChange} from './i18n.js'
 import {Vector3 as V} from 'three'
 import {clearance,warningRange} from './barrier.js'
-import {systems,observationRadius,solarGap,solarWarning,solarLimit} from './systems.js'
+import {systems,observationRadius,solarGap,solarWarning,solarLimit,nadir} from './systems.js'
+import {wellDisplay} from './nadir-ui.js'
 const by=id=>document.getElementById(id)
 const put=(el,v)=>{if(el.textContent!==v)el.textContent=v}
 const dist=d=>d>1000?(d/1000).toFixed(2)+' km':Math.ceil(d)+' m'
@@ -9,7 +10,7 @@ const svg=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke
 const logo=svg('<ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-27 12 12)"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="6" r="1.75" fill="currentColor"/>')
 const vortex=svg('<path d="M1 12C6-1 22 3 19 12S5 22 5 13 17 7 15 13 8 13 11 12M23 12c-4 12-20 11-21 2"/>')
 const sunIcon=svg('<circle cx="12" cy="12" r="5"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>')
-export function navigation(sim,cam,{jump,land,chart,skip,sun}){
+export function navigation(sim,cam,{jump,land,chart,skip,sun,nadir:guide}){
  const panel=by('flight')
  by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="system-map" data-tip="map" data-shortcut="V">'+logo+'<span></span><kbd>V</kbd></button>')
  by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="f-sun">'+sunIcon+'<span></span><kbd>U</kbd></button>')
@@ -36,16 +37,18 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun}){
  const root=by('sky-tags'),path=by('jump-path'),leg=by('jump-phase'),left=by('jump-distance')
  button.onclick=jump;system.onclick=chart;by('close-map').onclick=chart;by('chart-jump').onclick=jump
  by('jump-skip').onclick=skip
+ const monitor=wellDisplay(panel,sim,guide)
+ const blackHole=()=>guide('approach')
  let last=-1
- const objects=systems.map((sys,i)=>[...sys.planets,sys.star,sys.gate].map((body,j)=>{
+ const objects=systems.map((sys,i)=>[...sys.planets,sys.star,sys.gate,...(i?[nadir]:[])].map((body,j)=>{
     const star=j===4,gate=j===5,moon=body.type===2
     const node=document.createElement('button')
-    node.className='celestial'+(moon?' lunar':gate?' vortex':'')
+    node.className='celestial'+(moon?' lunar':gate||body===nadir?' vortex':'')
     node.style.setProperty('--body',body.color||(gate?'#ceb2ff':i?'#a6eaff':'#ffcd81'))
     node.innerHTML='<i></i><span></span>'+(!i&&!gate&&!star?'<kbd>'+(j+1)+'</kbd>':'')
-    const title=()=>node.title=gate?tr('guideRift'):i?tr('openMap'):star?tr('starTip')+' (U)':tr('landOn',tr(body.name))
+    const title=()=>node.title=gate?tr('guideRift'):body===nadir?tr('bhKey'):i?tr('openMap'):star?tr('starTip')+' (U)':tr('landOn',tr(body.name))
     title();onLanguageChange(title)
-    node.onclick=gate?jump:i?chart:star?sun:()=>land(j)
+    node.onclick=gate?jump:body===nadir?blackHole:i?chart:star?sun:()=>land(j)
     node.hidden=true;root.append(node)
     return {body,node,label:node.querySelector('span'),moon,star,gate}
  }))
@@ -64,16 +67,17 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun}){
    const rad=depth<=0?0:throat.r*focal/Math.sqrt(Math.max(.01,depth*depth-throat.r**2))
    const inspecting=rad>h*.155&&Math.hypot(gx-w*.5,gy-h*.5)<rad+h*.27
    panel.classList.toggle('at-lens',inspecting)
-   const priority=index?[5,4,0,1,2,3]:[2,5,4,0,1,3]
+   const priority=index?[6,5,4,0,1,2,3]:[2,5,4,0,1,3]
    for(const j of priority){
      const {body,node,label,moon,star,gate}=list[j]
      const delta=dir.copy(body.centre).sub(sim.pos)
      const range=delta.length()
      eye.copy(delta).sub(cam.position).normalize()
      screen.copy(delta).applyMatrix4(cam.matrixWorldInverse)
-     const radius=body.r*h/(-2*screen.z*Math.tan(cam.fov*Math.PI/360))
+     const radius=body.r*(body===nadir?5.75:1)*focal/-screen.z
      node.hidden=true
-     if(screen.z>-.1||range<body.r*1.26||radius<5||(w<650&&!moon&&!gate&&!star))continue
+     if(screen.z>-.1||range<body.r*1.26||radius<5||(w<650&&!moon&&!gate&&!star&&body!==nadir))continue
+     if(index&&sim.well.watching&&!gate)continue
      const obscured=list.some(({body:b,gate:isGate})=>{
         if(body===b||isGate)return false
         const axis=screenTemp.copy(b.centre).sub(sim.pos).sub(cam.position)
@@ -84,7 +88,7 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun}){
      screen.copy(delta).project(cam)
      const x=(screen.x+1)*w*.5,y=(1-screen.y)*h*.5
      if(x<4||x>w-4||y<0||y>h)continue
-     const width=gate?152:star?102:moon?119:98
+     const width=gate||body===nadir?152:star?102:moon?119:98
      const anchorX=Math.max(12+width*.5,Math.min(w-12-width*.5,x))
      const limit=panel.classList.contains('cockpit')?h*.585:h*.765
      const high=y-radius-15,low=y+radius+15
@@ -102,7 +106,7 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun}){
         if(placed.some(a=>Math.abs(anchorX-a[0])<(a[2]+width)*.5+6&&Math.abs(yy-a[1])<28))continue
         placed.push([anchorX,yy,width]);node.hidden=false
         node.style.transform='translate('+Math.round(anchorX)+'px,'+Math.round(yy)+'px) translate(-50%,-50%)'
-        put(label,gate?tr('rift')+' '+dist(range):star?tr('star',tr(body.name)):tr(body.name))
+        put(label,gate?tr('rift')+' '+dist(range):body===nadir?tr('bhName')+'  B':star?tr('star',tr(body.name)):tr(body.name))
         break
      }
    }
@@ -122,6 +126,7 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun}){
       put(system.querySelector('span'),tr('mapLabel',tr(sys.star.name)))
    }
    panel.classList.toggle('jumping',!!trip)
+   monitor(index&&!trip)
    const margin=index?clearance(sim):Math.max(0,solarGap(sim))
    warning.hidden=!!trip||margin>=(index?warningRange:solarWarning)
    put(by('f-sun').querySelector('span'),tr(guide?'takeOver':'observe'))
@@ -146,7 +151,7 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun}){
       put(by('jump-skip'),guided?tr('takeOver')+'  J':tr('skipJump')+'  ↵')
       by('passage').querySelector('i').style.width=(guided?trip.u*.43:.43+trip.u*.57)*100+'%'
    }else if(sheet.hidden){
-      if(index)put(by('f-distance'),dist(sim.pos.distanceTo(sys.gate.centre)))
+      if(index&&!sim.well.watching)put(by('f-distance'),dist(sim.pos.distanceTo(sys.gate.centre)))
       tags(index)
    }
  }
@@ -159,7 +164,12 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun}){
     put(sheet.querySelector('.map-key span:last-child'),tr(id?'mapScale':'heatRing'))
     put(by('chart-jump').querySelector('span'),tr('jumpTo',tr(systems[1-id].name)))
     const items=by('world-items');items.replaceChildren()
-    if(!id){
+    if(id){
+       const row=document.createElement('button')
+       row.className='map-row';row.style.setProperty('--ink',nadir.color)
+       row.innerHTML='<i></i><b>'+tr('寂渊')+'</b><small>'+tr(sim.well.mode?'takeOver':'bhObserve')+'</small><em>B ↗</em>'
+       row.onclick=blackHole;items.append(row)
+    }else{
        const row=document.createElement('button')
        row.className='map-row';row.style.setProperty('--ink','#ffbf72')
        row.innerHTML='<i></i><b>'+tr(sys.star.name)+'</b><small>'+tr('observe')+'</small><em>U ↗</em>'
@@ -176,6 +186,7 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun}){
  }
  function reset(){
    map(false);last=-1
+   monitor(false)
    panel.classList.remove('jumping','abroad','at-lens','observing')
    for(const obj of objects.flat())obj.node.hidden=true
  }
@@ -215,6 +226,11 @@ function diagram(canvas,sys,sim){
     c.fillStyle='#97d4ff1b';c.strokeStyle='#97d4ffb7';c.lineWidth=2
     c.beginPath();c.arc(x,y,observationRadius*scale,0,2*Math.PI);c.fill();c.stroke()
     text(tr('vista'),x,y-observationRadius*scale-13,'#a3dfff','center')
+    const [bx,by]=project(nadir.centre)
+    c.fillStyle='#01040b';c.strokeStyle=nadir.color;c.lineWidth=3
+    c.beginPath();c.arc(bx,by,10,0,2*Math.PI);c.fill();c.stroke()
+    c.beginPath();c.ellipse(bx,by,23,5,-.35,0,2*Math.PI);c.stroke()
+    text(tr('bhName'),bx+34,by-12,nadir.color,'left')
  }else{
     c.strokeStyle='#ffb564ac';c.setLineDash([9,6]);c.lineWidth=2.5
     c.beginPath();c.arc(600,477,solarLimit*scale,0,2*Math.PI);c.stroke();c.setLineDash([])

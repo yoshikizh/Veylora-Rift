@@ -42,6 +42,12 @@ add(other,'云环',5,[-14370,-4980,-24300],2040,'#78d1ff')
 add(other,'绯岚',6,[5340,3040,-18900],1460,'#dd9bff')
 add(other,'青隙',3,[-17200,5630,-32400],1890,'#5fdfd4')
 export const observationRadius=3550
+// Keep the whole encounter inside the remote observation sphere. The direct
+// course out of the wormhole stays outside even the weak edge of the field.
+export const nadir={
+ name:'寂渊',centre:new V(1160,28,-1840),r:52,
+ normal:new V(-.075,1,.138).normalize(),color:'#ffbd76'
+}
 export const exitPoint=sys=>sys.gate.centre.clone().add(new V(0,0,-sys.gate.r*2.75))
 export const systems=[home,other]
 export function locate(sys,t){
@@ -67,6 +73,10 @@ export function heading(dir){
 export function corridor(sys,start,end,target=null){
  const points=[start.clone(),end.clone()]
  const guards=[sys.star,...sys.planets].filter(o=>o.centre!==target)
+ if(sys===other){
+   if(target===nadir.centre)guards.push(sys.gate)
+   else guards.push({centre:nadir.centre,r:nadir.r*6})
+ }
  for(let i=0;i<points.length-1&&points.length<64;){
    const a=points[i],b=points[i+1],leg=b.clone().sub(a),length=leg.length()
    if(length<.05){i++;continue}
