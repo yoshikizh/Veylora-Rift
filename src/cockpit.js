@@ -141,11 +141,12 @@ export function cabin(ship,pilot){
     const b=new Q().setFromRotationMatrix(new T.Matrix4().extractRotation(basis))
     joints.set(bone.name,{bone,b,inv:b.clone().invert(),rest:bone.quaternion.clone()})
  }
- const euler=new T.Euler(),q=new Q()
- function bend(name,x,y=0,z=0){
+ const euler=new T.Euler(),q=new Q(),posture=new Q()
+ function bend(name,x,y=0,z=0,weight=1){
     const {bone,b,inv,rest}=joints.get(name)
     q.setFromEuler(euler.set(x,y,z))
-    bone.quaternion.copy(rest).multiply(inv).multiply(q).multiply(b)
+    posture.copy(rest).multiply(inv).multiply(q).multiply(b)
+    bone.quaternion.slerp(posture,weight)
  }
  const seat=new T.Group();seat.name='Pilot seat';ship.add(seat)
  const lift=accessLift(ship,seat,hinge,mats,bend)
@@ -189,14 +190,19 @@ export function cabin(ship,pilot){
  }
  function transfer(u,clock){blink(clock);lift.ride(u,clock,true)}
  function hideSeat(){seat.visible=false;hinge.rotation.z=0;lift.hide()}
- function jumpPose(f){
+ function jumpPose(f,compression){
+    // Blend out of the current stride on lift-off. On landing, absorb the
+    // drop at the knees and counter-rotate both boots to keep the soles flat.
+    const weight=f+compression
+    bend('Thorax',.075*f+.21*compression,0,-.055*f,weight)
     for(const sign of [-1,1]){
       const side=sign>0?'L':'R'
-      bend('Thigh'+side,(-.44+.24*sign)*f,0,sign*.065*f)
-      bend('Shin'+side,(.82-.18*sign)*f)
-      bend('Boot'+side,-.34*f)
-      bend('UpperArm'+side,-.17*f,0,sign*(.14+.65*f))
-      bend('Forearm'+side,-.24-.45*f)
+      const tuck=compression>0
+      bend('Thigh'+side,tuck?-.435:-.44+.24*sign,0,sign*.065,weight)
+      bend('Shin'+side,tuck?.885:.82-.18*sign,0,0,weight)
+      bend('Boot'+side,tuck?-.45:-.34,0,0,weight)
+      bend('UpperArm'+side,tuck?.21:-.17,0,sign*(tuck?.35:.67+.1*sign),weight)
+      bend('Forearm'+side,tuck?-.54:-.69,0,0,weight)
     }
  }
  function unmount(){

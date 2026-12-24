@@ -4,7 +4,7 @@ import {loadCabin} from './avionics.js'
 import {loadRock} from './geology.js'
 import {drives} from './particles.js'
 import {flight} from './flight.js'
-import {startAtZero} from './animation.js'
+import {playAction,startAtZero} from './animation.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
@@ -76,15 +76,31 @@ async function main(){
     o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true
     const m=o.material
     if(m.name.includes('Pressure glass')){
-       m.transparent=true;m.opacity=.161;m.depthWrite=false;m.side=T.FrontSide
+       m.transparent=true;m.opacity=.065;m.depthWrite=false;m.side=T.FrontSide
        m.roughness=.14;m.metalness=.23;m.envMapIntensity=1.18
+       // Preserve the view of the eyes through the centre of the pane.
+       // Reflections build up at a grazing angle and along the curved brow.
+       m.onBeforeCompile=shader=>{
+          shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+             vec3 eyeRay = isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition);
+             float rim = pow(1. - clamp(dot(normal, eyeRay), 0., 1.), 1.85);
+             float brow = smoothstep(.26,.78,normal.y);
+             float glint = smoothstep(.63,2.6,max(outgoingLight.g, outgoingLight.b));
+             diffuseColor.a = min(.78, diffuseColor.a + .57*rim + .19*brow + .23*glint);
+             #include <opaque_fragment>
+          `)
+       }
        o.castShadow=false;o.renderOrder=1
     }
     if(m.name.includes('Skin / commander')){
-       m.color.set(0xf4ded4);m.envMapIntensity=.66;m.roughness=.61
+       m.color.set(0xffe1ca);m.envMapIntensity=.54;m.roughness=.54
     }
     if(mats.has(m))return
     mats.add(m)
+    if(m.name.startsWith('Pressure /')){
+       m.color.set(0xe9e5dd);m.envMapIntensity=.66
+       m.normalScale.multiplyScalar(1.19)
+    }
     if(/sapphire|Cobalt/i.test(m.name)){m.metalness=.58;m.roughness=.16;m.envMapIntensity=1.05}
     if(m.map){
       const samples=Math.min(8,renderer.capabilities.getMaxAnisotropy())
@@ -115,6 +131,10 @@ async function main(){
  character.animations.forEach(clip=>{
     clips[clip.name]=mixer.clipAction(startAtZero(clip))
  })
+ for(const gesture of [clips.Wave,clips.Salute]){
+    gesture.setLoop(T.LoopOnce,1)
+    gesture.clampWhenFinished=true
+ }
  let active,mode=0,spin=false,wire=false,tags=false,power=false,split=false,tour=false,tourAt=0,stage=-1,phase=0
  let shipScale,personScale,shipPos=new V(),personPos=new V()
  let rotX=0,rotY=0,zoom=1,tx=0,ty=0,tz=1,thrust=0,dist=0,time=0,drag=null
@@ -126,11 +146,8 @@ async function main(){
  }
  function act(name,fade=.28){
     const next=clips[name];if(!next)return
-    if(active!==next){
-       if(active)active.fadeOut(fade)
-       next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(active?fade:0).play()
-       active=next
-    }else next.reset().play()
+    playAction(active,next,fade,name==='Wave'?.88:name==='Salute'?.94:1)
+    active=next
     actionId=name
  }
 
@@ -141,6 +158,12 @@ async function main(){
     thrust=dist=rotX=rotY=0
     paint(.001,true)
  }})
+ mixer.addEventListener('finished',({action})=>{
+    if(!sim.active&&action===active&&(action===clips.Wave||action===clips.Salute)){
+       act('Idle',.24)
+       actions()
+    }
+ })
  function launch(explore=false){
     if(sim.active)return
     reset();showTags(false);wireMode(false)
@@ -169,7 +192,7 @@ async function main(){
  tag('cockpit',ship.getObjectByName('KITE_Canopy')||ship,0,1.72,1.95)
  tag('drive',ship.getObjectByName('KITE_Drive_R')||ship,2.53,.28,-5)
  tag('wing',ship.getObjectByName('KITE_Wing_R')||ship,5.72,.29,-3.82)
- tag('hinge',pilot,-.36,5.594,.04)
+ tag('hinge',pilot,-.36,5.481,.04)
  tag('pack',pilot,-.22,4.28,-.58)
  tag('boots',pilot,.3,.23,.34)
  function actions(){
@@ -319,7 +342,7 @@ async function main(){
     const narrow=mobile&&aspect<.74
     let area=duo?[.078,.192,.681,.811]:[.207,.16,.925,.844]
     let px=duo?.812:.516,py=duo?.518:.503
-    let ps=duo?Math.min(.748,.487*aspect):1.102
+    let ps=duo?Math.min(.792,.505*aspect):1.102
     if(mobile){
        area=narrow?(duo?[.045,.276,.95,.56]:[.055,.28,.945,.793]):(duo?[.037,.335,.663,.762]:[.052,.333,.948,.783])
        px=duo?(narrow?.668:.813):.5;py=duo?(narrow?.685:.554):.557
@@ -331,7 +354,7 @@ async function main(){
     const pitch=.388+(tour||spin?rotX:0),yaw=-.954+(tour||spin?rotY:0)
     let [sx,shipTarget]=frameCraft(yaw,pitch,.133,area)
     focus=lerp(focus,+(detail&&mode===2),ease)
-    pilot.position.y=-3.13-2.025*focus
+    pilot.position.y=-3.13-2.06*focus
     const personTarget=pos(px,py,14)
     if(mode===2){sx=0;shipTarget.x=-7*aspect}
     if(mode===1){ps=0;personTarget.x=7*aspect}
@@ -340,10 +363,10 @@ async function main(){
     shipPos.lerp(shipTarget,ease);personPos.lerp(personTarget,ease)
     hull.visible=shipScale>.002;person.visible=personScale>.002
     hull.position.copy(shipPos);hull.position.y+=Math.sin(time*.81)*.063;hull.position.x-=thrust*.24
-    person.position.copy(personPos);person.position.y+=Math.sin(time*1.34+.1)*(duo?.113:.027)
+    person.position.copy(personPos)
     hull.rotation.set(.388+rotX,-.954+rotY,.133+.012*Math.sin(time*.61),'ZXY')
     hull.scale.setScalar(shipScale)
-    person.rotation.set(.047+rotX,(duo?-.3:-.12)+rotY,(duo?-.113:0)+.018*Math.sin(time),'ZXY')
+    person.rotation.set(.029+rotX,(duo?-.29:-.2)+rotY,0,'ZXY')
     person.scale.setScalar(personScale)
     for(const c of separated)c.o.position.copy(c.v).multiplyScalar(dist)
     exhaust(phase,thrust)

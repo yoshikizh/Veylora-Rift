@@ -10,3 +10,15 @@ export function startAtZero(clip) {
   clip.resetDuration()
   return clip
 }
+
+// Walk and run both start on the right heel. Preserve that contact when
+// changing tempo, even though their baked cycles have different lengths.
+export function playAction(previous, next, fade, rate = 1) {
+  const gait = action => action && ['Walk','Run'].includes(action.getClip().name)
+  const phase = gait(previous) && gait(next) ? previous.time / previous.getClip().duration : 0
+  if (previous && previous !== next) previous.fadeOut(fade)
+  next.reset().setEffectiveTimeScale(rate).setEffectiveWeight(1)
+  next.time = phase * next.getClip().duration
+  if (previous && previous !== next) next.fadeIn(fade)
+  next.play()
+}

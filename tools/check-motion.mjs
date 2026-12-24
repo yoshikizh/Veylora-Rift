@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {AnimationMixer,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {startAtZero} from '../src/animation.js'
+import {playAction,startAtZero} from '../src/animation.js'
 
 // Use the real pilot skeleton and animation accessors, without GPU or DOM textures.
 const glb=readFileSync(new URL('../public/models/pip.glb',import.meta.url))
@@ -68,3 +68,12 @@ for(const clip of animations){
     if(clip.name==='Wave')assert.ok(points[17].distanceTo(points[23])>.12,'wave motion')
   }
 }
+
+// Keep the same support foot when Shift changes the stride length.
+mixer.stopAllAction()
+const walk=mixer.clipAction(animations.find(c=>c.name==='Walk'))
+const run=mixer.clipAction(animations.find(c=>c.name==='Run'))
+playAction(null,walk,0)
+mixer.update(walk.getClip().duration*.63)
+playAction(walk,run,.14)
+assert.ok(Math.abs(run.time/run.getClip().duration-.63)<1e-5,'running phase matches walk')

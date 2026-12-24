@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {playAction} from './animation.js'
 import {tr,onLanguageChange} from './i18n.js'
 import {approachHeight,worlds,pad,contact,Passage,Walker,spawn,sampleHeight} from './survey.js'
 import {approachRoute} from './return-path.js'
@@ -22,7 +23,7 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
  const head=rig?.bones.findIndex(b=>b.name==='Head')??-1
  const visor=new T.PointLight(0xffebd2,.0037,.209)
  visor.name='Visor reading light'
- if(head>=0)visor.position.set(.061,5.871,.49).applyMatrix4(rig.boneInverses[head])
+ if(head>=0)visor.position.set(.061,5.758,.49).applyMatrix4(rig.boneInverses[head])
  const view=landingUI(renderer,begin,()=>chart(false),id=>{if(id!=='pass-skip')stop();button(id)},()=>{stop();jumpQueued=true},play,stop)
  function play(){
     if(blocked()||!choosing)return
@@ -41,7 +42,7 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
  let m='',choosing=false,site,level,pass,walker,t=0,span=0,force=0,boost=0,wind=0
  const walkTilt=.077
  let parkTilt=.224
- let yaw=0,tilt=0,zoom=0,jumpQueued=false,stepCycle=0,pose='',lastTouch=-5
+ let yaw=0,tilt=0,zoom=0,jumpQueued=false,pose='',lastTouch=-5
  function chart(open){
     if(m||blocked())return
     choosing=open;clear();view.map(open,visited,surveyed);audio.cue('click')
@@ -92,7 +93,7 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
    level.scene.add(actor);actor.add(pilot)
    actor.scale.setScalar(.303);actor.position.copy(spawn);actor.rotation.y=PI
    pilot.position.set(0,0,0);pilot.rotation.set(0,0,0);pilot.scale.setScalar(1)
-   yaw=0;tilt=walkTilt;zoom=4.65;jumpQueued=false;stepCycle=0;pose=''
+   yaw=0;tilt=walkTilt;zoom=4.65;jumpQueued=false
    clips.Idle.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play()
    pose='Idle';mixer.update(0)
  }
@@ -227,26 +228,36 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
     wind=Math.max(0,1-Math.abs(elapsed)/3.6)
     if(t>=span){if(out)finish();else park()}
  }
- function approachLift(dt){
-    const run=routeLength>3
-    const next=run?'Run':'Walk'
+ // Distance covered per full cycle in model units, from the planted part
+ // of the MK8 foot curves (fore-aft travel divided by stance time fraction).
+ const travel={Walk:2*1.16/.61,Run:2*1.33/.315}
+ function movePilot(next,distance,dt){
+    const action=clips[next]
     if(pose!==next){
-       clips[pose].fadeOut(.15)
-       clips[next].reset().setEffectiveTimeScale(run?1.51:1.66).setEffectiveWeight(1).fadeIn(.15).play()
+       playAction(clips[pose],action,.14)
        pose=next
     }
+    if(next!=='Idle'&&dt>0){
+       const cycles=distance/(actor.scale.x*travel[next])
+       const duration=action.getClip().duration
+       action.setEffectiveTimeScale(cycles*duration/dt)
+       const phase=action.time/duration
+       if(Math.floor(2*(phase+cycles))>Math.floor(2*phase))audio.cue('step')
+    }
+    mixer.update(dt)
+ }
+ function approachLift(dt){
     let d=routeLength*t/legSeconds,i=0
     while(i<route.length-2&&d>route[i].distanceTo(route[i+1])){
        d-=route[i].distanceTo(route[i+1]);i++
     }
     const p=route[i],q=route[i+1],left=legSeconds-t
+    const x=actor.position.x,z=actor.position.z
     actor.position.lerpVectors(p,q,clamp(d/Math.max(1e-6,p.distanceTo(q)),0,1))
     actor.position.y=sampleHeight(site.type,actor.position.x,actor.position.z)
     const turn=smoothAngle(Math.atan2(q.x-p.x,q.z-p.z),PI,1-s(left,0,.32))
     actor.rotation.y=smoothAngle(actor.rotation.y,turn,1-Math.exp(-dt*14))
-    stepCycle+=dt*(run?4.5:3.07)
-    if(stepCycle>=1){stepCycle%=1;audio.cue('step')}
-    mixer.update(dt)
+    movePilot(routeLength>3?'Run':'Walk',Math.hypot(actor.position.x-x,actor.position.z-z),dt)
     const f=s(t,0,Math.min(.68,legSeconds))
     target.copy(startFocus).lerp(hip.copy(actor.position).add(new V(0,1.04,0)),f)
     offset.copy(actor.position).add(new V(-3,3.1,-4.6)).lerp(liftStart,1-s(left,0,1.3))
@@ -299,21 +310,15 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
       if(a.launched)audio.cue('hop')
       if(a.landed){audio.cue('step');lastTouch=clock}
    }
-   const next=!a.ground?'Idle':a.speed>2.94?'Run':a.speed>.23?'Walk':'Idle'
-   if(next!==pose){
-      clips[pose].fadeOut(.14)
-      clips[next].reset().setEffectiveWeight(1).fadeIn(.14).play();pose=next
-   }
-   if(next!=='Idle'){
-      const rate=next==='Run'?1.56:1.66
-      clips[next].setEffectiveTimeScale(rate)
-      stepCycle+=dt*rate*(next==='Run'?3:1.85)
-      if(stepCycle>=1){stepCycle%=1;audio.cue('step')}
-   }
+   const travelled=Math.hypot(a.pos.x-actor.position.x,a.pos.z-actor.position.z)
+   const speed=dt>0?travelled/dt:a.speed
+   const next=!a.ground?'Idle':speed>2.94?'Run':speed>.23?'Walk':'Idle'
+   movePilot(next,travelled,dt)
    actor.position.copy(a.pos);actor.rotation.y=a.yaw
-   actor.position.y-=.091*(1-s(clock-lastTouch,0,.19))
-   mixer.update(dt)
-   if(!a.ground)cockpit.jumpPose(s(a.air,0,.53))
+   const since=clock-lastTouch
+   const compression=a.ground?s(since,0,.067)*(1-s(since,.067,.235)):0
+   actor.position.y-=.068*compression
+   if(!a.ground||compression>0)cockpit.jumpPose(s(a.air,0,.53),compression)
    jets.visible=!a.ground&&a.vel.y>1.48
    if(jets.visible)for(const j of micro)j(clock,.48,a.air/.303+3.4)
    cockpit.deploy(1-s(a.pos.distanceTo(spawn),.6,2.45))
