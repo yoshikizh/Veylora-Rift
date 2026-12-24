@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.25**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
+**开发版 v0.1.26**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
 
 从驾驶舱望出去，虫洞里那颗蓝白色恒星属于另一个星系。你可以在球面外刹停，看背景星光沿边缘弯曲，也可以直接飞进去。返航后，试着穿过沧澜星的云层，把星鸢号停在潮汐海岸。
 
@@ -10,17 +10,19 @@
 
 ## 实机演示
 
-**[▶ 坠入黑洞「寂渊」· 0:40](media/nadir-dive.mp4?raw=true)** · [高清截图](media/nadir-dive.jpg)
+**[▶ 穿越虫洞，进入光速巡航 · 0:30](media/wormhole.mp4?raw=true)** · [高清截图](media/wormhole.jpg)
 
-[![星鸢号侧倾穿过寂渊的吸积盘，远处的星光沿黑洞边缘弯成弧线](media/nadir-preview.webp)](media/nadir-dive.mp4?raw=true)
+[![星鸢号进入球形虫洞，在蓝色星轨间加速，随后抵达霁蓝星系](media/rift-preview.webp)](media/wormhole.mp4?raw=true)
 
-第 26 秒，星鸢号越过事件视界。最后 14 秒是对视界内景象的想象。点击动图查看带游戏原声的 **1080p** 完整演出。
+记住球里那颗蓝白色的恒星。星鸢号在 **0:05** 穿过球面，**0:21** 达到模拟光速，**0:28** 抵达霁蓝星系。点击 3 倍速预览，观看保留游戏原声的 1080p 完整飞行。
 
-| [▶ 近距离观测羲和 · 0:15](media/xihe-approach.mp4?raw=true) · [截图](media/xihe-approach.jpg) | [▶ 穿越虫洞 · 0:18](media/wormhole.mp4?raw=true) · [截图](media/wormhole.jpg) |
+**竖屏短片 · 0:20** · [简体中文](media/wormhole-zh.mp4?raw=true) · [English](media/wormhole-en.mp4?raw=true) · [日本語](media/wormhole-ja.mp4?raw=true)
+
+| [▶ 坠入黑洞「寂渊」· 0:40](media/nadir-dive.mp4?raw=true) · [截图](media/nadir-dive.jpg) | [▶ 近距离观测羲和 · 0:15](media/xihe-approach.mp4?raw=true) · [截图](media/xihe-approach.jpg) |
 | :---: | :---: |
-| [![星鸢号迎着羲和飞行，热屏障在弧形日珥前亮起](media/xihe-preview.webp)](media/xihe-approach.mp4?raw=true) | [![星鸢号接近球形虫洞，穿过隧道后抵达霁蓝星系](media/rift-preview.webp)](media/wormhole.mp4?raw=true) |
+| [![星鸢号侧倾穿过寂渊的吸积盘，远处的星光沿黑洞边缘弯成弧线](media/nadir-preview.webp)](media/nadir-dive.mp4?raw=true) | [![星鸢号迎着羲和飞行，热屏障在弧形日珥前亮起](media/xihe-preview.webp)](media/xihe-approach.mp4?raw=true) |
 
-羲和与虫洞的动图均为 3 倍速预览。点击标题下载带游戏原声的 **1080p MP4** 完整短片。
+在寂渊短片的 **0:26**，星鸢号越过事件视界。最后 14 秒是对视界内景象的想象。羲和动图为 3 倍速预览。
 
 | [▶ 沧澜星 · 海岸着陆 · 0:14](media/tidal-landing.mp4?raw=true) | [▶ 霜月 · 低重力探索 · 0:12](media/frost-moon.mp4?raw=true) | [▶ 飞越曙光站 · 0:16](media/dawn-station.mp4?raw=true) |
 | :---: | :---: | :---: |

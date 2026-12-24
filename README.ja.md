@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.25** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
+**開発版 v0.1.26** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
 
 宇宙船 KITE-07 で球状のワームホールに近づき、手前で機体を止めてみてください。縁に沿って星の光が曲がり、球の中には別の恒星系の青白い太陽が見えます。帰りは蒼い海が広がる「滄瀾星」に降り立ち、海岸と氷の衛星「霜月」でジャンプの滞空時間を比べてみましょう。
 
@@ -10,17 +10,19 @@
 
 ## プレイ映像
 
-**[▶ ブラックホール「寂淵」へ降下 · 0:40](media/nadir-dive.mp4?raw=true)** · [高解像度の画像](media/nadir-dive.jpg)
+**[▶ ワームホールを抜けて光速へ · 0:30](media/wormhole.mp4?raw=true)** · [高解像度の画像](media/wormhole.jpg)
 
-[![光り輝く降着円盤を突き抜ける KITE-07 と、ブラックホール「寂淵」の縁に沿って曲がる星の光](media/nadir-preview.webp)](media/nadir-dive.mp4?raw=true)
+[![球状のワームホールに入った KITE-07 が青い光の筋の中で加速し、霽藍星系に到着する様子](media/rift-preview.webp)](media/wormhole.mp4?raw=true)
 
-開始から 26 秒で KITE-07 は事象の地平面を越えます。最後の 14 秒は、その先でパイロットが見る光景を想像して描きました。プレビューをクリックすると、ゲーム音声付きの **1080p** 映像を全編ご覧いただけます。
+球の中に見える青白い星にご注目ください。KITE-07 は **0:05** に球面を通過し、**0:21** にゲーム内の光速に達し、**0:28** に霽藍星系へ到着します。3 倍速のプレビューをクリックすると、ゲーム音声付きの 1080p 映像を全編ご覧いただけます。
 
-| [▶ 恒星「羲和」に接近 · 0:15](media/xihe-approach.mp4?raw=true) · [画像](media/xihe-approach.jpg) | [▶ ワームホールを抜けて · 0:18](media/wormhole.mp4?raw=true) · [画像](media/wormhole.jpg) |
+**縦型ショート動画 · 0:20** · [日本語](media/wormhole-ja.mp4?raw=true) · [English](media/wormhole-en.mp4?raw=true) · [简体中文](media/wormhole-zh.mp4?raw=true)
+
+| [▶ ブラックホール「寂淵」へ降下 · 0:40](media/nadir-dive.mp4?raw=true) · [画像](media/nadir-dive.jpg) | [▶ 恒星「羲和」に接近 · 0:15](media/xihe-approach.mp4?raw=true) · [画像](media/xihe-approach.jpg) |
 | :---: | :---: |
-| [![KITE-07 が羲和に接近し、弧を描くプロミネンスの手前で熱防護シールドが光る](media/xihe-preview.webp)](media/xihe-approach.mp4?raw=true) | [![球状のワームホールに接近し、トンネルを抜けて別の恒星系に出る KITE-07](media/rift-preview.webp)](media/wormhole.mp4?raw=true) |
+| [![光り輝く降着円盤を突き抜ける KITE-07 と、ブラックホール「寂淵」の縁に沿って曲がる星の光](media/nadir-preview.webp)](media/nadir-dive.mp4?raw=true) | [![KITE-07 が羲和に接近し、弧を描くプロミネンスの手前で熱防護シールドが光る](media/xihe-preview.webp)](media/xihe-approach.mp4?raw=true) |
 
-「羲和」とワームホールのプレビューは 3 倍速です。各タイトルからゲーム音声付きの **1080p MP4** をダウンロードできます。
+寂淵の映像では **0:26** に機体が事象の地平面を越えます。最後の 14 秒は、その先の光景を想像して描いたものです。羲和のプレビューは 3 倍速です。
 
 | [▶ 海岸への着陸 · 0:14](media/tidal-landing.mp4?raw=true) | [▶ 霜月での低重力探査 · 0:12](media/frost-moon.mp4?raw=true) | [▶ 宇宙ステーションを通過 · 0:16](media/dawn-station.mp4?raw=true) |
 | :---: | :---: | :---: |
