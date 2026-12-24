@@ -146,10 +146,12 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun,nadir:guide}){
    if(trip){
       const guided=trip.mode==='approach'
       put(path,tr(systems[trip.origin].name)+'  →  '+tr(trip.target.name))
-      put(leg,tr(guided?'approach':trip.u<.19?'enterRift':trip.u<.82?'inRift':'arriving',tr(trip.target.name)))
-      put(left,guided?dist(sim.pos.distanceTo(trip.mouth.centre)):Math.round(trip.u*100)+'%')
+      const fast=trip.mode==='lightspeed'
+      by('passage').classList.toggle('light-speed',fast)
+      put(leg,tr(trip.phase,tr(trip.target.name)))
+      put(left,guided?dist(sim.pos.distanceTo(trip.mouth.centre)):fast?trip.light.speed.toFixed(3)+' c':Math.round(trip.progress*100)+'%')
       put(by('jump-skip'),guided?tr('takeOver')+'  J':tr('skipJump')+'  ↵')
-      by('passage').querySelector('i').style.width=(guided?trip.u*.43:.43+trip.u*.57)*100+'%'
+      by('passage').querySelector('i').style.width=(guided?trip.u*.43:.43+trip.progress*.57)*100+'%'
    }else if(sheet.hidden){
       if(index&&!sim.well.watching)put(by('f-distance'),dist(sim.pos.distanceTo(sys.gate.centre)))
       tags(index)

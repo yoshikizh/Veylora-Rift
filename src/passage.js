@@ -1,7 +1,25 @@
 import {Vector3 as V,MathUtils as M,Euler,Quaternion} from 'three'
 import {systems,gateRoute,heading,exitPoint,spaceFar,cruiseSpeed,maxSpeed,speedFactor} from './systems.js'
 
-export const duration=12.7
+// Preserve the throat's original timing. The second leg is a cinematic
+// speed scale, never a velocity applied to flight physics or collisions.
+export const tunnelDuration=12.7, lightDuration=10.3
+export const duration=tunnelDuration+lightDuration
+export const lightAt=3.25, brakeAt=7.45
+
+// Integral of smoothstep. Each star advances by the same distance at any FPS.
+function travel(t,start,end){
+   const u=M.clamp((t-start)/(end-start),0,1)
+   return (end-start)*u*u*u*(1-.5*u)+Math.max(0,t-end)
+}
+function lightProfile(t){
+   const up=M.smoothstep(t,0,lightAt),down=M.smoothstep(t,brakeAt,lightDuration)
+   const surge=pulseAt(t,lightAt,.34),brake=pulseAt(t,brakeAt+.47,.45)
+   const speed=up-down
+   const distance=travel(t,0,lightAt)-travel(t,brakeAt,lightDuration)
+   const fade=M.smoothstep(t,-1.55,.46)*(1-M.smoothstep(t,8.83,lightDuration))
+   return {t,speed,distance,fade,surge,brake}
+}
 export function pulseAt(u,peak,width){return Math.exp(-(((u-peak)/width)**2))}
 
 // Keep the central flight path, moon and mouth in view on narrow displays.
@@ -22,13 +40,20 @@ export class Jump {
    this.orientation=sim.renderQ.clone()
    this.range=sim.pos.distanceTo(this.mouth.centre)
    this.time=M.clamp(4.35+this.range*.00104,3.85,9.1)
-   this.swap=false;this.done=false
+   this.swap=false;this.done=false;this.light=null
    this.dir=new V();this.roll=new Quaternion()
    this.path=gateRoute(systems[this.origin],sim.pos).route
    this.length=this.path.getLength()
    this.end=Math.max(0,1-this.mouth.r*.999/Math.max(.1,this.length))
    if(manual||this.range<=this.mouth.r)this.capture(sim)
 
+ }
+ get inTransit(){return this.mode!=='approach'}
+ get progress(){return this.inTransit?Math.min(1,this.t/duration):this.u}
+ get phase(){
+    if(this.mode==='approach')return 'approach'
+    if(this.mode==='tunnel')return this.u<.19?'enterRift':'inRift'
+    return this.light.t<lightAt?'lightAccel':this.light.t<brakeAt?'lightCruise':'lightBrake'
  }
  capture(sim){
     this.mode='tunnel';this.t=this.u=0
@@ -59,7 +84,10 @@ export class Jump {
        sim.vel.copy(this.dir).multiplyScalar(Math.min(maxSpeed,(.09+10.92*u*(1-u)**2)*this.end*this.length/this.time))
        if(u===1||sim.pos.distanceTo(this.mouth.centre)<=this.mouth.r)this.capture(sim)
     }else{
-       this.u=Math.min(1,this.t/duration)
+       this.u=Math.min(1,this.t/tunnelDuration)
+       const elapsed=this.t-tunnelDuration
+       if(elapsed>=-1.55)this.light=lightProfile(Math.min(lightDuration,elapsed))
+       if(this.u===1)this.mode='lightspeed'
        if(this.u>=.54&&!this.swap){
           sim.system=1-this.origin
           sim.pos.copy(exitPoint(this.target))
@@ -67,14 +95,37 @@ export class Jump {
           sim.forward.set(0,0,-1);sim.up.set(0,1,0)
           this.swap=true
        }
-       if(this.u===1){
+       if(this.t>=duration){
           this.done=true
           this.stop(sim)
           sim.throttle=(sim.system?.036:.16)/speedFactor;sim.vel.copy(sim.forward).multiplyScalar(sim.throttle*cruiseSpeed)
        }
     }
  }
+ // Frame the vanishing point above the wings. A short push in precedes the
+ // snap to a wider lens. End on the exact chase transform for either system.
+ lightCamera(cam,frame){
+    const {t,speed,surge,brake}=this.light,base=lens(cam.aspect)
+    const sign=this.origin===0?-1:1
+    const beat=Math.sin(Math.PI*t/lightDuration)
+    const recoil=M.smoothstep(t,lightAt-.42,lightAt+.48)
+    const pull=M.smoothstep(t,0,lightAt-.28)*(1-recoil)
+    const coast=recoil*(1-M.smoothstep(t,brakeAt,lightDuration))
+    const kick=pulseAt(t,lightAt+.47,.72)*beat
+    const tremor=beat*(.02*coast+.089*surge+.035*brake)
+    const bank=sign*beat*(.14*Math.sin(t*1.04)-.08*speed)
+    const x=sign*beat*(1.84*Math.sin(.98*t)+.82*speed)
+    cam.position.set(x+tremor*Math.sin(97*t),5.9+base.rise-1.12*pull+.64*coast+tremor*Math.cos(115*t),
+       20.7-3.1*pull+4.85*coast+5.5*kick+1.5*brake*beat).multiplyScalar(base.range)
+    cam.quaternion.identity()
+    cam.rotateY(.025*x);cam.rotateX(-.14+.026*pull-.017*coast)
+    cam.rotateZ(-bank*.37)
+    frame.quaternion.setFromEuler(new Euler(.035*beat*Math.cos(2*t),.038*x,bank))
+    cam.fov=base.fov+(-6.4*pull+18*coast+17*kick+4.5*brake*beat)*(1-(base.fov-57)*.017)
+    cam.updateProjectionMatrix()
+ }
  camera(cam,frame,sim){
+   if(this.mode==='lightspeed')return this.lightCamera(cam,frame)
    const u=this.u,tunnel=this.mode==='tunnel'
    const f=tunnel?Math.sin(u*Math.PI):0
    const dive=tunnel?1:M.smoothstep(1-sim.pos.distanceTo(this.mouth.centre)/(this.mouth.r*6),0,.83)

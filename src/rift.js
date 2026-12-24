@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {duration} from './passage.js'
+import {tunnelDuration} from './passage.js'
 import {heading} from './systems.js'
 
 // Two independent radiance fields. The exit cubemap is an actual render of
@@ -150,7 +150,7 @@ export function transitFX(scene,clock,noise,field){
    uniform float progress,ratio;
    varying vec2 pos;
    void main(){
-      float u=progress,t=u*${duration.toFixed(2)};
+      float u=progress,t=u*${tunnelDuration.toFixed(2)};
       float envelope=smoothstep(0.,.21,u)*(1.-smoothstep(.7,.96,u));
       float spin=inward?1.:-1.;
       float rush=bell(u,.215,.075)+bell(u,.772,.044);
@@ -225,7 +225,7 @@ export function transitFX(scene,clock,noise,field){
      float u=progress;
      float surge=smoothstep(.095,.34,u)+smoothstep(.64,.85,u);
      float a=position.x+u*(inward?1.93:-1.93);
-     float d=fract(position.z-u*${(duration*.914).toFixed(2)}-surge*1.68)*391.+14.;
+     float d=fract(position.z-u*${(tunnelDuration*.914).toFixed(2)}-surge*1.68)*391.+14.;
      weight=smoothstep(.036,.194,u)*(1.-smoothstep(.69,.911,u))*(1.-smoothstep(94.,310.,d));
      float flare=.5+.5*cos(position.x*4.);
      if(gl_VertexID%2==0){d+=16.+flare*35.;weight*=.014;a+=.027;}

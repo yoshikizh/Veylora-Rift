@@ -7,7 +7,7 @@ import {systems,home,other,nadir,locate,gateEntry,systemSolids,gateRoute,exitPoi
         systemScale,solarGap,solarLimit,solarWarning,maxSpeed,cruiseSpeed,flightRadius,spaceFar} from '../src/systems.js'
 import {SolarApproach} from '../src/solar.js'
 import {energyField,clearance,standoff,warningRange} from '../src/barrier.js'
-import {Jump,duration} from '../src/passage.js'
+import {Jump,duration,tunnelDuration,lightDuration} from '../src/passage.js'
 import {FlightDynamics,obstacles,rocks} from '../src/dynamics.js'
 import {worlds,Passage,contact} from '../src/survey.js'
 import {language,locales,setLanguage,tr} from '../src/i18n.js'
@@ -226,17 +226,26 @@ for(const fps of [15,30,60,120]){
     cam.aspect=[.85,1.78,.64,1.3][n]
     if(n>1)sim.pos.copy(systems[index].gate.centre)
     const warp=new Jump(sim,n>1)
-    let toggles=0,captureFrames=0
-    for(let i=0;i<fps*24&&!warp.done;i++){
+    let toggles=0,captureFrames=0,lightFrames=0
+    const stages=new Set()
+    for(let i=0;i<fps*(duration+10)&&!warp.done;i++){
        if(warp.mode==='tunnel')captureFrames++
+       if(warp.mode==='lightspeed'){
+          lightFrames++
+          stages.add(warp.phase)
+          assert(warp.swap&&warp.light.speed>=0&&warp.light.speed<=1)
+          if(warp.phase==='lightCruise')assert.equal(warp.light.speed,1)
+       }
        const prev=sim.system
        warp.step(sim,1/fps);warp.camera(cam,frame,sim)
        toggles+=+(prev!==sim.system)
        assert(cam.position.toArray().every(Number.isFinite)&&cam.projectionMatrix.elements.every(Number.isFinite))
        assert(Math.abs(frame.quaternion.length()-1)<.001)
     }
-    assert.equal(duration,12.7)
-    assert(Math.abs(captureFrames/fps-duration)<=1.001/fps)
+    assert.equal(tunnelDuration,12.7)
+    assert.deepEqual([...stages],['lightAccel','lightCruise','lightBrake'])
+    assert(Math.abs(captureFrames/fps-tunnelDuration)<=1.001/fps)
+    assert(Math.abs(lightFrames/fps-lightDuration)<=1.001/fps)
     assert(warp.done&&toggles===1&&sim.system===1-index)
     const dest=systems[sim.system]
     assert(!gateEntry(dest.gate,sim.pos,sim.pos))
@@ -249,7 +258,18 @@ for(const fps of [15,30,60,120]){
     sim.elapsed=19
  }
 }
-console.log('Guided and manual round trips, flight controls and checkpoint preservation OK')
+for(const at of [2,tunnelDuration+4]){
+   sim.reset()
+   const crossing=new Jump(sim,true)
+   crossing.step(sim,at)
+   const progress=crossing.progress
+   crossing.step(sim,0)
+   assert.equal(crossing.progress,progress)
+   crossing.t=duration
+   crossing.step(sim,1/30)
+   assert(crossing.done&&crossing.swap&&sim.system===1)
+}
+console.log('Wormhole and light-speed round trips, skip and pause OK')
 
 // The shadow must shrink with distance. Check its apparent radius against
 // the critical impact parameter for a stationary observer outside 4.7 Rs.

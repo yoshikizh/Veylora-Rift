@@ -96,7 +96,10 @@
 #passage{position:absolute;left:var(--gutter);right:var(--gutter);bottom:var(--gap);display:flex;align-items:center;gap:24px}
 #passage strong{display:block;font-size:22px;margin-top:6px}
 #passage small{font:600 13px var(--font);color:#c6d3ff;letter-spacing:.13em}
-#jump-distance{font:600 17px Consolas}
+#jump-distance{font:600 17px Consolas,monospace;white-space:nowrap}
+#passage.light-speed #jump-distance{font-size:clamp(16px,1.75vw,26px);color:#d4f6ff;text-shadow:0 0 14px #4cafff,0 1px 4px #031226}
+#passage.light-speed .jump-line i{background:linear-gradient(90deg,#447df5,#8aeeff 90%,white);box-shadow:0 0 13px #55c7ff}
+#passage.light-speed .jump-line i::after{content:"";float:right;width:3px;height:9px;margin-top:-3px;background:white;box-shadow:0 0 10px #8de3ff}
 .jump-line{flex:1;height:3px;background:#dcb7ff50}
 .jump-line i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ae84ff,#9cf3ff);box-shadow:0 0 12px #b192ff}
 #flight #jump-skip{font-size:13px}

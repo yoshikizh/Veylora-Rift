@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.23** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.24** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -41,7 +41,7 @@ Press **G** during boarding to engage flight assist. Once airborne, press **C** 
 
 ### 02 · Cross the rift
 
-In free flight, press **J** to approach the wormhole. Press **J** again during the approach to resume manual control, then hold **X** to stop and watch the light bend. Fly through the sphere yourself or press **J** to resume guidance. The crossing takes about 12.7 seconds. **Enter** skips it.
+In free flight, press **J** to approach the wormhole. Press **J** again during the approach to resume manual control, then hold **X** to stop and watch the light bend. Fly through the sphere yourself or press **J** to resume guidance. The crossing lasts 23 seconds. After 12.7 seconds in the tunnel, the ship accelerates to a simulated **1.000 c**. Watch the stars crowd together ahead of the ship, then spread back out as you slow down. Press **Enter** during either stage to skip to the destination.
 
 Fly straight ahead in Jilan to see the translucent field at the edge of the observation zone. Look to the right for Nadir, the black hole. **J** guides you back to Xihe, where you can land.
 
@@ -111,7 +111,7 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Model viewer, start screen and version | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
 | Interface language and translations | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | Flight controls and cockpit | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
-| Orbits, wormhole and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/barrier.js](src/barrier.js) |
+| Orbits, wormhole, light speed and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | Black hole, flight and instruments | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
 | Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {mineralImages} from './geology.js'
 import {aperture,transitFX} from './rift.js'
+import {speedSky} from './lightspeed.js'
 import {systems,exitPoint,spaceFar,nadir} from './systems.js'
 import {blackHole} from './black-hole.js'
 import {tidalDebris} from './infall.js'
@@ -411,6 +412,7 @@ export function sector(scene,asteroids,renderer,cam){
  const drawNadir=blackHole(skyPass,renderer,cam,time,noise,windows[1].texture,buffer,snapshot)
  const dust=tidalDebris(scene,time)
  const through=transitFX(skyPass,time,noise,field)
+ const streaks=speedSky(skyPass,field,noise)
  // A paired exit sees a full sphere, including the side/back rays near the
  // critical curve. Only refresh an endpoint when its orbital time has changed.
  function updateWindow(i){
@@ -458,12 +460,15 @@ export function sector(scene,asteroids,renderer,cam){
  lines.frustumCulled=false;scene.add(lines)
  return (sim,dt,inFlight,jump=null,heat=0)=>{
    time.value+=dt
-   const index=sim.system,transit=jump?.mode==='tunnel'
+   const index=sim.system,transit=jump?.inTransit
    if(!transit)updateWindow(1-index)
    else if(jump.swap)updateWindow(jump.origin)
    world.visible=index===0&&!transit&&sim.pos.lengthSq()<28000**2
    world.position.copy(sim.pos).negate()
-   for(const [i,r] of regions.entries())r.root.visible=i===index
+   // During cruise the new sky covers every pixel. Avoid tracing Nadir
+   // and drawing the underlying planets until the exit blend begins.
+   const covered=jump?.light?.fade===1
+   for(const [i,r] of regions.entries())r.root.visible=i===index&&!covered
    const active=regions[index]
    starPosition.subVectors(systems[index].star.centre,sim.pos)
    glare.visible=heat>.001
@@ -475,9 +480,11 @@ export function sector(scene,asteroids,renderer,cam){
    // When looking back across Nadir the return gate is itself lensed.
    // From the exit side it remains a foreground object.
    if(index)active.hole.renderOrder=sim.pos.distanceTo(nadir.centre)<sim.pos.distanceTo(systems[1].gate.centre)?2:5
-   drawNadir(sim,index&&(!transit||jump.u>.73))
+   drawNadir(sim,index&&!covered&&(!transit||jump.u>.73))
    dust(sim,dt,index&&inFlight&&!jump)
-   through(transit?jump.u:-1,cam,transit?windows[1-jump.origin].texture:null,transit?windows[jump.origin].texture:null,jump?.origin===0)
+   const destination=transit?windows[1-jump.origin].texture:null
+   through(jump?.mode==='tunnel'?jump.u:-1,cam,destination,transit?windows[jump.origin].texture:null,jump?.origin===0)
+   streaks(jump?.light,destination,jump?.origin===0,renderer)
    spokes.rotation.z+=dt*.063
    gates.forEach((g,i)=>{g.visible=inFlight&&!jump&&i===sim.checkpoint;g.rotation.z+=dt*.065})
    lines.visible=inFlight&&!transit

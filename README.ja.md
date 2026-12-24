@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.23** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
+**開発版 v0.1.24** · Three.js / WebGL 2 · 2 つの恒星系と 4 つの着陸地点
 
 宇宙船 KITE-07 で球状のワームホールに近づき、手前で機体を止めてみてください。縁に沿って星の光が曲がり、球の中には別の恒星系の青白い太陽が見えます。帰りは蒼い海が広がる「滄瀾星」に降り立ち、海岸と氷の衛星「霜月」でジャンプの滞空時間を比べてみましょう。
 
@@ -41,7 +41,7 @@
 
 ### 02　ワームホールを抜けて別の恒星系へ
 
-自由飛行中に **J** を押すとワームホールへ向かいます。接近中にもう一度 **J** を押して誘導を解除し、**X** を押し続けて停止すると、周囲の星空がゆがむ様子を観察できます。そのまま自分で球面を通過するか、**J** で誘導を再開します。トンネルの通過には約 12.7 秒かかります。**Enter** で演出をスキップできます。
+自由飛行中に **J** を押すとワームホールへ向かいます。接近中にもう一度 **J** を押して誘導を解除し、**X** を押し続けて停止すると、周囲の星空がゆがむ様子を観察できます。そのまま自分で球面を通過するか、**J** で誘導を再開します。通過には 23 秒かかります。トンネルを 12.7 秒進むと、機体はゲーム内の光速 **1.000 c** まで加速します。前方に集まった星の光が、減速とともに目的地の星空へと広がります。どちらの区間でも **Enter** で到着までスキップできます。
 
 「霽藍星系」で直進すると観測区域の端に半透明のエネルギーシールドが見えます。右前方にあるのがブラックホール「寂淵」です。ここでは着陸できません。**J** で「羲和星系」へ戻れます。
 
@@ -111,7 +111,7 @@ npm run build
 | スタート画面、モデル表示、バージョン表示 | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
 | 表示言語と翻訳 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | 操縦とコックピット | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
-| 軌道、ワームホール、シールド | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/barrier.js](src/barrier.js) |
+| 軌道、ワームホール、光速航行、シールド | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | ブラックホール、飛行、計器 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光源、地形 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
 | 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |

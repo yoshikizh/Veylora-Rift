@@ -4,7 +4,7 @@ import {FlightDynamics,rocks,obstacles,course,guidance} from './dynamics.js'
 import {expedition} from './expedition.js'
 import {systems,locate,systemSolids,gateEntry,spaceFar,solarLimit,nadir} from './systems.js'
 import {SolarApproach} from './solar.js'
-import {Jump,lens,duration,pulseAt} from './passage.js'
+import {Jump,lens,duration,pulseAt,lightAt,brakeAt,lightDuration} from './passage.js'
 import {navigation} from './navigation.js'
 import {sector} from './sector.js'
 import {cabin,smooth} from './cockpit.js'
@@ -106,17 +106,21 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     audio.cue(trip.mode==='tunnel'?'transit':'align')
     document.activeElement?.blur()
  }
- function skipJump(){if(trip?.mode==='tunnel')trip.t=duration}
+ function skipJump(){if(trip?.inTransit)trip.t=duration}
  function stopApproach(){
     if(!trip||trip.mode!=='approach')return
     trip.stop(sim);trip=null;first=restoreView;orbit.copy(sim.renderQ)
     clear();ui.show(state);nav.read(null);ui.toast('jumpOff',1.6)
  }
  function warp(dt){
-    const before=trip.mode,phase=trip.u
+    const before=trip.mode,phase=trip.u,previousLight=trip.light?.t??-Infinity
     trip.step(sim,dt)
     if(trip.swap&&!sim.system&&well.range!==Infinity)well.reset()
-    if(trip.mode!==before)audio.cue('transit')
+    if(before==='approach'&&trip.inTransit)audio.cue('transit')
+    if(trip.light&&!trip.done){
+       if(previousLight<lightAt&&trip.light.t>=lightAt)audio.cue('fold')
+       if(previousLight<brakeAt&&trip.light.t>=brakeAt)audio.cue('release')
+    }
     if(before==='tunnel'&&!trip.done){
        if(phase<.19&&trip.u>=.19)audio.cue('fold')
        if(phase<.744&&trip.u>=.744)audio.cue('release')
@@ -449,7 +453,8 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     key.color.set(star.cool?0xc5e2ff:0xffe2bf).lerp(hotLight,heat*.53)
     rim.color.set(star.cool?0xc891ff:0x68bafe).lerp(hotLight,heat)
     fill.color.set(star.cool?0xbdeaff:0xffdfc3).lerp(hotLight,heat)
-    const tunnel=trip?.mode==='tunnel',v=tunnel?trip.u:0
+    const tunnel=trip?.inTransit,v=tunnel?trip.u:0
+    const light=trip?.light
     const flash=tunnel?pulseAt(v,.215,.064)+pulseAt(v,.772,.041):0
     if(tunnel){
        const cold=trip.origin?1-v:v
@@ -461,8 +466,24 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     world.environmentIntensity=(trip?.81:.54-.23*heat)+flash*.45
     const s=active?well.sequence:-1
     const cutoff=(1-smooth(s,20.4,25.9))*(1-.86*pulseAt(s,22.7,.34)-.91*pulseAt(s,24.1,.19))
-    const force=trip?1.4+.46*Math.sin(trip.u*PI):pathState?pathState.force:active?cutoff*clamp(.38+sim.vel.length()/640,.28,1.7):.34*smooth(t,0,1.4)+smooth(t,8.32,10)*.38
+    const slip=light?light.speed:0
+    const jolt=light?light.surge+.59*light.brake:0
+    const settle=light?smooth(light.t,brakeAt,lightDuration):0
+    const drive=1.4+.53*slip+.44*jolt-settle
+    const force=trip?drive+.46*Math.sin(trip.u*PI):pathState?pathState.force:active?cutoff*clamp(.38+sim.vel.length()/640,.28,1.7):.34*smooth(t,0,1.4)+smooth(t,8.32,10)*.38
     pulse.intensity=trip?.49:cutoff*(first?.099:.088)
+    if(light){
+       // The sky ahead collapses to a bright source. Let its light catch
+       // the leading edges, leaving the engine silhouette visible at peak.
+       rim.color.lerp(warpBlue,slip)
+       rim.position.set(-9,5,4).lerp(target.set(1,7,-16),slip)
+       rim.intensity+=4.2*slip+9*jolt
+       key.intensity+=3.9*slip+7.4*jolt
+       fill.color.lerp(warpBlue,slip*.62)
+       fill.intensity+=2.7*jolt-.99*settle
+       world.environmentIntensity+=.27*jolt-.27*settle
+       pulse.intensity+=.26*jolt-.40*settle
+    }
     instrumentLight.intensity=first&&!trip&&!pathState?.285:0
     instrumentLight.color.set(0xffecd4)
     if(active&&well.glow>0){
@@ -487,10 +508,11 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
           instrumentLight.intensity*=dim
        }
     }
-    if(s<0)rim.position.set(-9,5,4)
+    if(s<0&&!light)rim.position.set(-9,5,4)
     exhaust(clock,force)
     audio.diveAt(paused||nav.open?-1:s)
-    if(!paused)audio.level(!survey.choosing&&!nav.open&&cutoff>.01,force,trip?1:(pathState?.boost??sim.boost),first,pathState?.quiet,tunnel?.36+flash*.99+.27*Math.sin(v*PI):pathState?.wind,cutoff)
+    const pressure=tunnel?.36+flash*.99+.27*Math.sin(v*PI)+.77*jolt-.26*slip-.36*settle:pathState?.wind
+    if(!paused)audio.level(!survey.choosing&&!nav.open&&cutoff>.01,force,trip?1-settle:(pathState?.boost??sim.boost),first,pathState?.quiet,pressure,cutoff*(1-.57*slip+.42*jolt))
     if(!pathState||pathState.scene===world)background(sim,dt,active,trip,heat)
     else renderer.render(pathState.scene,cam)
  }

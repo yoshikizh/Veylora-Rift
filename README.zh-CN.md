@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.23**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
+**开发版 v0.1.24**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
 
 从驾驶舱望出去，虫洞里那颗蓝白色恒星属于另一个星系。你可以在球面外刹停，看背景星光沿边缘弯曲，也可以直接飞进去。返航后，试着穿过沧澜星的云层，把星鸢号停在潮汐海岸。
 
@@ -41,7 +41,7 @@
 
 ### 02　去霁蓝星系看另一片星空
 
-自由飞行时按 **J** 前往虫洞。靠近球面后再按 **J** 可取消引导，按住 **X** 刹停观察。手动穿过球面或再次按 **J**，即可进入约 12.7 秒的通道。按 **Enter** 可跳过通道动画。
+自由飞行时按 **J** 前往虫洞。靠近球面后再按 **J** 可取消引导，按住 **X** 刹停观察。手动穿过球面或再次按 **J**，开始 23 秒的穿梭。飞过 12.7 秒的虫洞通道后，飞船会加速到模拟光速 **1.000 c**。前方的星光逐渐聚拢，减速时再展开成目的地星空。两个阶段都能按 **Enter** 直接抵达。
 
 进入霁蓝星系后，向前飞可看到观测边界的半透明能量场，右前方是黑洞「寂渊」。这里的行星无法着陆，按 **J** 可返回羲和星系。
 
@@ -111,7 +111,7 @@ npm run build
 | 启动页、展台与版本标识 | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
 | 界面语言与译文 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | 飞行手感和驾驶舱 | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
-| 轨道、虫洞和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/barrier.js](src/barrier.js) |
+| 轨道、虫洞、光速航行和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
 | 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) |
