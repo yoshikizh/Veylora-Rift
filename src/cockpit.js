@@ -212,5 +212,5 @@ export function cabin(ship,pilot){
     hinge.rotation.z=0;glass.material=original;glass.castShadow=true;glass.visible=true
     pilot.scale.setScalar(1);pilot.position.set(0,-3.13,0)
  }
- return {mount,unmount,pose,draw,glass,seat,transfer,deploy:lift.deploy,hideSeat,jumpPose}
+ return {mount,unmount,pose,draw,glass,seat,transfer,deploy:lift.deploy,hideSeat,jumpPose,alloy:mats[2]}
 }

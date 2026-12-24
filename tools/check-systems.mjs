@@ -234,6 +234,8 @@ for(const fps of [15,30,60,120]){
           lightFrames++
           stages.add(warp.phase)
           assert(warp.swap&&warp.light.speed>=0&&warp.light.speed<=1)
+          if(warp.light.fade<1)assert.equal(warp.light.optics,0)
+          if(warp.phase==='lightAccel')assert(warp.light.speed>.4&&warp.light.fade===1)
           if(warp.phase==='lightCruise')assert.equal(warp.light.speed,1)
        }
        const prev=sim.system

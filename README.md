@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.24** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.25** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -41,13 +41,13 @@ Press **G** during boarding to engage flight assist. Once airborne, press **C** 
 
 ### 02 · Cross the rift
 
-In free flight, press **J** to approach the wormhole. Press **J** again during the approach to resume manual control, then hold **X** to stop and watch the light bend. Fly through the sphere yourself or press **J** to resume guidance. The crossing lasts 23 seconds. After 12.7 seconds in the tunnel, the ship accelerates to a simulated **1.000 c**. Watch the stars crowd together ahead of the ship, then spread back out as you slow down. Press **Enter** during either stage to skip to the destination.
+In free flight, press **J** to approach the wormhole. Press **J** again during the approach to resume manual control, then hold **X** to stop and watch the light bend. Fly through the sphere yourself or press **J** to resume guidance. The crossing lasts 23 seconds. The ship starts accelerating inside the 12.7-second tunnel and continues to a simulated **1.000 c**. The stars converge ahead of you. The destination comes into view as you slow down. Press **Enter** during either stage to skip to the destination.
 
 Fly straight ahead in Jilan to see the translucent field at the edge of the observation zone. Look to the right for Nadir, the black hole. **J** guides you back to Xihe, where you can land.
 
 ### 03 · Compare gravity on four worlds
 
-In Xihe, press **L** to choose a destination or use the number keys below. After touchdown, press **E** to leave the ship. Walk about 22 metres toward the beacon to record a survey. Find level ground and press **Space** to jump.
+In Xihe, press **L** to choose a destination or use the number keys below. Watch the landing gear slide out along the belly and unfold. After touchdown, press **E** to take the lift down. Walk about 22 metres toward the beacon to record a survey. Find level ground and press **Space** to jump.
 
 | Key | Landing site | Gravity | Jump height | What to look for |
 | :---: | --- | ---: | ---: | --- |

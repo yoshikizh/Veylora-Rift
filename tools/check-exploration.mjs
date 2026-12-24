@@ -15,12 +15,15 @@ const mats=Array.from({length:9},()=>new MeshBasicMaterial())
 const angles=new Map()
 const lift=accessLift(hull,chair,door,mats,(key,...values)=>angles.set(key,values))
 const platform=hull.getObjectByName('Port service lift')
+const deck=platform.getObjectByName('Lift deck'),stowed=deck.position.clone()
+assert(stowed.y<0)
 for(const ground of [true,false]){
  const points=[]
  for(let frame=0;frame<=180;frame++){
     const u=frame/180
     lift.ride(u,u*7.35,ground)
     hull.updateMatrixWorld()
+    assert(deck.scale.equals(new V(1,1,1)))
     hull.traverse(o=>assert(o.matrixWorld.elements.every(Number.isFinite)))
     assert([...angles.values()].flat().every(Number.isFinite))
     if(frame===0){
@@ -31,19 +34,33 @@ for(const ground of [true,false]){
     if(frame>0)assert(chair.position.distanceTo(points[frame-1])<.21)
     points.push(chair.position.clone())
  }
- assert(!platform.visible&&door.rotation.z===0)
+ assert(deck.position.distanceTo(stowed)<1e-5&&door.rotation.z===0)
  assert(chair.position.distanceTo(new V(0,.491,1.247))<1e-5)
  for(let frame=180;frame>=0;frame--){
     lift.ride(frame/180,12-frame/24,ground)
     assert(chair.position.distanceTo(points[frame])<1e-5)
  }
 }
+lift.deploy(.3)
+assert(deck.position.x>stowed.x&&deck.position.y===stowed.y)
 lift.hide()
-assert(!platform.visible)
+assert(deck.position.equals(stowed))
 console.log('Hatch and lift, ground alignment, seated position and return OK')
 
 // Guard against restoring the old solid or crossed-plane jets.
 const mount=new Group(),gear=landingGear(mount),drive=drives(mount)
+const feet=mount.getObjectsByProperty('name','Landing foot')
+assert.equal(feet.length,3)
+const parked=feet.map(o=>o.getWorldPosition(new V()))
+gear(.49,0,0)
+feet.forEach((o,i)=>{
+   const extended=o.getWorldPosition(new V())
+   assert(Math.abs(extended.y-parked[i].y)<1e-6&&extended.distanceTo(parked[i])>.9)
+})
+gear(1,0,0)
+feet.forEach(o=>assert(Math.abs(o.getWorldPosition(new V()).y-.15+pad)<1e-6))
+gear(0,0,0)
+feet.forEach((o,i)=>assert(o.getWorldPosition(new V()).distanceTo(parked[i])<1e-6))
 mount.position.y=3.6
 gear(1,.92,.46);drive(.46,1)
 const exhaust=[]

@@ -138,16 +138,18 @@ export function aperture(sys,clock,beyond,near,noise,field,frame){
  return g
 }
 export function transitFX(scene,clock,noise,field){
+ const axis={value:new T.Vector2()},forwardRay=new T.Vector3(),inverse=new T.Quaternion()
  const progress={value:0},ratio={value:1},farSky={value:null},nearSky={value:null},inward={value:true}
  const group=new T.Group();scene.add(group)
  group.visible=false
  const m=new T.ShaderMaterial({
-   uniforms:{tm:clock,progress,ratio,farSky,nearSky,inward,field:{value:noise}},
+   uniforms:{tm:clock,progress,ratio,axis,farSky,nearSky,inward,field:{value:noise}},
    transparent:true,depthWrite:false,depthTest:false,
    vertexShader:`varying vec2 pos;
      void main(){pos=position.xy;gl_Position=vec4(position.xy,.989,1.);}`,
    fragmentShader:field+math+`
    uniform float progress,ratio;
+   uniform vec2 axis;
    varying vec2 pos;
    void main(){
       float u=progress,t=u*${tunnelDuration.toFixed(2)};
@@ -157,13 +159,15 @@ export function transitFX(scene,clock,noise,field){
       float slide=smoothstep(.05,.47,u)*1.5+smoothstep(.58,.846,u);
       vec2 xy=pos*vec2(ratio,1.);
       vec2 centre=vec2(.285*spin*sin(8.1*u),.161+.227*cos(11.4*u))*envelope;
+      float gather=smoothstep(.56,.88,u);
+      centre=mix(centre,axis,smoothstep(.69,.91,u));
       vec2 p=xy-centre;
       float r=length(p);vec2 ray=p/max(r,.0001);
       float z=1.88/(r+.29);
-      float phase=spin*(t*.411+slide+.63*z);
+      float phase=spin*(t*.411+slide+.63*z*(1.-.93*gather));
       vec2 az=turn(phase)*ray;
       float eddy=noise3(vec3(az*2.9,z*.71-t*.45));
-      float depth=z+slide*4.3+t*1.04+eddy*.52;
+      float depth=z+slide*4.3+t*1.04+eddy*.52+gather*gather*6.;
       float gradient=min(.49,.011+length(fwidth(p))*z*1.33);
       float cloud=filteredFbm(vec3(az*4.3+eddy,depth*.54),gradient);
       float vein=filteredFbm(vec3(az*11.+cloud*3.,depth*1.19),gradient*2.74);
@@ -196,16 +200,18 @@ export function transitFX(scene,clock,noise,field){
          float ring=abs(r-rr+(.5-cloud)*.14+.02*(eddy-.5));
          col+=streak*(.88*exp(-ring*32.)+.192*exp(-ring*5.))*smoothstep(.0,.095,surf);
       }
-      float open=.094+1.37*(1.-smoothstep(.0,.24,u))+2.22*pow(smoothstep(.542,.942,u),2.72);
+      // Pinch the window to a forward beam. The next pass takes over
+      // the whole view before the tunnel goes away.
+      float open=.094+1.37*(1.-smoothstep(.0,.24,u))-.073*gather;
       float lip=r-open+.024*(cloud-.51);
       vec2 target=turn(.28*spin*envelope)*(p/open);
-      float finalStretch=mix(.91,.55*open,smoothstep(.78,.94,u));
-      vec3 escape=distant(normalize(vec3(target*finalStretch-vec2(0.,.14),-1.)));
-      col=mix(escape,col,smoothstep(-.074,.082,lip));
+      vec3 escape=distant(normalize(vec3(target*.91-vec2(0.,.14),-1.)));
+      vec3 beam=vec3(.32,.71,1.)*(.24+4.2*exp(-r*27.));
+      col=mix(mix(escape,beam,gather),col,smoothstep(-.074,.082,lip));
       col+=streak*exp(-abs(lip)*24.)*(.37+1.66*plasma);
       col+=vec3(.91,.96,1.)*(.12+.46*caustic)*rush;
-      col+=vec3(.34,.68,1.)*.67*bell(u,.772,.021)*exp(-.73*r);
-      float opacity=smoothstep(.0,.149,u)*(1.-smoothstep(.843,.995,u));
+      col+=beam*gather*(.12+.7*exp(-5.5*r));
+      float opacity=smoothstep(.0,.149,u);
       gl_FragColor=vec4(display(col),opacity);
    }`
  })
@@ -219,19 +225,20 @@ export function transitFX(scene,clock,noise,field){
  geom.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  const streams=new T.LineSegments(geom,new T.ShaderMaterial({
    transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,
-   uniforms:{progress,inward},vertexShader:`
-   uniform float progress;uniform bool inward;varying float weight;varying vec3 tint;
+   uniforms:{progress,inward,axis},vertexShader:`
+   uniform float progress;uniform bool inward;uniform vec2 axis;varying float weight;varying vec3 tint;
    void main(){
      float u=progress;
      float surge=smoothstep(.095,.34,u)+smoothstep(.64,.85,u);
      float a=position.x+u*(inward?1.93:-1.93);
      float d=fract(position.z-u*${(tunnelDuration*.914).toFixed(2)}-surge*1.68)*391.+14.;
-     weight=smoothstep(.036,.194,u)*(1.-smoothstep(.69,.911,u))*(1.-smoothstep(94.,310.,d));
+     weight=smoothstep(.036,.194,u)*(1.-smoothstep(.86,1.,u))*(1.-smoothstep(94.,310.,d));
      float flare=.5+.5*cos(position.x*4.);
      if(gl_VertexID%2==0){d+=16.+flare*35.;weight*=.014;a+=.027;}
      tint=mix(vec3(.395,.68,1.),vec3(1.,.746,.45),pow(flare,6.));
      vec3 p=vec3(cos(a)*position.y,sin(a)*position.y,-d);
-     p.xy+=vec2(.168*(inward?1.:-1.)*sin(8.1*u),.096+.136*cos(11.4*u))*d;
+     vec2 spin=vec2(.168*(inward?1.:-1.)*sin(8.1*u),.096+.136*cos(11.4*u));
+     p.xy+=mix(spin,axis/projectionMatrix[1][1],smoothstep(.69,.91,u))*d;
      gl_Position=projectionMatrix*vec4(p,1.);
    }`,fragmentShader:`varying float weight;varying vec3 tint;void main(){gl_FragColor=vec4(tint,weight*.73);}`
  }))
@@ -239,6 +246,10 @@ export function transitFX(scene,clock,noise,field){
  return (u,cam,image,origin,forward)=>{
     group.visible=u>=0
     if(!group.visible)return
+    if(u>.69){
+       forwardRay.set(0,0,-1).applyQuaternion(inverse.copy(cam.quaternion).invert()).applyMatrix4(cam.projectionMatrix)
+       axis.value.set(forwardRay.x*cam.aspect,forwardRay.y)
+    }
     ratio.value=cam.aspect;progress.value=u;farSky.value=image;nearSky.value=origin;inward.value=forward
  }
 }

@@ -1,17 +1,35 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {pad,spawn} from './survey.js'
+import {finish} from './avionics.js'
 const {smoothstep:s,lerp:L}=T.MathUtils,V=T.Vector3,up=new V(0,1,0)
 // Coordinates in the aircraft frame (+Z forward). The carrier deck has an
 // open threshold facing forward so the pilot can walk directly off the lift.
 export function accessLift(ship,seat,hinge,mats,bend){
- const assembly=new T.Group(),car=new T.Group(),tray=new T.Group()
- assembly.name='Port service lift';assembly.visible=false
- ship.add(assembly);assembly.add(car);car.add(tray)
+ const assembly=new T.Group(),car=new T.Group(),guard=new T.Group()
+ const hull=ship.getObjectByName('KITE_Hull')||ship
+ const dock=new V(1.43,-.95,3.65)
+ assembly.name='Port service lift';car.name='Lift deck'
+ hull.add(assembly);assembly.add(car);car.add(guard)
+ guard.position.set(0,.065,-.416)
  const batch=mats.map(()=>[])
  function box(k,x,y,z,w,h,d,a=0){
-   batch[k].push(new T.BoxGeometry(w,h,d).rotateY(a).translate(x,y,z))
+   batch[k].push(finish(new T.BoxGeometry(w,h,d).rotateY(a).translate(x,y,z),k))
  }
+ function build(parent){
+    for(let j=0;j<batch.length;j++)if(batch[j].length){
+       const o=new T.Mesh(mergeGeometries(batch[j].splice(0)),mats[j])
+       o.castShadow=o.receiveShadow=true;parent.add(o)
+    }
+ }
+ // The folded handrail clears the underside of the two fixed slideways.
+ box(0,1.29,-.534,dock.z,.84,.292,1.206)
+ box(1,1.436,-.664,dock.z,1.16,.095,1.36)
+ for(const j of [-1,1]){
+    box(2,1.45,-.744,dock.z+j*.613,1.16,.104,.094)
+    box(3,1.95,-.753,dock.z+j*.613,.094,.112,.105)
+ }
+ build(assembly)
  box(0,0,-.073,0,1.08,.123,1.07)
  box(2,0,-.021,0,1.115,.033,1.102)
  for(let i=0;i<14;i++)box(4,0,-.004,-.481+i*.073,.94,.014,.051)
@@ -23,47 +41,61 @@ export function accessLift(ship,seat,hinge,mats,bend){
        box(i===2?6:2,a*(.061+i*.12),-.053,-.548,.08,.036,.025)
     }
  }
+ for(const x of [-.413,.413])box(1,x,.032,-.416,.104,.114,.092)
+ build(car)
  for(const x of [-.413,.413]){
-    box(2,x,.499,-.416,.048,1.01,.048)
-    box(0,x,.142,-.416,.082,.316,.082)
-    box(3,x,.894,-.416,.065,.168,.065)
+    box(2,x,.466,0,.048,.942,.048)
+    box(0,x,.119,0,.082,.243,.082)
+    box(3,x,.829,0,.065,.168,.065)
  }
- box(3,0,1.005,-.416,.871,.059,.056)
- box(1,0,.468,-.416,.867,.039,.024)
- for(let j=0;j<batch.length;j++)if(batch[j].length){
-    const o=new T.Mesh(mergeGeometries(batch[j]),mats[j])
-    o.castShadow=o.receiveShadow=true;tray.add(o)
- }
+ box(3,0,.94,0,.871,.059,.056)
+ box(1,0,.403,0,.867,.039,.024)
+ build(guard)
  function strut(i,r){
-    const m=new T.Mesh(new T.CylinderGeometry(r,r,1,14),mats[i])
+    const m=new T.Mesh(finish(new T.CylinderGeometry(r,r,1,14),i),mats[i])
+    const d=new V()
     m.castShadow=true;assembly.add(m)
     return (a,b)=>{
-       const d=b.clone().sub(a)
+       d.subVectors(b,a)
        m.position.copy(a).lerp(b,.5);m.scale.y=d.length()
        m.quaternion.setFromUnitVectors(up,d.normalize())
     }
  }
  const arms=[]
  for(let j of [-1,1]){
-    const sleeve=strut(1,.086),piston=strut(2,.06),boot=strut(3,.094),lower=strut(0,.035)
-    arms.push((deploy)=>{
-       const a=new V(1.09,.28,3.39+j*.35),b=car.position.clone().add(new V(-.32,-.083,j*.361))
-       const bend=a.clone().lerp(b,.46)
-       sleeve(a,bend);piston(bend,b);boot(bend,a.clone().lerp(b,.403))
-       lower(a.addScaledVector(up,-.28*deploy),b)
+    const slide=strut(1,.054),sleeve=strut(1,.071),piston=strut(2,.046)
+    const boom=strut(2,.044),boot=strut(3,.06)
+    const start=new V(1.81,-.746,dock.z+j*.613),base=new V(),elbow=new V(),end=new V(),joint=new V()
+    arms.push(extension=>{
+       // Lift outside the nacelle. Only the upper arm swings over the wing.
+       base.copy(start);base.x=2.02+.36*extension
+       elbow.copy(base);elbow.y=Math.max(-.974,car.position.y-.133)
+       end.copy(car.position);end.y-=.026;end.z+=j*.523
+       joint.copy(base).lerp(elbow,.54)
+       slide(start,base);sleeve(base,joint);piston(joint,elbow)
+       boom(elbow,end);boot(elbow,joint.copy(elbow).lerp(end,.18))
     })
+ }
+ let stowed=false
+ function position(x,y,z,extension,rail){
+    car.position.set(x,y,z)
+    guard.rotation.x=(1-rail)*Math.PI/2
+    for(const update of arms)update(extension)
+    stowed=extension===0
  }
  // u=0 at the open platform. u=1 in the locked cockpit. The same track is
  // run backwards on exit and forward on return, so the mechanisms stay aligned.
  function ride(u,now,ground){
     const raised=s(u,.014,.248),across=s(u,.168,.421),sill=s(u,.38,.492)
-    const fold=s(u,.636,.862),open=s(u,.014,.271)*(1-s(u,.747,.947))
-    const deploy=1-fold
-    assembly.visible=deploy>.001;tray.scale.set(1,.26+.74*deploy,1)
-    const height=L(ground?-pad+.026:1.363,1.368,raised)-sill*.36
-    car.position.set(L(L(-spawn.x,1.135,across),1.072,fold),L(height,.216,fold),L(L(-spawn.z,1.67,across),2.578,fold))
-    car.scale.set(.02+.98*deploy,deploy,.1+.9*deploy)
-    for(const update of arms)update(deploy)
+    const open=s(u,.014,.271)*(1-s(u,.747,.947))
+    const height=L(ground?-pad+.026:1.363,1.368,raised)-sill*.142
+    // Once the boots clear the deck, move it out past the intake, lower,
+    // then draw the rigid platform sideways under the forward fuselage.
+    const clear=s(u,.64,.773),lower=s(u,.773,.889),slide=1-s(u,.889,.997)
+    const x=L(L(-spawn.x,1.524,across),2.995,clear)
+    const z=L(L(-spawn.z,1.67,across),dock.z,clear)
+    const y=L(L(height,1.368,s(u,.64,.687)),dock.y,lower)
+    position(L(dock.x,x,slide),y,z,slide,1-s(u,.644,.747))
     hinge.rotation.z=1.69*open
     const step=s(u,.426,.639),sit=s(u,.561,.746)
     const first=Math.sin(Math.PI*s(u,.401,.553)),second=Math.sin(Math.PI*s(u,.514,.661))
@@ -94,12 +126,11 @@ export function accessLift(ship,seat,hinge,mats,bend){
     }
  }
  function deploy(f){
-    assembly.visible=f>.001
-    if(!assembly.visible)return
-    car.position.set(L(1.07,-spawn.x,f),L(-.4,-pad+.026,f),L(3.11,-spawn.z,f))
-    tray.scale.y=.16+.84*f
-    car.scale.set(.03+.97*f,f,.1+.9*f)
-    for(const update of arms)update(f)
+    if(stowed&&f===0)return
+    const slide=s(f,0,.53)
+    position(L(dock.x,-spawn.x,f),L(dock.y,-pad+.026,s(f,.44,1)),
+       L(dock.z,-spawn.z,s(f,.43,1)),slide,s(f,.42,.94))
  }
- return {ride,deploy,hide:()=>{assembly.visible=false}}
+ deploy(0)
+ return {ride,deploy,hide:()=>deploy(0)}
 }

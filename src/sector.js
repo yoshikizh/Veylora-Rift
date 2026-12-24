@@ -465,9 +465,10 @@ export function sector(scene,asteroids,renderer,cam){
    else if(jump.swap)updateWindow(jump.origin)
    world.visible=index===0&&!transit&&sim.pos.lengthSq()<28000**2
    world.position.copy(sim.pos).negate()
-   // During cruise the new sky covers every pixel. Avoid tracing Nadir
-   // and drawing the underlying planets until the exit blend begins.
-   const covered=jump?.light?.fade===1
+   // Exactly one exit. Keep the system swap behind the opaque throat,
+   // then behind the speed sky until the final braking blend.
+   const throat=jump?.mode==='tunnel'
+   const covered=(throat&&jump.u>=.15)||jump?.light?.fade===1
    for(const [i,r] of regions.entries())r.root.visible=i===index&&!covered
    const active=regions[index]
    starPosition.subVectors(systems[index].star.centre,sim.pos)
@@ -480,10 +481,10 @@ export function sector(scene,asteroids,renderer,cam){
    // When looking back across Nadir the return gate is itself lensed.
    // From the exit side it remains a foreground object.
    if(index)active.hole.renderOrder=sim.pos.distanceTo(nadir.centre)<sim.pos.distanceTo(systems[1].gate.centre)?2:5
-   drawNadir(sim,index&&!covered&&(!transit||jump.u>.73))
+   drawNadir(sim,index&&!covered)
    dust(sim,dt,index&&inFlight&&!jump)
    const destination=transit?windows[1-jump.origin].texture:null
-   through(jump?.mode==='tunnel'?jump.u:-1,cam,destination,transit?windows[jump.origin].texture:null,jump?.origin===0)
+   through(throat?jump.u:-1,cam,destination,transit?windows[jump.origin].texture:null,jump?.origin===0)
    streaks(jump?.light,destination,jump?.origin===0,renderer)
    spokes.rotation.z+=dt*.063
    gates.forEach((g,i)=>{g.visible=inFlight&&!jump&&i===sim.checkpoint;g.rotation.z+=dt*.065})

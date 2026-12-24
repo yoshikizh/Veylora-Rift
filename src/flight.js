@@ -44,7 +44,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(!state||paused||!audio.enabled)audio.diveAt(-1)
     audio.level(!!state&&!paused,Math.abs(sim.throttle),sim.boost,first)
  }
- const survey=expedition({renderer,space:world,frame,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,
+ const survey=expedition({renderer,space:world,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,
     blocked:()=>paused||state!=='flight'||sim.wrecked,
     prepare:()=>{
        solar=null;assisted=first=boosting=false;zoom=lookX=lookY=0;clear()
@@ -121,10 +121,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
        if(previousLight<lightAt&&trip.light.t>=lightAt)audio.cue('fold')
        if(previousLight<brakeAt&&trip.light.t>=brakeAt)audio.cue('release')
     }
-    if(before==='tunnel'&&!trip.done){
-       if(phase<.19&&trip.u>=.19)audio.cue('fold')
-       if(phase<.744&&trip.u>=.744)audio.cue('release')
-    }
+    if(before==='tunnel'&&!trip.done&&phase<.19&&trip.u>=.19)audio.cue('fold')
     if(trip.done){
        const remote=sim.system===1
        sim.solids=remote?deepSolids:localSolids
@@ -455,7 +452,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     fill.color.set(star.cool?0xbdeaff:0xffdfc3).lerp(hotLight,heat)
     const tunnel=trip?.inTransit,v=tunnel?trip.u:0
     const light=trip?.light
-    const flash=tunnel?pulseAt(v,.215,.064)+pulseAt(v,.772,.041):0
+    const flash=tunnel?pulseAt(v,.215,.064)+.31*pulseAt(v,.772,.041):0
     if(tunnel){
        const cold=trip.origin?1-v:v
        fill.color.set(0xff874b).lerp(warpBlue,cold)

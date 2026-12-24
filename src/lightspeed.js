@@ -13,7 +13,7 @@ void main(){
 }`
 const skyFragment=`
 uniform samplerCube destination;
-uniform float age,velocity,opacity,impact,releaseWave,flow;
+uniform float age,velocity,optics,opacity,impact,releaseWave,flow;
 uniform vec3 starTint;
 varying vec3 direction;
 float gauss(float x){return exp(-x*x);}
@@ -28,7 +28,8 @@ void main(){
    float r=length(p),pixel=max(fwidth(r),.00025);
    vec2 az=p/max(.0002,r);
    float drive=velocity*velocity;
-   float beta=.974*velocity;
+   float intake=1.-smoothstep(.18,.98,velocity);
+   float beta=.974*optics;
    float focus=sqrt((1.+beta)/(1.-beta));
    // Two short fronts, expanding away from the flight axis on ignition
    // and receding into it on braking. Both refract the stars underneath.
@@ -43,7 +44,7 @@ void main(){
    vec2 source=h*focus*wave;
    vec3 sky=sampleSky(source);
    // A short spectral fringe on the brightest moving contours.
-   float spread=.004*drive+.023*crossing;
+   float spread=.004*optics*optics+.023*crossing;
    sky.r=sampleSky(source*(1.+spread)).r;
    sky.b=sampleSky(source*(1.-spread)).b;
    vec3 ice=vec3(.22,.63,1.);
@@ -58,15 +59,23 @@ void main(){
    float dust=noise3(vec3(az*12.5+lane,depth*1.35-flow*1.66));
    float hair=noise3(vec3(az*63.+lane*2.,depth*.99-flow*2.2));
    float ridges=pow(max(.0,.54*lane+.33*dust+.31*hair),4.);
-   float fan=smoothstep(.008,.08,r)*exp(-1.47*r)*velocity;
+   // Never present an uncompressed destination at the handoff. Let the
+   // last helix stretch into the same moving dust as the cruise ribbons.
+   float reveal=smoothstep(.0,1.82,stop);
+   float funnel=intake*(1.-reveal);
+   vec3 channel=mix(vec3(.003,.009,.034),vec3(.016,.076,.19),lane*dust);
+   sky=mix(channel*(.32+funnel),sky,reveal);
+   float fan=smoothstep(.008,.08,r)*exp(-1.47*r)*(velocity+funnel*.82);
    vec3 mist=mix(vec3(.049,.101,.38),vec3(.039,.43,.89),dust);
    vec3 light=mist*fan*(.043+.83*ridges+.11*hair*hair);
+   float shafts=gauss((dust+.38*hair-.91)*14.)+pow(hair,6.);
+   light+=ice*funnel*(.22*shafts+.36*ridges)*exp(-1.85*r);
    // The narrow, backlit rim traces the compressed forward hemisphere.
    float cone=2./focus;
    float limb=(r-cone)/max(pixel,.018+.048*cone);
    light+=ice*drive*(.012*gauss(limb*.16)+.055*gauss(limb))*(.47+lane);
-   float hot=velocity*(.38+.59*drive)+1.14*impact+.74*releaseWave;
-   float core=.008+.012*drive+.039*impact+.021*releaseWave;
+   float hot=.74*funnel+velocity*(.38+.59*drive)+1.14*impact+.74*releaseWave;
+   float core=.008+.011*funnel+.012*drive+.039*impact+.021*releaseWave;
    light+=pearl*hot*(.13*exp(-7.9*r)+.98*exp(-r*1.57/core)+1.81*gauss(r/core));
    light+=ice*velocity*(.083+.38*impact)*exp(-23.*r);
    // A restrained anamorphic flare and an expanding refractive wake.
@@ -132,7 +141,7 @@ export function speedSky(scene,field,noise){
    scene.add(layer)
    const uniforms={
       destination:{value:null},field:{value:noise},pixels:{value:new T.Vector2()},
-      age:{value:0},velocity:{value:0},impact:{value:0},releaseWave:{value:0},
+      age:{value:0},velocity:{value:0},optics:{value:0},impact:{value:0},releaseWave:{value:0},
       opacity:{value:0},flow:{value:0},starTint:{value:new T.Color()}
    }
    function draw(geometry,vertexShader,fragmentShader,order,additive=false){
@@ -167,6 +176,7 @@ export function speedSky(scene,field,noise){
       uniforms.starTint.value.set(cold?0xbfeaff:0xffba72)
       uniforms.age.value=leg.t
       uniforms.velocity.value=leg.speed
+      uniforms.optics.value=leg.optics
       uniforms.flow.value=.093*leg.t+.78*leg.distance
       uniforms.opacity.value=leg.fade
       uniforms.impact.value=leg.surge

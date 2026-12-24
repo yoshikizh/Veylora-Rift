@@ -12,9 +12,9 @@ import {landingGear} from './landing-gear.js'
 const {smoothstep:s,clamp,lerp}=T.MathUtils,V=T.Vector3,PI=Math.PI
 const smoothAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t
 const parkAngle=-2.39
-export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,prepare,release,blocked}){
+export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,prepare,release,blocked}){
  const cache=[],visited=new Set(),surveyed=new Set()
- const air=atmosphere(),gear=landingGear(frame)
+ const air=atmosphere(),gear=landingGear(frame,ship,cockpit.alloy)
  air.plane.visible=false;frame.add(air.plane)
  let autoplay=-1,walked=false,localSample=false,fastSun=false
  // A short-throw visor light travels with the rig, not the camera.
@@ -34,7 +34,9 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
     autoplay=-1;view.auto(-1)
  }
  const actor=new T.Group(),target=new V(),hip=new V(),offset=new V(),startCam=new V(),startFocus=new V()
+ const departure=new T.Spherical(),bank=new T.Quaternion()
  const liftStart=new V(-9,3.75,-8.51),liftDuration=7.35
+ const liftView=new V(-6.7,1.81,-6.3),liftAim=new V(-1.19,pad,-2.14)
  let legSeconds=0,route=[],routeLength=0
  const jets=new T.Group();actor.add(jets)
  const micro=[-1,1].map(s=>jetStream(jets,[s*.359,3.596,-.516],[s*.133,-1,-.095],.084,1.42,381,127+s))
@@ -118,7 +120,8 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
        return
     }
     if(id==='lift'&&m==='park'){
-       startCam.copy(cam.position);phase('out',10.1);audio.cue('ignition')
+       offset.copy(cam.position);offset.y-=pad
+       departure.setFromVector3(offset);phase('out',10.1);audio.cue('ignition')
     }else if(id==='eva'&&m==='park'){
        startCam.copy(cam.position);startFocus.set(0,pad,0)
        phase('exit',liftDuration);audio.cue('hatch')
@@ -191,25 +194,25 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
     const a=(atEdge-6)*Math.pow(v,2.42)+6*s(v,.012,.37)
     const slide=out?-198*Math.pow(v,2.65):218*Math.pow(v,2.82)
     frame.position.set(0,pad+a,slide)
-    frame.rotation.set((out?.73:-.47)*s(v,.19,.96),0,(out?-.22:.21)*Math.sin(v*PI),'YXZ')
+    frame.rotation.set((out?.73:-.47)*s(v,.19,.96),0,(out?-.22:.21)*Math.sin(v*PI)*s(a,.03,.86),'YXZ')
     const jet=s(v,.002,.069)*(.73+.27*s(v,.052,.23))*(1-s(v,.4,.72))
-    gear(1-s(v,.29,.55),jet,clock)
+    gear(clamp((.54-v)/.29,0,1),jet,clock)
     force=s(v,.06,.67)*(out?1.62:1.05);boost=out?v*.87:.28*v
+    // Swing under the wing while the carriages are in motion. Work in
+    // aircraft space here, so banking cannot hide the rails behind the wing.
     const mul=Math.max(1,1.23/cam.aspect)
-    const arc=s(v,.02,.59)
-    const cameraAngle=parkAngle*(1-arc)
-    const elevation=parkTilt+(.77-parkTilt)*arc
-    offset.setFromSphericalCoords(lerp(19.5,23.2,arc)*mul,PI/2-elevation,cameraAngle)
-    if(out){
-       offset.copy(startCam);offset.y-=pad
-       offset.lerp(new V(-14*mul,6*mul,-15*mul),s(v,0,.29))
-       offset.lerp(new V(-7*mul,3*mul,21*mul),s(v,.31,.91))
-       offset.y+=Math.sin(PI*s(v,.31,.91))*12
-    }
+    const arc=s(v,.225,.76),under=s(v,.145,.28)*(1-s(v,.52,.735))
+    const join=out?s(v,0,.275):1
+    const angle=smoothAngle(departure.theta,lerp(parkAngle,out?-.32:0,arc),join)
+    const height=lerp(lerp(parkTilt,out?.135:.77,arc),-.315,under)
+    const range=lerp(lerp(19.5,23.2,arc),16.7,under)*mul
+    offset.setFromSphericalCoords(lerp(departure.radius,range,join),lerp(departure.phi,PI/2-height,join),angle)
+    offset.applyQuaternion(bank.identity().slerp(frame.quaternion,under))
+    offset.y=Math.max(offset.y,1.25-frame.position.y)
     const thrum=.095*Math.sin(clock*46)*s(v,.44,1)
     cam.position.copy(frame.position).add(offset);cam.position.x+=thrum
-    target.copy(frame.position);target.y+=(out?4:1.5)*arc
-    camera(48+arc*13)
+    target.copy(frame.position);target.y+=lerp((out?4:1.5)*arc,-.57,under)
+    camera(lerp(48+arc*13,46,under))
     level.scene.fog.density=lerp([.0056,.0094,.0067,.0056][site.type],.0048,s(v,.35,.95))
     return a
  }
@@ -222,7 +225,7 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
     const h=orbital?spaceLeg(leg,out,clock):lowLeg(leg,out,clock)
     air.set(site,clock,out?-elapsed:elapsed,out)
     const name=out?(u<.14?'takeoff':elapsed<-1.55?'climb':elapsed<1.45?'exitAir':'orbit'):
-       (elapsed< -1.52?'approachOrbit':elapsed<1.5?'entry':elapsed<4?'low':elapsed<6?'gear':'vertical')
+       (elapsed< -1.52?'approachOrbit':elapsed<1.5?'entry':leg<.46?'low':leg<.75?'gear':'vertical')
     view.pass(out?tr('ascent')+'  /  02':tr('descent')+'  /  01',name,u,h)
     cockpit.pose(10,clock,false)
     wind=Math.max(0,1-Math.abs(elapsed)/3.6)
@@ -280,7 +283,11 @@ export function expedition({renderer,space,frame,cam,pilot,mixer,clips,cockpit,s
     target.copy(hip);target.y+=.15
     cam.position.copy(liftStart).lerp(new V(-5.64,5.28,-5.79),s(v,.115,.414))
        .lerp(new V(-2.47,4.12,-3.58),s(v,.4,.735))
-    const locked=s(v,.727,1)
+    // Clear the path of the returning guard and frame the belly cassette.
+    const track=s(v,.613,.775)
+    cam.position.lerp(liftView,track)
+    target.lerp(liftAim,track)
+    const locked=s(v,.821,1)
     offset.setFromSphericalCoords(19.5*Math.max(1,1.23/cam.aspect),PI/2-parkTilt,parkAngle).add(new V(0,pad,0))
     cam.position.lerp(out?startCam:offset,locked)
     target.lerp(new V(0,pad,0),locked)
