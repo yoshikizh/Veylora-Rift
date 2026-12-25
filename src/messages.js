@@ -1,5 +1,14 @@
 // English, Japanese, Simplified Chinese. Numbered slots can move between languages.
 export const messages = {
+  "wonderShare": ["Share","共有","分享"],
+  "wonderShareLead": ["Choose a route to share its starting point.","共有するコースを選択してください。","选择一条路线，分享它的起点。"],
+  "wonderPlay": ["Play","プレイ","游玩"],
+  "wonderCopy": ["Copy","コピー","复制"],
+  "wonderCopied": ["Copied","コピー済み","已复制"],
+  "wonderOffline": ["Append this to the hosted game URL. Local files cannot be shared as web links.","公開したゲームの URL の末尾に追加してください。ローカルファイルは共有できません。","请把这段参数加在游戏的线上网址末尾。本机文件无法直接分享。"],
+  "wonderNetwork": ["This link only works on your local network.","同じローカルネットワーク内でのみ使えるリンクです。","此链接仅限同一局域网内使用。"],
+  "wonderSelect": ["Select and copy the link below.","下のリンクを選択してコピーしてください。","请选择并复制下方的链接。"],
+  "wonderMuted": ["Tap the speaker for audio","音声はスピーカーをタップ","点扬声器开启声音"],
   "wonders": ["Cosmic wonders","宇宙の絶景","宇宙奇观"],
   "wonderLead": ["Choose a destination for autopilot. Take over whenever flight controls are available.","目的地を選ぶと自動で出発します。操縦できる区間では、いつでも手動に切り替えられます。","选择目的地后自动出发。飞行控制可用时，随时可以手动接管。"],
   "wonderSun": ["Stellar flyby","恒星に接近","恒星近观"],
@@ -9,7 +18,7 @@ export const messages = {
   "wonderReplay": ["Replay","もう一度","重玩"],
   "wonderClose": ["Close","閉じる","关闭"],
   "wonderNext": ["Destinations","目的地","换目的地"],
-  "wonderGuide": ["Autopilot","自動操縦","自动驾驶"],
+  "wonderPlunge": ["In orbit · Automatic dive in 3 s","周回中 · 3 秒後に自動降下","进入绕飞 · 3 秒后自动俯冲"],
   "wonderSurvey": ["Four landings and surface walks","着陸から船外活動まで","自动着陆、步行和返航"],
   // Language picker and model viewer
   "language": ["Language","言語","语言"],

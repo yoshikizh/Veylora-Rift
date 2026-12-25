@@ -168,11 +168,15 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     trip.camera(cam,frame,sim)
     nav.read(trip)
  }
- function start(explore=false){
+ function start(explore=false,linked=false){
     if(state)return
     document.activeElement?.blur()
     state='boarding';paused=false;first=false;assisted=false;clock=t=0;lookX=lookY=zoom=0
-    resetSpace();clear();audio.init();sim.reset();sound()
+    resetSpace();clear()
+    // Browsers require a user gesture for audio on an automatic deep link.
+    if(linked)audio.enabled=false
+    else audio.init()
+    sim.reset();sound()
     ui.show(state);ui.queued(false);ui.pause(false);audio.cue('ignition')
     surface()
     if(!background)background=sector(world,asteroids,renderer,cam)
@@ -182,7 +186,10 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     orbit.identity()
     cockpit.pose(0,0,false)
     cockpit.draw(sim)
-    if(typeof explore==='string')visit(explore)
+    if(typeof explore==='string'){
+       visit(explore)
+       if(linked)ui.toast('wonderMuted',2.4)
+    }
     else if(explore){takeoff(false);survey.chart(true)}
  }
  // Enter the same navigation and physics paths as the flight controls.
@@ -233,7 +240,15 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(well.locked)return
     audio.cue('click');ui.toast(first?'cockpit':'chase',1.2)
  }
- function toggleSound(){audio.enabled=!audio.enabled;sound();if(audio.enabled)audio.cue('click')}
+ function toggleSound(){
+    audio.enabled=!audio.enabled
+    if(audio.enabled){
+       audio.init()
+       if(sim.system||trip)audio.prepareDive()
+       audio.cue('click')
+    }
+    sound()
+ }
  function assist(){
     if(!state||sim.finish||paused||survey.active||survey.choosing||sim.system||trip||nav.open)return
     show.hide();excursion=null;assisted=!assisted
@@ -539,7 +554,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
            if(ev==='gate'&&!sim.finish){audio.cue('gate');ui.toast('gatePassed',1.32,'0'+sim.checkpoint)}
            if(ev==='finish'){assisted=false;audio.cue('finish');ui.toast('finish',5,sim.finish.toFixed(1))}
            if(ev==='limit')ui.toast('limit')
-           if(ev==='orbital'){orbit.copy(sim.renderQ);audio.cue('arrival');ui.toast('bhOrbitReady',3.2)}
+           if(ev==='orbital'){orbit.copy(sim.renderQ);audio.cue('arrival');ui.toast(show.active==='blackhole'?'wonderPlunge':'bhOrbitReady',3.2)}
            if(ev==='tidal'){if(well.mode!=='dive')audio.cue('impact');ui.toast('bhDanger',2)}
            if(ev==='escaped'){audio.cue('arrival');ui.toast('bhEscaped',3)}
            if(ev==='horizon'){clear();ui.toast('',0)}
@@ -561,7 +576,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
         }
         if(!survey.active)nav.read(trip,excursion)
     }
-    show.control(active&&!well.locked&&!!(excursion||well.mode))
+    show.control(active&&!well.locked&&!!(handheld.matches&&excursion||well.mode))
     const star=systems[sim.system].star
     key.position.subVectors(star.centre,sim.pos)
     const distance=key.position.length()

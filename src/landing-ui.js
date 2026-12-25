@@ -145,7 +145,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
     text('survey-target',tr(done?'kite':'surveyTarget')+'   '+Math.round(d)+' m')
     text('walk-help',actor.distance>=radius-.14?tr('surveyLimit'):actor.air>.12?tr('airborne',actor.air.toFixed(1),(9.81*w.gravity).toFixed(2)):tr('walkHelp'))
     const btn=$('board')
-    btn.disabled=$('jump').disabled=!actor.ground
+    if(btn.disabled===actor.ground)btn.disabled=$('jump').disabled=!actor.ground
     if(btn.dataset.near!==String(near)){
        btn.innerHTML=tr(near?'board':'backShip')+' <kbd>'+(near?'E':'R')+'</kbd>'
        btn.dataset.near=String(near)

@@ -1,5 +1,6 @@
 import {initLanguage,tr,onLanguageChange,handheld} from './i18n.js'
 import {readResources} from './resources.js'
+import {destination} from './wonders.js'
 import {quality,resolution} from './quality.js'
 import {loadCabin} from './avionics.js'
 import {loadRock} from './geology.js'
@@ -175,12 +176,12 @@ async function main(){
        actions()
     }
  })
- function launch(explore=false){
+ function launch(explore=false,linked=false){
     if(sim.active)return
     reset();showTags(false);wireMode(false)
     spin=power=split=false;dist=0
     for(const part of separated)part.o.position.setScalar(0)
-    focus=0;sim.start(explore)
+    focus=0;sim.start(explore,linked)
  }
  const pressed=(id,value)=>{const o=$(id);o.classList.toggle('on',value);o.setAttribute('aria-pressed',String(value))}
  for(const id of ['full','spin','mesh','tags','minus','plus','home'])$(id).innerHTML=icon(id)
@@ -419,6 +420,8 @@ async function main(){
        }
     }
  }
+ const route=destination(location.search)
+ if(route)launch(route,true)
  paint(.01,true)
  $('loading').style.opacity='0';setTimeout(()=>$('loading').hidden=true,500)
  let last=performance.now()

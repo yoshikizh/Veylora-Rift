@@ -52,6 +52,7 @@ export function instruments(){
  <div id="wonder-end" class="glass" hidden>
    <button id="wonder-replay" data-t="wonderReplay"></button>
    <button id="wonder-more" data-t="wonderNext"></button>
+   <button id="wonder-share" data-t="wonderShare"></button>
    <button id="wonder-dismiss" data-label="wonderClose">×</button>
  </div>
  <div id="f-toast" role="status"></div>

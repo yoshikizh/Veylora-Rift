@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.34** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.35** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -54,6 +54,10 @@ Tap **Land** to pick a site. After touchdown, tap **Disembark**. Push the left s
 ### Cosmic wonders
 
 Select **Cosmic wonders** in Overview or the pause menu. Choose a stellar flyby, ring flight, ocean landing, wormhole crossing, black hole dive or aurora. The seventh option tours all four landing sites. Use **Take over** during an approach or steer during guided flight. The wormhole tunnel, final plunge past the horizon and landing sequences are scripted. On arrival, replay the route, pick another destination or close the controls and keep exploring.
+
+**Share a route.** Open **Cosmic wonders**, tap **Share**, then pick a route. You can also share on arrival. A hosted link starts the flight muted. Tap the speaker to enable audio. Add `?experience=star`, `?experience=rings`, `?experience=landing`, `?experience=wormhole`, `?experience=blackhole`, `?experience=aurora` or `?experience=tour` to the game URL. Missing or unknown values open the viewer. Offline files provide only the suffix.
+
+**Preview on a phone.** With Node.js 22 or newer, double-click `tools/preview.cmd` on Windows or run `node tools/preview.mjs --lan`. On the same trusted network, open the displayed address. The preview uses the web build if available and otherwise serves the standalone game. Append `&perf=1` to a route link to see the frame meter. Close the terminal to stop the preview.
 
 ## Five routes to try
 

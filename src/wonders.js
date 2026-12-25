@@ -1,4 +1,5 @@
-import {bindUI} from './i18n.js'
+import {bindUI,tr} from './i18n.js'
+import {routeLink,shareRoute} from './sharing.js'
 
 export const routes=[
  ['star','wonderSun','羲和'],
@@ -10,6 +11,11 @@ export const routes=[
  ['tour','tour','wonderSurvey']
 ]
 
+export function destination(search){
+ const id=new URLSearchParams(search).get('experience')
+ return routes.some(([code])=>code===id)?id:null
+}
+
 const $=id=>document.getElementById(id)
 export function wonders({play,pause,take}){
  const dialog=document.createElement('dialog')
@@ -17,8 +23,13 @@ export function wonders({play,pause,take}){
  dialog.setAttribute('aria-labelledby','wonder-title')
  dialog.innerHTML=`
     <div class="wonder-head"><h2 id="wonder-title" data-t="wonders"></h2>
+       <button id="wonder-toggle" class="glass" data-t="wonderShare" aria-pressed="false"></button>
        <button id="wonder-close" class="glass" data-label="wonderClose">×</button></div>
-    <p data-t="wonderLead"></p>
+    <p id="wonder-lead" data-t="wonderLead"></p>
+    <div id="wonder-link" hidden>
+       <span role="status" id="wonder-notice"></span>
+       <div><input readonly id="wonder-url" data-label="wonderShare"><button id="wonder-copy" data-t="wonderCopy"></button></div>
+    </div>
     <div class="wonder-grid">${routes.map(([id,title,sub],i)=>`
       <button data-route="${id}" class="w-card w-${id}">
         <i aria-hidden="true"></i><small>0${i+1}</small>
@@ -26,7 +37,36 @@ export function wonders({play,pause,take}){
       </button>`).join('')}</div>`
  document.body.append(dialog)
  bindUI(dialog)
- let active='',last='',resume=false
+ let active='',last='',resume=false,sharing=false
+ const link=$('wonder-link'),field=$('wonder-url'),copy=$('wonder-copy'),toggle=$('wonder-toggle')
+ function shareMode(value){
+    sharing=value;link.hidden=true
+    dialog.classList.toggle('sharing',value)
+    toggle.setAttribute('aria-pressed',String(value))
+    for(const [el,key] of [[toggle,value?'wonderPlay':'wonderShare'],[$('wonder-lead'),value?'wonderShareLead':'wonderLead']]){
+       el.dataset.t=key;el.textContent=tr(key)
+    }
+ }
+ async function share(id){
+    const route=routes.find(([code])=>code===id)
+    if(!route)return
+    const {url,notice}=routeLink(location.href,id)
+    field.value=url
+    copy.textContent=tr('wonderCopy')
+    $('wonder-notice').textContent=tr(route[1])+' · '+tr(notice||'wonderSelect')
+    link.hidden=false;dialog.scrollTop=0
+    if(!notice){
+       const result=await shareRoute(url,'Veylora Rift · '+tr(route[1]))
+       if(field.value===url&&result==='copied')copy.textContent=tr('wonderCopied')
+    }
+ }
+ toggle.onclick=()=>shareMode(!sharing)
+ field.onclick=()=>field.select()
+ copy.onclick=async()=>{
+    const url=field.value
+    field.focus();field.select();field.setSelectionRange(0,url.length)
+    if(await shareRoute(url,'',true)==='copied'&&field.value===url)copy.textContent=tr('wonderCopied')
+ }
  const end=$('wonder-end'),takeover=$('wonder-take')
  function hide(){
     active=last=''
@@ -38,7 +78,7 @@ export function wonders({play,pause,take}){
     return true
  }
  function open(fromEnd=false){
-    resume=fromEnd
+    shareMode(false);resume=fromEnd
     if(resume)pause(true)
     dialog.showModal()
     dialog.scrollTop=0
@@ -53,10 +93,12 @@ export function wonders({play,pause,take}){
  dialog.oncancel=e=>{e.preventDefault();close()}
  dialog.onkeydown=e=>e.stopPropagation()
  for(const b of dialog.querySelectorAll('[data-route]'))b.onclick=()=>{
+    if(sharing){share(b.dataset.route);return}
     resume=false;dialog.close();play(b.dataset.route)
  }
  $('wonder-more').onclick=()=>open(true)
  $('wonder-replay').onclick=()=>play(last)
+ $('wonder-share').onclick=()=>{open(true);shareMode(true);share(last)}
  $('wonder-dismiss').onclick=hide
  takeover.onclick=()=>{hide();take()}
  return {
@@ -64,6 +106,9 @@ export function wonders({play,pause,take}){
    begin(id){hide();active=id},
    get active(){return active},
    get finished(){return !!last},
-   control(allowed){takeover.hidden=!active||!allowed}
+   control(allowed){
+      const hidden=!active||!allowed
+      if(takeover.hidden!==hidden)takeover.hidden=hidden
+   }
  }
 }

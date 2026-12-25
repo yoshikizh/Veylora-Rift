@@ -55,6 +55,7 @@ export function surfaceMaps(images,setup){
              source.width=Math.round(image.width*k);source.height=Math.round(image.height*k)
              source.getContext('2d').drawImage(image,0,0,source.width,source.height)
           }
+          maps[i].dispose() // The placeholder may already have immutable 1x1 GPU storage.
           maps[i].image=source;maps[i].needsUpdate=true;images[i]=null
        }finally{URL.revokeObjectURL(url)}
     }

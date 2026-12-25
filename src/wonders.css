@@ -83,3 +83,23 @@
   .handheld #wonder-open {position:static;margin-top:5px;height:36px}
   .handheld #flight #wonder-end {top:calc(var(--gap) + 46px)}
 }
+
+#wonder-toggle {height:39px;margin:0 7px 0 auto;padding:0 14px;color:#a8ebff;font-size:13px}
+#wonder-toggle[aria-pressed=true],#wonder-copy {background:#a8ebff;color:#031e31}
+#wonders.sharing .w-card small {color:#c0f1ff}
+#wonder-link {padding:11px;background:#030b17b3;border:1px solid #87d1ff45;border-radius:14px;margin-bottom:12px}
+#wonder-link>div {display:flex;gap:7px;margin-top:7px}
+#wonder-notice {font-size:12px;color:#bcdffa;line-height:1.55}
+#wonder-url {background:#122538;color:#eefaff;border:1px solid #bdeaff44;border-radius:8px;min-width:0;flex:1;font:16px monospace;padding:6px;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:auto}
+#wonder-copy {height:42px;border-radius:9px;padding:0 12px;font-size:13px}
+.handheld #flight #wonder-end button {font-size:12px;padding:0 10px}
+@media(max-width:365px){
+  #wonders {padding:12px}
+  #wonder-toggle {padding:0 9px;font-size:12px;margin-right:4px}
+  .wonder-head h2 {font-size:18px}
+  .handheld #flight #wonder-end button {font-size:11px;padding:0 7px}
+}
+
+@media(orientation:portrait){
+  .handheld #flight:has(#wonder-take:not([hidden])):not(.bh-tracking) #f-toast {top:calc(var(--gap) + 178px)}
+}
