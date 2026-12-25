@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {quality} from './quality.js'
 import {earthwork,formations} from './landforms.js'
 import {grow} from './flora.js'
 import {downwash} from './particles.js'
@@ -10,7 +11,7 @@ import {daylight} from './daylight.js'
 const V=T.Vector3
 // Static contact occlusion extends past the moving sun shadow frustum.
 function contactMap(scene){
- const size=1536,meters=144,ppm=size/meters
+ const size=quality.terrain,meters=144,ppm=size/meters
  const data=new Uint8Array(size*size)
  const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3()
  const direction=new T.Vector3()

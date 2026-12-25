@@ -5,12 +5,6 @@ export class EngineAudio{
    if(this.ctx){this.ctx.resume().catch(()=>{});return}
    if(!window.AudioContext){this.enabled=false;return}
    const c=this.ctx=new AudioContext()
-   if(this.infallSound){
-      const bytes=Uint8Array.from(atob(this.infallSound),ch=>ch.charCodeAt(0))
-      this.infallSound=null
-      c.decodeAudioData(bytes.buffer).then(clip=>{this.recording=clip})
-        .catch(()=>console.warn('Nadir audio unavailable'))
-   }
    const main=this.main=c.createGain()
    main.gain.value=0;main.connect(c.destination)
    const buffer=this.buffer=c.createBuffer(1,c.sampleRate*2,c.sampleRate)
@@ -26,6 +20,12 @@ export class EngineAudio{
      gain.gain.value=[.082,.058,.032,.009][i]
      o.connect(gain).connect(main);o.start();return {o,f,gain,amp:gain.gain.value}
    })
+ }
+ prepareDive(){
+    if(!this.ctx||!this.infallSound||this.loading)return
+    this.loading=this.infallSound().then(bytes=>this.ctx.decodeAudioData(bytes))
+      .then(clip=>{this.recording=clip;this.infallSound=null})
+      .catch(()=>{this.loading=null;console.warn('Nadir audio unavailable')})
  }
  // This clip has its own gain because the engine loses power at the horizon.
  // Resume from simulation time after pause, mute or frame stalls.

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {quality} from './quality.js'
 import {bindUI,handheld} from './i18n.js'
 import {arrangeDeck,steerTouch} from './touch.js'
 import {FlightDynamics,rocks,obstacles,course,guidance} from './dynamics.js'
@@ -16,7 +17,7 @@ const {clamp,lerp,damp}=T.MathUtils, V=T.Vector3, Q=T.Quaternion
 const $=id=>document.getElementById(id),PI=Math.PI
 const keysUsed=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','KeyX','Space','KeyZ','ControlLeft','ControlRight','ShiftLeft','ShiftRight','AltLeft','AltRight']
 const distLabel=d=>d>1000?(d/1000).toFixed(2)+' km':Math.round(d)+' m'
-export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exhaust,exit,infallSound}){
+export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exhaust,exit,infallSound,surface,deck}){
  const ui=instruments(),audio=new EngineAudio(infallSound),cockpit=cabin(ship,pilot)
  const canvas=renderer.domElement,cam=new T.PerspectiveCamera(56,1,.3,spaceFar)
  const world=new T.Scene(),frame=new T.Group(),model=new T.Group(),orbit=new Q()
@@ -27,7 +28,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  world.add(new T.HemisphereLight(0xc6e2ff,0x435977,.62))
  const warpBlue=new T.Color(0x6dc6ff),hotLight=new T.Color(0xff501c)
  const key=new T.DirectionalLight(0xffebcf,2.8)
- key.position.set(12,22,-14);key.castShadow=true;key.shadow.mapSize.set(2048,2048)
+ key.position.set(12,22,-14);key.castShadow=true;key.shadow.mapSize.setScalar(quality.shadow)
  Object.assign(key.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:4,far:64})
  key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.009;key.shadow.bias=-.00021
  const rim=new T.DirectionalLight(0x68bafe,2.34);rim.position.set(-9,5,4)
@@ -101,6 +102,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     }
     lookX=lookY=zoom=0
     well.guide(sim,action)
+    audio.prepareDive()
     audio.cue('align')
     ui.toast(action==='approach'?'bhGuide':action==='dive'?'bhPlunge':'bhBurn',2.6)
  }
@@ -114,6 +116,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     well.cancel()
     excursion=null;assisted=false;restoreView=first;first=false;lookX=lookY=0;clear()
     trip=new Jump(sim,manual);ui.show(state)
+    if(!sim.system)audio.prepareDive()
     cockpit.glass.visible=true
     audio.cue(trip.mode==='tunnel'?'transit':'align')
     document.activeElement?.blur()
@@ -158,6 +161,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     state='boarding';paused=false;first=false;assisted=false;clock=t=0;lookX=lookY=zoom=0
     resetSpace();clear();audio.init();sim.reset();sound()
     ui.show(state);ui.queued(false);ui.pause(false);audio.cue('ignition')
+    surface()
     if(!background)background=sector(world,asteroids,renderer,cam)
     mixer.stopAllAction()
     model.add(ship);cockpit.mount()
@@ -194,6 +198,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  function changeCamera(){
     if(state!=='flight'||paused||trip||nav.open)return
     first=!first;lookX=lookY=0;drag=pinch=null
+    if(first)deck()
     if(well.locked)return
     audio.cue('click');ui.toast(first?'cockpit':'chase',1.2)
  }

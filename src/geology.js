@@ -1,20 +1,19 @@
 import * as T from 'three'
+import {surfaceMaps} from './resources.js'
 
 // Rock Face 03 · Dario Barresi / Rico Cilliers, Poly Haven, CC0.
 // Embedded by build.mjs. Normals and ORM must remain in linear data space.
 let maps
 export const mineralImages=()=>maps
-export async function loadRock(images){
- const loader=new T.TextureLoader()
- maps=await Promise.all(images.map(async (data,i)=>{
-    const tex=await loader.loadAsync('data:image/jpeg;base64,'+data)
+export function loadRock(images){
+ const set=surfaceMaps(images,(tex,i)=>{
     tex.wrapS=tex.wrapT=T.RepeatWrapping
     tex.anisotropy=4
     tex.colorSpace=i===0?T.SRGBColorSpace:T.NoColorSpace
     tex.name=['Fissures / albedo','Fissures / GL normal','Fissures / ARM'][i]
-    return tex
- }))
- images.length=0
+ })
+ maps=set.maps
+ return set.load
 }
 
 // Project in metres, not in each instance's UVs. Project the normal slopes

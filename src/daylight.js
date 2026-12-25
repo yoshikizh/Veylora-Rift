@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {quality} from './quality.js'
 const V=T.Vector3
 // Eastings, initial sunlight and local sidereal rate. Time is compressed and
 // latitude is chosen to keep the field expedition on the illuminated side.
@@ -48,7 +49,7 @@ export function daylight(scene,w){
  const sun=new T.DirectionalLight(w.sun)
  sun.name=w.star.name+' / '+w.site
  const s=sun.shadow
- sun.castShadow=true;s.mapSize.set(2048,2048)
+ sun.castShadow=true;s.mapSize.setScalar(quality.shadow)
  const radius=19
  Object.assign(s.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:163})
  s.camera.updateProjectionMatrix();s.normalBias=.011;s.bias=-.000047;s.radius=1.65

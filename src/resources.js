@@ -1,12 +1,25 @@
-// Resource tags contain only GLB/JPEG/MP3 data, never JavaScript. Keeping them
-// separate from the readable bundle also allows running directly via file://.
+import * as T from 'three'
+import {quality} from './quality.js'
+
+// Both builds use the same ids. Keep bytes encoded until the route needs them.
 export function readResources() {
   function read(id) {
     const element = document.getElementById('vr-' + id)
     if (!element) throw new Error('Missing embedded resource ' + id)
-    const data = element.textContent
+    const url=(quality.mobile&&element.dataset.mobile)||element.dataset.url
+    let data = url?null:element.textContent
     element.remove()
-    return data
+    return async ()=>{
+       if(url){
+          const res=await fetch(url)
+          if(!res.ok)throw Error('Asset '+id+' HTTP '+res.status)
+          return res.arrayBuffer()
+       }
+       if(Uint8Array.fromBase64)return Uint8Array.fromBase64(data).buffer
+       const raw=atob(data),bytes=new Uint8Array(raw.length)
+       for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+       return bytes.buffer
+    }
   }
   return {
     models: [0, 1].map(read),
@@ -14,4 +27,37 @@ export function readResources() {
     cabin: [5, 6, 7].map(read),
     infallSound: read(8)
   }
+}
+
+// Preserve the same texture objects in uniforms and cloned materials while
+// streaming. A flat normal and neutral ARM keep the lighting valid meanwhile.
+export function surfaceMaps(images,setup){
+ const maps=images.map((_,i)=>{
+    const c=document.createElement('canvas');c.width=c.height=1
+    const ctx=c.getContext('2d')
+    ctx.fillStyle=['#888581','#8080ff','#ffb02e'][i];ctx.fillRect(0,0,1,1)
+    const tex=new T.CanvasTexture(c)
+    setup(tex,i)
+    tex.anisotropy=Math.min(tex.anisotropy,quality.anisotropy)
+    return tex
+ })
+ let pending
+ async function update(){
+    for(const [i,read] of images.entries()){
+       if(!read)continue
+       const url=URL.createObjectURL(new Blob([await read()],{type:'image/jpeg'}))
+       try{
+          const image=new Image();image.src=url;await image.decode()
+          let source=image
+          if(quality.mobile&&Math.max(image.width,image.height)>1024){
+             const k=1024/Math.max(image.width,image.height)
+             source=document.createElement('canvas')
+             source.width=Math.round(image.width*k);source.height=Math.round(image.height*k)
+             source.getContext('2d').drawImage(image,0,0,source.width,source.height)
+          }
+          maps[i].image=source;maps[i].needsUpdate=true;images[i]=null
+       }finally{URL.revokeObjectURL(url)}
+    }
+ }
+ return {maps,load:()=>pending??=update().catch(e=>{pending=null;console.warn('Texture load deferred',e)})}
 }

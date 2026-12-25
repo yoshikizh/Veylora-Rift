@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {surfaceMaps} from './resources.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const tau=2*Math.PI,V=T.Vector3
@@ -10,16 +11,14 @@ function panel(width,height){
 // Six finishes share the same set of three baked textures. Remap geometry
 // before batching, so neither draw count nor GPU texture memory is multiplied.
 let finishes
-export async function loadCabin(images){
- const loader=new T.TextureLoader()
- finishes=await Promise.all(images.map(async (src,i)=>{
-   const tex=await loader.loadAsync('data:image/jpeg;base64,'+src)
+export function loadCabin(images){
+ const set=surfaceMaps(images,(tex,i)=>{
    tex.colorSpace=i===0?T.SRGBColorSpace:T.NoColorSpace
    tex.anisotropy=8
    tex.name='Deck / '+['color','normal','occlusion-roughness-metal'][i]
-   return tex
- }))
- images.length=0
+ })
+ finishes=set.maps
+ return set.load
 }
 export function cockpitMaterials(mats){
  for(let i=0;i<6;i++){

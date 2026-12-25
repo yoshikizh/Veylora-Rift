@@ -1,9 +1,11 @@
 import * as T from 'three'
+import {quality} from './quality.js'
 import {seeded} from './dynamics.js'
 const {clamp,smoothstep:s}=T.MathUtils
 // Each instance is one particle. Birth phase, launch angle, speed, area and turbulence
 // are sampled independently. Positions are evaluated from the simulation clock on the GPU.
 function seeds(count,seed){
+ count=Math.ceil(count*quality.particles)
  const g=new T.InstancedBufferGeometry(),rng=seeded(seed)
  g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3))
  g.setIndex([0,1,2,0,2,3]);g.instanceCount=count

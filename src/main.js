@@ -1,5 +1,6 @@
 import {initLanguage,tr,onLanguageChange,handheld} from './i18n.js'
 import {readResources} from './resources.js'
+import {quality,resolution} from './quality.js'
 import {loadCabin} from './avionics.js'
 import {loadRock} from './geology.js'
 import {drives} from './particles.js'
@@ -31,7 +32,13 @@ const err=e=>{
 }
 main().catch(err)
 async function main(){
- const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
+ const renderer=new T.WebGLRenderer({canvas,antialias:!quality.modest,powerPreference:'high-performance',alpha:false})
+ const meter=new URLSearchParams(location.search).get('perf')==='1'?document.createElement('output'):null
+ if(meter){
+    meter.style.cssText='position:fixed;top:32%;left:0;z-index:100;background:#07111cde;color:#bcf5ff;font:11px monospace;padding:5px;pointer-events:none'
+    document.body.append(meter)
+ }
+ const budget=resolution(renderer,meter)
  renderer.outputColorSpace=T.SRGBColorSpace
  renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.toneMappingExposure=1.015
@@ -45,7 +52,7 @@ async function main(){
  room.dispose();env.dispose()
  scene.add(new T.HemisphereLight(0xe6f4ff,0x7590b8,.72))
  const light=(c,power,x,y,z)=>{let o=new T.DirectionalLight(c,power);o.position.set(x,y,z);scene.add(o);return o}
- const keyLight=light(0xfff2df,2.85,-18,30,23);keyLight.castShadow=true;keyLight.shadow.mapSize.set(2048,2048)
+ const keyLight=light(0xfff2df,2.85,-18,30,23);keyLight.castShadow=true;keyLight.shadow.mapSize.setScalar(quality.shadow)
  Object.assign(keyLight.shadow.camera,{left:-13,right:13,top:14,bottom:-15,near:2,far:85});keyLight.shadow.camera.updateProjectionMatrix();keyLight.shadow.bias=-.00016;keyLight.shadow.normalBias=.014
  light(0x8bcfff,3.7,1,4,-5);light(0x9abbff,.84,6,0,2)
  let W,H,aspect,mobile,viewerBounds
@@ -53,20 +60,21 @@ async function main(){
     W=innerWidth;H=innerHeight;aspect=W/H
     viewerBounds=null
     mobile=matchMedia('(max-width:800px),(max-aspect-ratio:4/5)').matches && !matchMedia('(max-height:560px) and (orientation:landscape)').matches
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt(4500000/(W*H))))
+    budget.resize(W,H)
     renderer.setSize(W,H,false)
     camera.left=-5*aspect;camera.right=5*aspect;camera.updateProjectionMatrix()
     redraw()
  }
  resize();window.addEventListener('resize',resize)
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
- async function asset(s){
-    const data=Uint8Array.from(atob(s),v=>v.charCodeAt(0))
+ async function asset(read){
+    const data=await read()
     const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
     return loader.parseAsync(await new Response(stream).arrayBuffer(),'')
  }
  const {models:MODELS,rocks:ROCKS,cabin:CABIN,infallSound}=readResources()
- const [craft,character]=await Promise.all([...MODELS.map(asset),loadRock(ROCKS),loadCabin(CABIN)])
+ const [craft,character]=quality.modest?[await asset(MODELS[0]),await asset(MODELS[1])]:await Promise.all(MODELS.map(asset))
+ const surface=loadRock(ROCKS),deck=loadCabin(CABIN)
  MODELS.length=0
  const ship=craft.scene,pilot=character.scene
  const hull=new T.Group(),person=new T.Group()
@@ -105,7 +113,7 @@ async function main(){
     }
     if(/sapphire|Cobalt/i.test(m.name)){m.metalness=.58;m.roughness=.16;m.envMapIntensity=1.05}
     if(m.map){
-      const samples=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+      const samples=Math.min(quality.anisotropy,renderer.capabilities.getMaxAnisotropy())
       for(const tex of [m.map,m.normalMap,m.roughnessMap])if(tex)tex.anisotropy=samples
       if(m.name.includes('Flight alloy'))m.envMapIntensity=1.36
       if(m.name.includes('worn plating'))m.envMapIntensity=1.19
@@ -154,7 +162,7 @@ async function main(){
  }
 
  const exhaust=drives(ship)
- const sim=flight({renderer,showcase:scene,ship,pilot,hull,person,mixer,clips,exhaust,infallSound,exit:()=>{
+ const sim=flight({renderer,showcase:scene,ship,pilot,hull,person,mixer,clips,exhaust,infallSound,surface,deck,exit:()=>{
     active=null
     view(0)
     thrust=dist=rotX=rotY=0
@@ -413,5 +421,5 @@ async function main(){
  paint(.01,true)
  $('loading').style.opacity='0';setTimeout(()=>$('loading').hidden=true,500)
  let last=performance.now()
- renderer.setAnimationLoop(now=>{const dt=clamp((now-last)*.001,0,.1);last=now;paint(dt,false)})
+ renderer.setAnimationLoop(now=>{const dt=(now-last)*.001;last=now;budget.sample(dt);paint(clamp(dt,0,.1),false)})
 }

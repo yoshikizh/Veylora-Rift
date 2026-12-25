@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
-import {readFileSync, writeFileSync, renameSync} from 'node:fs'
+import {readFileSync, writeFileSync, renameSync, mkdirSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {execFileSync} from 'node:child_process'
+import {gzipSync,gunzipSync} from 'node:zlib'
+import {readModel,packModel} from './models.mjs'
 import {join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {Script} from 'node:vm'
@@ -72,7 +76,54 @@ export async function buildPage(version = JSON.parse(read('package.json')).versi
   return html
 }
 
+// Reuse the verified standalone bundle. Only the hosted build needs separate
+// URLs, including a second representation for small screens.
+async function webPage(source) {
+  assert(['index.html','KITE-07.html'].includes(source))
+  let html=read(source)
+  const version=JSON.parse(read('package.json')).version
+  assert(html.includes('name="vey-release" content="'+version+'"'),'Build the standalone page first')
+  const dir=join(root,'public','web')
+  mkdirSync(join(dir,'assets'),{recursive:true})
+  const save=data=>{
+    const name='assets/'+createHash('sha256').update(data).digest('hex').slice(0,20)+'.bin'
+    writeFileSync(join(dir,name),data)
+    return name
+  }
+  function reduce(data,format){
+    if(data.length<65536)return data
+    const type=format+':-'
+    const result=execFileSync(process.env.MAGICK_BIN||'magick',
+      [type,'-resize','1024x1024>','-strip','-quality','88',type],
+      {input:data,windowsHide:true,maxBuffer:64*1024**2})
+    return result.length<data.length?result:data
+  }
+  let initial=0
+  for(const [i,name] of resources.entries()){
+    const tag='<script id="vr-'+i+'" type="application/octet-stream"'
+    const start=html.indexOf(tag+'>'),end=html.indexOf('</script>',start)
+    assert(start>=0&&end>start)
+    const data=Buffer.from(html.slice(start+tag.length+1,end),'base64')
+    let small=data
+    if(name.endsWith('.glb')){
+      const model=readModel(gunzipSync(data))
+      for(const v of model.views){
+        const mime=v.image?.mimeType
+        if(mime==='image/png'||mime==='image/jpeg')v.data=reduce(v.raw,mime.slice(6))
+      }
+      small=gzipSync(await packModel(model),{level:9})
+      initial+=small.length
+    }else if(name.endsWith('.jpg'))small=reduce(data,'jpeg')
+    const url=save(data),mobile=small===data?url:save(small)
+    html=html.slice(0,start)+tag+' data-url="'+url+'" data-mobile="'+mobile+'">'+html.slice(end)
+  }
+  writeFileSync(join(dir,'index.html'),html)
+  console.log('Web build',dir,'Mobile HTML and models',((Buffer.byteLength(html)+initial)/1048576).toFixed(2),'MiB')
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if(process.argv[2]==='--web')await webPage(process.argv[3]||'index.html')
+  else {
   const output = process.argv[2] || 'index.html'
   assert(['KITE-07.html', 'index.html'].includes(output))
   const target = join(root, output)
@@ -81,4 +132,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   writeFileSync(temp, html, {flag: 'wx'})
   renameSync(temp, target)
   console.log('Built', target)
+  }
 }

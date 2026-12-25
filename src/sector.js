@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {quality} from './quality.js'
 import {ringNormal,innerRing,outerRing} from './rings.js'
 import {ringField,ringProfile} from './ring-field.js'
 import {mineralImages} from './geology.js'
@@ -154,7 +155,7 @@ export function planet(d,noise){
      surface+=tint*(pow(rim,4.)*.56+pow(rim,14.)*1.9)*(.12+day);
      gl_FragColor=vec4(surface,1.);
    `+finalColor})
- const geometry=new T.SphereGeometry(d.r,128,96)
+ const geometry=new T.SphereGeometry(d.r,quality.segments,quality.segments*.75)
  const surface=new T.Mesh(geometry,mat)
  globe.add(surface)
  const air=new T.Mesh(geometry,new T.ShaderMaterial({
@@ -227,7 +228,7 @@ function starDome(noise,cool){
  }))
  sphere.renderOrder=-50;sky.add(sphere)
  const stars=[],colors=[],sizes=[]
- for(let i=0;i<16700;i++){
+ for(let i=0;i<16700*quality.particles;i++){
     const a=rnd()*tau,y=rnd()*2-1,r=Math.sqrt(1-y*y)
     stars.push(r*Math.cos(a)*740000,y*740000,r*Math.sin(a)*740000)
     const f=rnd();colors.push(.62+f*.54,.81+f*.13,1.21-f*.46)
@@ -426,7 +427,7 @@ export function sector(scene,asteroids,renderer,cam){
  // The sky is drawn first so the lens can refract the current frame, with
  // neither the ship nor the HUD present in the displaced samples.
  const skyPass=new T.Scene()
- const side=renderer.capabilities.maxCubemapSize>=768?768:512
+ const side=Math.min(quality.cube,renderer.capabilities.maxCubemapSize)
  const half=renderer.extensions.has('EXT_color_buffer_float')
  const windows=systems.map(()=>new T.WebGLCubeRenderTarget(side,{
     type:half?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter
@@ -490,7 +491,7 @@ export function sector(scene,asteroids,renderer,cam){
  })
  // Nearby particles exist in a periodic volume in world space.
  const g=new T.BufferGeometry(),a=[]
- for(let j=0;j<1150;j++){
+ for(let j=0;j<1150*quality.particles;j++){
     const p=[rnd(),rnd(),rnd()]
     a.push(...p,...p)
  }

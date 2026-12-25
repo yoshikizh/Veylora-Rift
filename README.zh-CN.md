@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.31**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
+**开发版 v0.1.32**　·　Three.js / WebGL 2　·　双星系飞行　·　四处可步行的着陆区
 
 从驾驶舱望出去，虫洞里那颗蓝白色恒星属于另一个星系。你可以在球面外刹停，看背景星光沿边缘弯曲，也可以直接飞进去。返航后，试着穿过沧澜星的云层，把星鸢号停在潮汐海岸。
 
@@ -121,6 +121,8 @@ npm ci
 npm test
 npm run build
 ```
+
+制作静态网页包时，先安装 ImageMagick，构建单文件后运行 `node tools/build.mjs --web`。通过 HTTP 或 HTTPS 提供整个 `public/web/` 目录，包含 `assets/`。手机优先加载轻量模型，岩石、驾驶舱贴图与黑洞音效按需加载。网址附加 `?perf=1` 可查看帧率、最慢一帧用时、纹理和几何体数量，支持的浏览器还会显示 JS 堆占用。
 
 使用仓库自带素材时，执行 `npm ci` 后即可用 `npm run build` 重新打包。要压缩新贴图，构建前把 `MAGICK_BIN` 设为 ImageMagick 的 `magick` 可执行文件路径，把 `LITEPNG_BIN` 设为 LitePNG 可执行文件路径。发布版 JPEG 颜色贴图使用质量 86，法线和材质参数贴图使用 90，PNG 使用 LitePNG 的 `medium` 档。构建时保留原分辨率，缓存压缩结果，跳过已处理的图片，`public/` 中的原始文件保持不变。
 

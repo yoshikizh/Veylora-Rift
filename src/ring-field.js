@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {quality} from './quality.js'
 import {chixia,ringFrame,ringNormal,innerRing,outerRing,ringDensity,meshStart,meshEnd} from './rings.js'
 
 // Integrate the same orbital distribution at a distance. Mipmaps remove
@@ -20,12 +21,13 @@ ringProfile.needsUpdate=true
 function particles(belt){
  const count=belt.grains.length/4,random=belt.seed(90812)
  const boulders=belt.rows.reduce((sum,row)=>sum+row.rocks.length,0)
- const data=new Float32Array((count*6+boulders)*5)
+ const layers=Math.ceil(6*quality.particles)
+ const data=new Float32Array((count*layers+boulders)*5)
  let i=0
  function add(r,a,z,rate,diameter){
     data[i++]=r;data[i++]=a;data[i++]=z;data[i++]=rate;data[i++]=diameter
  }
- for(let layer=0;layer<6;layer++){
+ for(let layer=0;layer<layers;layer++){
     const soft=layer<2
     for(let j=0;j<belt.grains.length;j+=4){
        const g=belt.grains,r=g[j],dr=(random()-.5)*27

@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.31** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.32** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -121,6 +121,8 @@ npm ci
 npm test
 npm run build
 ```
+
+For static hosting, install ImageMagick and run `node tools/build.mjs --web` after the standalone build. Serve `public/web/` over HTTP or HTTPS, including `assets/`. Phones get smaller models and load surface maps, cockpit finishes and dive audio on demand. Append `?perf=1` to view frame rate, slowest frame, texture and geometry counts and JS heap size where available.
 
 You can rebuild the included assets with `npm run build` alone after `npm ci`. To optimize new textures, set `MAGICK_BIN` to the ImageMagick `magick` executable and `LITEPNG_BIN` to the LitePNG executable before building. The release uses JPEG quality 86 for color and 90 for normal and material maps, plus LitePNG `medium` for PNGs. The build keeps the original resolution, caches results and skips previously optimized images. Files in `public/` stay untouched.
 
