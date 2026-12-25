@@ -207,3 +207,92 @@ html.handheld {
   .handheld #flight.bh-diving #bh-data,.handheld #flight.bh-diving #bh-timer { display:block }
   .handheld #flight.bh-diving #bh-data div { display:none }
 }
+
+/* Surface HUD. Keep the horizon and the middle of the screen free for looking. */
+.handheld #surface {--stick:clamp(102px,31vw,134px)}
+.handheld #surface #site-label {
+  padding:7px 10px; max-width:52%; line-height:1.25; border-radius:0 12px 12px 0;
+  background:linear-gradient(90deg,#071625db,#0613208f); text-shadow:0 1px 4px #0008;
+}
+.handheld #surface #site-name { font-size:10px; letter-spacing:.035em }
+.handheld #surface #land-name { font-size:clamp(15px,4.4vw,20px); letter-spacing:0; margin-top:3px }
+.handheld #surface #grav { font-size:12px; margin-left:7px; white-space:nowrap }
+.handheld #surface :is(#day-speed,#exp-stop) {
+  top:calc(var(--gap) + 96px); right:var(--gutter); left:auto; transform:none; height:42px;
+  max-width:46%; background:#061726db; font-size:11px; letter-spacing:0; padding:0 11px; gap:5px;
+}
+.handheld #surface #day-speed[aria-pressed=true] {color:#ffda83;background:#482b16de}
+.handheld #surface #exp-stop { white-space:normal; line-height:1.2 }
+.handheld #surface :is(#transition,#parked) {
+  bottom:var(--inset-bottom); width:min(540px,100% - 2 * var(--gutter));
+  padding:12px; border-radius:19px; background:linear-gradient(125deg,#122739ee,#051323ea);
+  border:1px solid #afdef644; box-shadow:0 5px 24px #01081047;
+}
+.handheld #surface #transition {
+  margin:auto; display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:9px;
+}
+.handheld #surface #transition .seq-line { grid-column:1/-1; width:100%; order:5 }
+.handheld #surface #transition strong { white-space:normal; font-size:15px; letter-spacing:0; margin-top:3px }
+.handheld #surface #radar b { font-size:14px }
+.handheld #surface #transition small,.handheld #surface #parked small { font-size:10px; letter-spacing:.05em }
+.handheld #surface #pass-skip { grid-column:3; grid-row:1; height:45px; font-size:12px; padding:0 12px }
+.handheld #surface #parked>div { margin-top:8px; gap:8px }
+.handheld #surface #parked button { height:48px; flex:1; font-size:13px; padding:0 8px; border-radius:13px }
+.handheld #surface #on-foot { bottom:calc(var(--inset-bottom) + 7px); height:var(--stick) }
+.handheld #surface #walk-stick {
+  flex-shrink:0; display:grid; place-items:center; position:relative; margin-left:5px; touch-action:none;
+  pointer-events:auto; width:var(--stick); height:var(--stick); border-radius:50%;
+  border:1px solid #c9f1ff8c; background:radial-gradient(circle,#0b213d66 34%,#08162da8 35%,#051327af 60%,#71deff55);
+  box-shadow:0 3px 14px #020a1845,inset 0 0 12px #cbeeff45;
+}
+#walk-stick i {position:absolute;inset:20%;border-radius:50%;border:1px dashed #ccf2ff75}
+#walk-stick:before,#walk-stick:after {
+  content:""; position:absolute; border:solid #dbf9fece; border-width:2px 2px 0 0;
+  width:7px; height:7px; top:7%; transform:rotate(-45deg)
+}
+#walk-stick:after {top:11%}
+#walk-stick b {
+  height:38%; width:38%; border:1px solid #bfeaff; border-radius:50%; pointer-events:none;
+  background:linear-gradient(155deg,#c0ebffdb,#438faaeb); box-shadow:0 3px 12px #0005,0 0 12px #6fdff752;
+}
+#walk-stick:not(.engaged) b {transition:transform .11s ease-out}
+#walk-stick.running b {background:var(--orange);border-color:#ffdfa6;box-shadow:0 0 13px #ff8434a6}
+.handheld #surface #foot-actions { margin-left:auto; flex-direction:column; gap:9px }
+.handheld #surface #foot-actions button {
+  width:clamp(112px,31vw,150px); height:clamp(46px,14vw,55px); font-size:13px; padding:0 8px;
+  letter-spacing:.02em; border-radius:18px; box-shadow:0 4px 14px #08122455;
+}
+.handheld #surface #jump { background:#09233cd9; border:1px solid #c2edffab }
+.handheld #surface #foot-actions button:disabled { opacity:.55 }
+.handheld #surface #walk-help {
+  position:absolute; display:block; bottom:calc(100% + 12px); padding:6px 12px; border-radius:14px;
+  background:#051323b3; font-size:11px; left:50%; transform:translateX(-50%); color:#e0f8ff;
+}
+.handheld #surface #survey {
+  position:fixed; top:calc(var(--gap) + 79px); left:var(--gutter); bottom:auto; border-radius:12px;
+  padding:7px 9px; background:#071625c9; max-width:47%;
+}
+.handheld #surface #survey small {font-size:10px;letter-spacing:0}
+.handheld #surface #survey strong {font-size:13px;letter-spacing:0;white-space:normal;margin-top:2px}
+.handheld #flight.exploring #f-toast {top:calc(var(--gap) + 145px);bottom:auto;max-width:88vw}
+.handheld #flight.exploring #wonder-end {top:auto;bottom:calc(var(--inset-bottom) + 115px)}
+.handheld #flight #poi span {font-size:11px;background:#041227ab}
+.handheld #atlas .route-h {flex-wrap:wrap;gap:10px}
+.handheld #atlas .sheet-tools {flex-wrap:wrap;gap:6px}
+.handheld #atlas .route-foot {flex-wrap:wrap;gap:8px}
+.handheld #atlas #exp-play {min-height:44px}
+@media(orientation:landscape){
+  .handheld #surface {--stick:clamp(98px,29vh,126px)}
+  .handheld #surface #site-label {max-width:40%}
+  .handheld #surface #survey {top:calc(var(--gap) + 64px);max-width:36%}
+  .handheld #surface #foot-actions button {height:46px}
+  .handheld #surface #walk-help {bottom:0;max-width:calc(100vw - 340px);white-space:normal;text-align:center}
+  .handheld #surface #parked {padding:9px}
+  .handheld #surface #parked button {height:44px}
+  .handheld #surface #transition {padding:8px 12px;gap:6px}
+  .handheld #flight.exploring #f-toast {top:calc(var(--gap) + 69px);max-width:38vw}
+  .handheld #flight.exploring #wonder-end {bottom:calc(var(--inset-bottom) + 101px)}
+}
+@media(orientation:landscape) and (min-width:801px){
+  .handheld #surface :is(#day-speed,#exp-stop) {top:calc(var(--gap) + 56px)}
+}

@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.33** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.34** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -47,7 +47,9 @@ In the Nadir flight, the ship crosses the event horizon at **0:26**. The final 1
 
 Open the game in a WebGL 2 browser and tap **Start engines**. Drag across the sky to steer. For one-thumb flight, hold **Thrust** and slide in the direction you want to turn. Release to cruise at the current throttle setting. Hold **Slow** to slow down and reverse, or **Brake** to stop. **Boost** uses power while held.
 
-Tap **Cockpit** to move inside or **Chase** to return to the external view. Pinch in chase view to adjust the camera distance. **Map** opens the star chart, including the star and ring routes. Rotate the phone during flight to switch between stacked controls and a two-handed layout. The first mobile release focuses on spaceflight.
+Tap **Cockpit** to move inside or **Chase** to return to the external view. Pinch in chase view to adjust the camera distance. **Map** opens the star chart, including the star and ring routes. Rotate the phone during flight to switch between stacked controls and a two-handed layout.
+
+Tap **Land** to pick a site. After touchdown, tap **Disembark**. Push the left stick gently to walk or to its rim to run. Drag with your other thumb to look around. Pinch to change camera distance. Tap **Jump** and compare gravity at each site. Walk close to the beacon to record a sample. Tap **Board** near the ship or **Auto-return** farther away, then **Take off**.
 
 ### Cosmic wonders
 

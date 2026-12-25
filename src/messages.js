@@ -365,5 +365,6 @@ export const touchMessages = {
   helpFlight: ['Drag anywhere in space to steer. Hold Thrust and slide to turn with one thumb. Use Map to visit the star or rings.','宇宙をドラッグして操縦。加速を押したまま指を滑らせると、片手で旋回できます。星図から恒星や環へ向かえます。','拖动星空即可转向。按住加速并滑动，一只手就能边加速边转向。轻触星图可前往恒星或星环。'],
   helpRemote: ['Orbit Nadir, then dive or escape before the horizon. Braking does not cancel gravity. Tap Return to go home.','寂淵を周回し、降下するか地平面の手前で離脱します。制動中も重力は働きます。帰還で羲和へ戻ります。','绕飞寂渊后可俯冲，越过视界前可逃逸。制动时引力依然存在。轻触返航可返回羲和。'],
   helpJump: ['Bound for {0}. Take over on approach or skip the crossing once inside.','{0}へ移動中。接近中は手動に戻せます。突入後は通過をスキップできます。','正在前往{0}。接近时可手动接管，进入虫洞后可跳过穿梭。'],
-  helpSurface: ['Drag to look around. Walk to the beacon, then return to the ship to lift off.','ドラッグで周囲を見渡し、ビーコンを調べたら機体に戻って離陸します。','拖动环顾四周，步行至信标完成勘测，返船后可起飞。']
+  walkHelp: ['Push to run · Drag to look','深く倒すと走る · ドラッグで視点移動','推到底奔跑 · 拖动画面环视'],
+  helpSurface: ['Move with the left stick. Push to the rim to run. Drag to look around or pinch to zoom. Reach the beacon to survey, then tap Auto-return or Board and take off.','左のスティックで移動し、外側まで倒すと走ります。ドラッグで視点を変え、ピンチで拡大できます。ビーコンに近づいて調査し、自動帰還または搭乗を選んでから離陸します。','左手摇杆控制移动，推到外圈奔跑。右手拖动画面环视，双指捏合调节距离。靠近信标自动勘测，点自动返船或重新登船后即可起飞。']
 }

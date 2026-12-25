@@ -47,3 +47,46 @@ export function steerTouch(drag,x,y,width,height){
  drag.x=drag.x0+drag.dx*radius;drag.y=drag.y0+drag.dy*radius
  drag.radius=radius
 }
+
+// Map the inner part of the stick to walking and blend into the existing
+// run speed at the rim. Normalise diagonals before applying either speed.
+export function walkingAxes(dx,dy,radius){
+ const length=Math.hypot(dx,dy)
+ const r=Math.min(1,length/radius)
+ const run=r>.67
+ const speed=run?(1.48+(4.6-1.48)*(r-.67)/.33)/4.6:Math.max(0,(r-.1)/.57)
+ const k=speed/(length||1)
+ return {x:dx*k,z:-dy*k,run}
+}
+
+export function walkStick(el,take){
+ const knob=el.querySelector('b')
+ let pointer=null,rect
+ const axes={x:0,z:0,run:false,reset}
+ function reset(){
+    pointer=null;axes.x=axes.z=0;axes.run=false
+    knob.style.transform='';el.classList.remove('engaged','running')
+ }
+ function move(e){
+    if(e.pointerId!==pointer)return
+    const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2
+    const r=rect.width*.365
+    const k=Math.min(1,r/(Math.hypot(x,y)||1))
+    Object.assign(axes,walkingAxes(x,y,r))
+    knob.style.transform='translate('+x*k+'px,'+y*k+'px)'
+    el.classList.toggle('running',axes.run)
+ }
+ el.onpointerdown=e=>{
+    if(pointer!==null)return
+    e.preventDefault();take()
+    rect=el.getBoundingClientRect()
+    pointer=e.pointerId
+    el.setPointerCapture(pointer);el.classList.add('engaged')
+    move(e)
+ }
+ el.onpointermove=move
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
+    if(e.pointerId===pointer)reset()
+ }
+ return axes
+}

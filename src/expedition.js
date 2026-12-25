@@ -25,8 +25,8 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  visor.name='Visor reading light'
  if(head>=0)visor.position.set(.061,5.758,.49).applyMatrix4(rig.boneInverses[head])
  const view=landingUI(renderer,begin,()=>chart(false),id=>{if(id!=='pass-skip')stop();button(id)},()=>{stop();jumpQueued=true},play,stop)
- function play(){
-    if(blocked()||!choosing)return
+ function play(direct=false){
+    if(blocked()||(!choosing&&direct!==true))return
     autoplay=0;begin(worlds[0])
  }
  function stop(){
@@ -308,11 +308,12 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  function stride(dt,clock){
    const a=walker
    const auto=autoplay>=0
-   const x=auto?0:+on('KeyD','ArrowRight')-on('KeyA','ArrowLeft')
-   const z=auto?+(t>.24&&a.toBeacon>2.95&&t<5.65):+on('KeyW','ArrowUp')-on('KeyS','ArrowDown')
+   const stick=view.stick
+   const x=auto?0:stick.x+(+on('KeyD','ArrowRight')-on('KeyA','ArrowLeft'))
+   const z=auto?+(t>.24&&a.toBeacon>2.95&&t<5.65):stick.z+(+on('KeyW','ArrowUp')-on('KeyS','ArrowDown'))
    if(auto)yaw=-1.54*s(t,5.68,7.67)
    if(dt>0){
-      a.update(dt,x,z,yaw,auto?t>1.12:on('ShiftLeft','ShiftRight'),auto?t>=1.64&&t-dt<1.64:jumpQueued||on('Space'))
+      a.update(dt,x,z,yaw,auto?t>1.12:stick.run||on('ShiftLeft','ShiftRight'),auto?t>=1.64&&t-dt<1.64:jumpQueued||on('Space'))
       jumpQueued=false
       if(a.launched)audio.cue('hop')
       if(a.landed){audio.cue('step');lastTouch=clock}
@@ -408,6 +409,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  }
  function land(){if(aimed)begin(aimed);else chart(true)}
  return {tick,reset,key,look,wheel,chart,stop,land,near,play,
+   releaseTouch(){view.stick.reset();jumpQueued=false},
    get touring(){return autoplay>=0},
    get active(){return !!m},get choosing(){return choosing},get mode(){return m}}
 }

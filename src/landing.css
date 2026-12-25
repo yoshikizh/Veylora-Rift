@@ -48,7 +48,7 @@
 #poi i{display:block;width:13px;height:13px;border:2px solid #f7ffff;margin:-6px;box-shadow:0 0 5px #001929, inset 0 0 5px #001929}
 #poi.outside i{background:#fff;clip-path:polygon(0 0,100% 50%,0 100%,19% 50%)}
 #poi span{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);color:#effaff;font-size:12px;white-space:nowrap;font-weight:550;text-shadow:0 1px 3px #001527,0 0 8px #001426;background:#07162d77;padding:4px 8px;border-radius:6px}
-#pad-controls{display:none}
+#walk-stick{display:none}
 @media(max-width:1260px){body:not(.tour) .hint{display:none}}
 @media(max-width:940px){
  #flight #f-hint{display:none}
@@ -89,13 +89,8 @@
 @media(pointer:coarse){
  #flight:not(.cockpit) #f-bottom{bottom:69px}
  #flight:not(.cockpit) :is(#f-speed,#f-levels){bottom:114px}
- #pad-controls{display:flex;gap:5px;position:absolute;left:0;bottom:0}
- #pad-controls button{width:40px;padding:0;background:#0b1c30b0}
- #survey{position:absolute;bottom:56px;left:0}
- #walk-help{display:none}
- #foot-actions{margin-left:auto}
 }
-@media(max-width:380px){#actions button svg{display:none}#pad-controls button{width:31px}#surface #foot-actions button{padding:0 8px}}
+@media(max-width:380px){#actions button svg{display:none}#surface #foot-actions button{padding:0 8px}}
 @media(max-width:670px) and (orientation:landscape){#actions button svg{display:none}#actions button{padding:0 8px}#dock button{width:25px}#dock{padding-inline:3px}}
 
 /* Flight controls stay on screen during free flight, with mouse and keyboard feedback. */

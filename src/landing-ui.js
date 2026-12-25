@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {tr,onLanguageChange} from './i18n.js'
+import {tr,onLanguageChange,handheld} from './i18n.js'
+import {walkStick} from './touch.js'
 import {worlds,radius,stationXZ,sampleHeight} from './survey.js'
 import {planet,texture} from './sector.js'
 import {icon} from './icons.js'
@@ -66,7 +67,9 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
       <div id="survey"><small id="survey-label"></small><strong id="survey-target"></strong></div>
       <div id="walk-help"></div>
       <div id="foot-actions"><button class="glass" id="jump"><span data-t="jump"></span><kbd data-t="space"></kbd></button><button class="continue" id="board"></button></div>
-      <div id="pad-controls"><button data-hold="KeyA">←</button><button data-hold="KeyW">↑</button><button data-hold="KeyS">↓</button><button data-hold="KeyD">→</button></div>
+      <div id="walk-stick" role="group" data-label="Walk">
+        <i aria-hidden="true"></i><b aria-hidden="true"></b>
+      </div>
     </div>
     <div id="parked" hidden>
        <small><span data-t="touchdown"></span> &nbsp; / &nbsp; KITE-07</small>
@@ -86,6 +89,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
  }
  $('jump').onpointerdown=e=>{e.preventDefault();jump()}
  $('jump').onclick=e=>{if(!e.detail)jump();$('jump').blur()}
+ const stick=walkStick($('walk-stick'),stop)
  let thumb=false
  const plots=[...document.querySelectorAll('.dest .log')]
  function map(open,visits,records){
@@ -117,6 +121,8 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
     currentSite=m?w:null
     panel.classList.toggle('exploring',!!m);$('surface').hidden=!m
     $('f-toast').hidden=true
+    panel.classList.toggle('walking',m==='walk')
+    stick.reset()
     if(!m)return
     $('surface').style.setProperty('--site',w.accent)
     siteLabels(w)
@@ -124,7 +130,6 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
     $('transition').hidden=m==='walk'||m==='park'
     $('day-speed').hidden=m!=='walk'&&m!=='park'
     $('cue-box').hidden=m!=='walk'
-    panel.classList.toggle('walking',m==='walk')
  }
  function pass(leg,stage,u,h){
     text('leg',leg);text('stage',tr(stage))
@@ -140,6 +145,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
     text('survey-target',tr(done?'kite':'surveyTarget')+'   '+Math.round(d)+' m')
     text('walk-help',actor.distance>=radius-.14?tr('surveyLimit'):actor.air>.12?tr('airborne',actor.air.toFixed(1),(9.81*w.gravity).toFixed(2)):tr('walkHelp'))
     const btn=$('board')
+    btn.disabled=$('jump').disabled=!actor.ground
     if(btn.dataset.near!==String(near)){
        btn.innerHTML=tr(near?'board':'backShip')+' <kbd>'+(near?'E':'R')+'</kbd>'
        btn.dataset.near=String(near)
@@ -154,11 +160,13 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
     const scale=innerHeight/(2*Math.tan(cam.fov*Math.PI/360)*Math.max(.01,Math.abs(point.z)))
     let x=point.x*scale,y=-point.y*scale
     if(behind){x=(Math.sign(x)||1)*innerWidth;y=0}
-    const fac=Math.max(1,Math.abs(x)/(.43*innerWidth),Math.abs(y)/(.28*innerHeight))
+    const mx=handheld.matches?Math.max(55,innerWidth*.5-75):.43*innerWidth
+    const my=handheld.matches?Math.max(43,Math.min(.28*innerHeight,innerHeight*.5-163)):.28*innerHeight
+    const fac=Math.max(1,Math.abs(x)/mx,Math.abs(y)/my)
     $('poi').style.transform='translate('+Math.round(innerWidth*.5+x/fac)+'px,'+Math.round(innerHeight*.5+y/fac)+'px)'
     $('poi').classList.toggle('outside',fac>1)
     $('poi').firstElementChild.style.transform='rotate('+(fac>1?Math.atan2(y,x):Math.PI/4)+'rad)'
     $('poi').lastElementChild.textContent=tr(done?'kite':'beacon')+' '+Math.round(d)+' m'
  }
- return {map,mode,pass,walk,auto,solar}
+ return {map,mode,pass,walk,auto,solar,stick}
 }

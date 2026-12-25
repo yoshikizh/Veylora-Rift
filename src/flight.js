@@ -48,7 +48,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     for(const held of touchKeys.values())if(held===k)return true
     return false
  })
- function releasePointers(){touchKeys.clear();taps.clear();drag=pinch=null}
+ function releasePointers(){touchKeys.clear();taps.clear();drag=pinch=null;survey.releaseTouch()}
  function clear(){keys.clear();releasePointers()}
  window.addEventListener('resize',releasePointers)
  function sound(){
@@ -198,7 +198,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
        sim.pos.copy(exitPoint(systems[1]))
        seekNadir()
     }else if(id==='tour'){
-       survey.chart(true);survey.play()
+       survey.play(true)
     }else survey.key(id==='aurora'?'Digit3':'Digit1')
     show.begin(id)
  }
@@ -352,7 +352,8 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
    if(state!=='flight'||paused||pinch||survey.choosing||trip||well.locked||nav.open)return
    // A second thumb on the sky can steer independently of a held throttle.
    if(drag&&!drag.hold){
-      if(!drag.touch||e.pointerType!=='touch'||survey.active||first)return
+      if(!drag.touch||e.pointerType!=='touch'||first)return
+      if(survey.active&&!['park','walk'].includes(survey.mode))return
       canvas.setPointerCapture(e.pointerId)
       const a=drag.point||[drag.x,drag.y],b=[e.clientX,e.clientY]
       pinch={points:new Map([[drag.pid,a],[e.pointerId,b]]),zoom,distance:Math.hypot(a[0]-b[0],a[1]-b[1])}
@@ -367,7 +368,11 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
    if(pinch?.points.has(e.pointerId)){
       pinch.points.set(e.pointerId,[e.clientX,e.clientY])
       const [a,b]=pinch.points.values()
-      zoom=clamp(pinch.zoom+(pinch.distance-Math.hypot(a[0]-b[0],a[1]-b[1]))*.052,-4,11)
+      const distance=Math.hypot(a[0]-b[0],a[1]-b[1])
+      if(survey.active){
+         survey.wheel((pinch.distance-distance)*7)
+         pinch.distance=distance
+      }else zoom=clamp(pinch.zoom+(pinch.distance-distance)*.052,-4,11)
       return
    }
    if(!drag||drag.pid!==e.pointerId)return
