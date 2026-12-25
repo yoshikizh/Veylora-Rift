@@ -156,15 +156,23 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  function look(dx,dy){
     stop()
     if(m==='park'){yaw-=dx*.006;tilt=clamp(tilt+dy*.005,.035,1.34)}
-    else if(m==='walk'){yaw+=dx*.005;tilt=clamp(tilt+dy*.004,-.15,1.23)}
+    else if(m==='walk'){yaw+=dx*.005;tilt=clamp(tilt+dy*.004,-PI/2,1.23)}
  }
  function wheel(d){
    stop()
    if(m==='park')zoom=clamp(zoom+d*.009,11.5,31)
    if(m==='walk')zoom=clamp(zoom+d*.003,2.7,8.4)
  }
- function camera(fov,near=.06,far=2200){
-    cam.near=near;cam.far=far;cam.fov=fov;cam.up.set(0,1,0);cam.lookAt(target);cam.updateProjectionMatrix()
+ function camera(fov,elevation=0){
+    cam.near=.06;cam.far=2200;cam.fov=fov;cam.up.set(0,1,0)
+    if(elevation>0){
+       // Keep the heading even at the zenith, where lookAt loses its up axis.
+       cam.rotation.set(elevation,-yaw,0,'YXZ')
+       // Boarding blends from the point the player was actually looking at.
+       const distance=cam.position.distanceTo(target)
+       cam.getWorldDirection(target).multiplyScalar(distance).add(cam.position)
+    }else cam.lookAt(target)
+    cam.updateProjectionMatrix()
  }
  function parkCamera(){
     const dist=zoom*Math.max(1,1.23/cam.aspect)
@@ -334,11 +342,14 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
       localSample=true;surveyed.add(site.type);audio.cue('finish')
       ui.toast('sampleCount',3.5,()=>tr(site.sample),auto?autoplay+1:surveyed.size,worlds.length)
    }
-   const airborne=Math.min(1,a.air/3.75)
+   const sky=s(-tilt,0,.48)
+   const airborne=Math.min(1,a.air/3.75)*(1-sky)
    const viewTilt=Math.min(1.27,tilt+.21*airborne)
-   target.copy(a.pos);target.y+=1.05-Math.min(1.08,.53*a.air)
+   // Once level, pitch the view in place instead of swinging below the ground.
+   const armTilt=Math.max(0,viewTilt),foot=Math.cos(armTilt)
+   target.copy(a.pos);target.y+=1.05+.55*sky-Math.min(1.08,.53*a.air)*(1-sky)
    target.x+=.59*Math.cos(yaw);target.z+=.59*Math.sin(yaw)
-   offset.set(-Math.sin(yaw)*Math.cos(viewTilt),Math.sin(viewTilt),Math.cos(yaw)*Math.cos(viewTilt))
+   offset.set(-Math.sin(yaw)*foot,Math.sin(armTilt),Math.cos(yaw)*foot)
    let distance=(zoom+2.96*airborne)*Math.max(1,.79/cam.aspect)
    // Keep the camera on the pilot's side of the hull or a nearby outcrop.
    for(const [cx,cz,r] of a.solids){
@@ -347,14 +358,15 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
       const h=dx*offset.x+dz*offset.z
       if(h<0)continue
       const side=dx*offset.z-dz*offset.x
-      const foot=Math.cos(viewTilt)
       const left=(r+.13)**2-(side/foot)**2
       if(left>0&&a.air<1.56)distance=Math.min(distance,Math.max(1.24,h/(foot*foot)-Math.sqrt(left)/foot))
    }
    cam.position.copy(target).addScaledVector(offset,distance)
-   cam.position.y=Math.max(cam.position.y,sampleHeight(site.type,cam.position.x,cam.position.z)+.32)
-   camera(55)
-   view.walk(site,a,localSample,cam)
+   const lift=Math.max(0,sampleHeight(site.type,cam.position.x,cam.position.z)+.32-cam.position.y)
+   cam.position.y+=lift
+   target.y+=lift*(1-s(armTilt,0,.3))
+   camera(55,-viewTilt)
+   view.walk(site,a,localSample,cam,viewTilt<-.43)
  }
  function tick(dt,clock){
    t+=dt;force=boost=wind=0

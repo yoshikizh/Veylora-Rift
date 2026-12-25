@@ -138,7 +138,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
     if(h!==null)text('alt',h>1000?(h/1000).toFixed(2)+' km':Math.max(0,h).toFixed(h<10?1:0)+' m')
  }
  const point=new T.Vector3()
- function walk(w,actor,done,cam){
+ function walk(w,actor,done,cam,lookingUp){
     const d=done?actor.distance:actor.toBeacon
     const near=actor.nearby
     text('survey-label',done?tr('recorded',tr(w.sample)):tr('surveyPrompt'))
@@ -150,8 +150,8 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
        btn.innerHTML=tr(near?'board':'backShip')+' <kbd>'+(near?'E':'R')+'</kbd>'
        btn.dataset.near=String(near)
     }
-    $('cue-box').hidden=d<5
-    if(d<5)return
+    $('cue-box').hidden=d<5||lookingUp
+    if(d<5||lookingUp)return
     cam.updateMatrixWorld()
     if(done)point.set(0,5.2,0)
     else point.set(stationXZ[0],sampleHeight(w.type,...stationXZ)+4.87,stationXZ[1])
