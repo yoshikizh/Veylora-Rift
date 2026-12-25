@@ -1,0 +1,209 @@
+/* Touch controls stay connected to the same actions in both orientations. */
+.touch-glyph { display:none }
+html.handheld {
+  --inset-x:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --inset-top:max(10px,env(safe-area-inset-top));
+  --inset-bottom:max(10px,env(safe-area-inset-bottom));
+  --top:var(--inset-top);
+  --edge:var(--inset-x);
+  overscroll-behavior:none;
+  -webkit-text-size-adjust:100%;
+}
+.handheld body { -webkit-user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent }
+.handheld button { touch-action:manipulation }
+.handheld #flight {
+  --gutter:var(--inset-x);
+  --gap:var(--inset-top);
+  --deck-width:min(540px,100% - 2 * var(--gutter));
+  --deck-row:54px;
+  --meters:calc(var(--inset-bottom) + var(--deck-row) * 2 + 28px);
+}
+.handheld #flight :is(.key-hint,#compass,#f-sun,#f-belt,#walk-help),
+.handheld #flight :is(#fly-readings,.fly-top,#surface,#sky-tags,#system-sheet) kbd,
+.handheld #flight .touch-keys .roll:before { display:none }
+.handheld #flight .f-buttons { padding:2px; background:#041223b8 }
+.handheld #flight .f-buttons>button { width:42px; height:40px }
+.handheld #f-status { padding-left:10px; max-width:52% }
+.handheld #flight #f-mode { font-size:10px; letter-spacing:.05em; line-height:1.25 }
+.handheld #flight #f-target { font-size:15px; margin:6px 0; line-height:1.1; display:block }
+.handheld #flight #f-distance { display:block; margin:0 0 7px; font-size:13px }
+.handheld #flight #f-steps i { width:14px }
+.handheld #flight #f-arrive,.handheld #flight #bh-start {
+  margin:7px 0 0; padding:0 11px; height:39px; max-width:100%; font-size:12px; letter-spacing:0;
+}
+.handheld #flight #f-arrive { color:var(--ice); border-color:#76e3ff69 }
+.handheld #flight #f-arrive:not([hidden])~#bh-start { display:none }
+.handheld #flight #f-toast {
+  top:calc(var(--gap) + 118px); bottom:auto; width:max-content; max-width:90vw;
+  padding:8px 14px; line-height:1.4; font-size:12px; letter-spacing:.01em;
+}
+.handheld #flight #field-warning {
+  top:calc(var(--gap) + 106px); width:max-content; max-width:92vw; font-size:11px;
+}
+.handheld #flight:has(#field-warning:not([hidden])) #f-toast { top:calc(var(--gap) + 160px) }
+.handheld #flight.boarding #f-arrive { display:none }
+.handheld #flight #sky-tags button { min-height:31px; padding-inline:9px; font-size:11px }
+
+/* The upper strip is for held controls. The lower strip changes with the system. */
+.handheld #flight .touch-keys,.handheld #flight #f-bottom {
+  top:auto; right:auto; left:50%; transform:translateX(-50%);
+  width:var(--deck-width); max-width:none; height:var(--deck-row);
+  bottom:var(--inset-bottom); align-items:stretch; gap:3px;
+  border-radius:17px; pointer-events:auto; z-index:2;
+}
+.handheld #flight .touch-keys {
+  bottom:calc(var(--inset-bottom) + var(--deck-row) + 9px);
+  padding:3px; background:linear-gradient(125deg,#152c40f2,#081422f2);
+  border:1px solid #afd9ff52;
+}
+.handheld #flight .touch-keys button,.handheld #flight #f-bottom button {
+  height:100%; margin:0; padding:0 1px; min-width:0; flex:1 1 0;
+  border-radius:13px; gap:3px; flex-direction:column;
+  font:600 clamp(10px,2.8vw,12px)/1.05 var(--font); letter-spacing:0;
+  white-space:normal; transition:background-color .1s,color .1s;
+}
+.handheld #flight #f-bottom button { background:#0b1b2ccc; border:1px solid #b5d6f338 }
+.handheld #flight #f-bottom #f-jump { color:#d6c9ff; background:#271e48d9; border-color:#ad98ec6b }
+.handheld #flight #f-bottom #f-land { color:#ffce9b }
+.handheld #flight #f-bottom :is(.active,#f-land.aimed) { background:#0d424e; color:#99f9ff; border-color:#73faffb5 }
+.handheld #flight #f-bottom button:active { background-color:#1a4662 }
+.handheld #flight #f-bottom button svg,.handheld #flight .touch-glyph { display:block; width:20px; height:20px }
+.handheld #flight .touch-keys .roll span { display:inline }
+.handheld #flight .touch-keys [data-hold="KeyQ"] { order:-1 }
+.handheld #flight .touch-keys [data-hold="KeyW"] { background:#ff783b; color:#1e1109 }
+.handheld #flight .touch-keys [data-hold="KeyX"] { color:#aceaff; background:#40749242 }
+.handheld #flight .touch-keys [data-hold="ShiftLeft"] { color:#ffb991 }
+.handheld #flight .touch-keys button:is(:active,.pushed) {
+  background:#ffad76; color:#211005; box-shadow:0 0 15px #ff72205c;
+}
+.handheld #flight .touch-keys button.hot { color:#ff6a5c }
+.handheld #flight #f-stick.thumb {
+  z-index:3; background:#93e9ff66; border:2px solid #ddfaffda;
+  box-shadow:0 0 12px #67e6ff77; pointer-events:none;
+}
+#f-stick.thumb i {
+  display:block; position:absolute; left:calc(50% - var(--radius)); top:calc(50% - var(--radius));
+  width:calc(2 * var(--radius)); height:calc(2 * var(--radius));
+  border:1px solid #98ecffb5; border-radius:50%; box-shadow:inset 0 0 0 5px #8deaff1c;
+}
+
+/* Preserve essential telemetry in the cockpit, where the physical dials crop. */
+.handheld #flight #f-speed,.handheld #flight #f-levels {
+  display:block; bottom:var(--meters); width:clamp(100px,29vw,145px);
+}
+.handheld #f-speed .f-unit,.handheld #flight .f-label { font-size:10px; letter-spacing:.03em }
+.handheld #f-velocity { font-size:32px; margin:2px 0 5px }
+.handheld #flight .f-label b { font-size:12px }
+.handheld .f-meter { height:4px }
+.handheld #f-levels .f-meter { margin-top:4px }
+.handheld #f-levels .f-label:not(:first-child) { margin-top:8px }
+.handheld #f-speed .f-label { margin-top:4px }
+.handheld #flight.bh-tracking #f-toast { top:auto; bottom:calc(var(--meters) + 78px); max-width:88vw }
+.handheld #flight #f-boarding,.handheld #flight #passage {
+  bottom:calc(var(--inset-bottom) + 10px); gap:10px; flex-wrap:wrap;
+}
+.handheld #f-boarding>div:first-child { flex:1 0 100% }
+.handheld #flight #f-boarding .seq-line { flex-basis:100%; order:0; margin-bottom:6px }
+.handheld #flight #f-boarding button { flex:1; height:46px; padding:0 8px; margin:0; font-size:12px }
+.handheld #flight #f-boarding #f-skip { background:#ff813e; color:#1b1008 }
+.handheld #flight #passage #jump-skip { height:44px; padding:0 14px; font-size:12px }
+.handheld #flight #passage strong { font-size:16px; letter-spacing:0 }
+.handheld #flight #passage>div:first-child { flex:1 0 100% }
+.handheld #flight #passage .jump-line { display:block; flex:1 }
+
+/* Sheets can scroll independently even though the flight canvas captures swipes. */
+.handheld #flight :is(#system-sheet,#atlas,#f-menu) {
+  padding:calc(var(--inset-top) + 6px) var(--inset-x) calc(var(--inset-bottom) + 6px);
+  grid-template-columns:minmax(0,1fr); place-items:start center; overscroll-behavior:contain;
+}
+.handheld #flight :is(#system-sheet,#atlas,#f-menu) button { touch-action:pan-y }
+.handheld #flight :is(.orrery,.routes,.f-card) { margin:auto; min-width:0 }
+.handheld #flight :is(.map-row,#close-map,#atlas-back,#chart-jump) { min-height:43px }
+.handheld #flight .map-row em { font-size:14px }
+.handheld #flight .map-key { flex-wrap:wrap; line-height:1.4 }
+.handheld #flight .f-card { padding:17px }
+.handheld #flight .f-card p { margin-bottom:12px; line-height:1.55 }
+.handheld #flight #manual { grid-template-columns:1fr; padding:13px 0; gap:8px }
+.handheld #manual:empty { display:none }
+.handheld #flight #manual kbd { min-width:85px; font-size:11px; white-space:normal }
+.handheld #flight .f-choices { margin-top:15px; gap:6px }
+.handheld #flight .f-choices button { padding:0 8px; height:43px; flex:1 }
+.handheld #flight #f-resume { flex-basis:100% }
+
+@media (orientation:portrait) {
+  .handheld header { height:42px }
+  .handheld #views { top:49px; width:min(100%,386px); padding:3px }
+  .handheld #views button { flex:1; min-width:0; padding:0; font-size:13px; height:37px }
+  .handheld #copy { top:calc(var(--top) + 108px); right:var(--edge); filter:none }
+  .handheld #detail { position:absolute; left:auto; right:0; top:12px; margin:0; height:40px; padding-inline:10px }
+  .handheld #actions,.handheld #dock {
+    left:50%; transform:translateX(-50%); right:auto; width:min(450px,100% - 2 * var(--edge)); gap:5px;
+  }
+  .handheld #actions { bottom:calc(var(--inset-bottom) + 60px); height:48px }
+  .handheld #actions button { flex:1; padding:0 5px; height:100%; font-size:clamp(12px,3.3vw,14px); gap:4px }
+  .handheld #actions .main { flex:1.35 }
+  .handheld #actions :is(button:nth-child(2),button:nth-child(3)) svg { display:none }
+  .handheld body[data-mode="2"] #actions { display:grid; grid-template-columns:repeat(3,1fr); height:90px; gap:4px }
+  .handheld body.tour[data-mode="2"] #actions { display:none }
+  .handheld body[data-mode="2"] #actions button { padding:0; height:100%; font-size:12px }
+  .handheld #dock { bottom:var(--inset-bottom); height:48px; gap:0; padding:3px 5px }
+  .handheld #dock button { flex:1; height:42px }
+  .handheld #tourbar { bottom:calc(var(--inset-bottom) + 10px) }
+  .handheld #flight .f-buttons .languages {
+    position:absolute; right:0; top:calc(100% + 6px); border:1px solid #b5d6f32e; background:#061424bc;
+  }
+  .handheld #flight .languages button,.handheld .languages button { height:32px; min-width:33px }
+  .handheld #flight #sky-layout { display:block }
+  .handheld #planetarium { max-height:33vh }
+  .handheld #flight #bh-data { font-size:10px; width:min(152px,45vw); margin-top:6px; padding:5px }
+  .handheld #flight #bh-data div { line-height:1.45 }
+  .handheld #flight #bh-vector { display:none }
+}
+@media (orientation:portrait) and (max-height:765px) {
+  .handheld #f-speed .f-label { display:none }
+  .handheld #flight { --meters:calc(var(--inset-bottom) + 2 * var(--deck-row) + 19px) }
+}
+@media (orientation:portrait) and (max-height:710px) {
+  .handheld #copy { top:calc(var(--top) + 98px) }
+  .handheld #copy .kicker { display:none }
+  .handheld #copy h1 { font-size:29px; margin:3px 0 5px }
+  .handheld #flight { --deck-row:50px }
+  .handheld #f-velocity { font-size:27px }
+  .handheld #flight #bh-data div:nth-of-type(n+4) { display:none }
+}
+@media (orientation:landscape) {
+  .handheld #flight { --deck-width:min(45vw,400px); --meters:calc(var(--inset-bottom) + 66px); --deck-row:49px }
+  .handheld #flight .touch-keys,.handheld #flight #f-bottom {
+    transform:none; bottom:var(--inset-bottom); width:min(var(--deck-width),50% - var(--gutter) - 3px);
+  }
+  .handheld #flight .touch-keys { right:var(--gutter); left:auto }
+  .handheld #flight #f-bottom { left:var(--gutter) }
+  .handheld #flight .touch-keys button,.handheld #flight #f-bottom button { font-size:10px }
+  .handheld #flight #f-toast,.handheld #flight.bh-tracking #f-toast { top:calc(var(--gap) + 53px); max-width:42vw; bottom:auto }
+  .handheld #flight #field-warning { top:var(--gap); max-width:38vw }
+  .handheld #flight #bh-vector,.handheld #flight #bh-data div:nth-of-type(n+3),.handheld #f-speed .f-label { display:none }
+  .handheld #flight .f-buttons .languages { position:static }
+  .handheld #f-velocity { font-size:24px }
+  .handheld #flight #f-speed,.handheld #flight #f-levels { width:100px }
+  .handheld #flight #f-boarding { max-width:500px; margin:auto }
+  .handheld #flight #f-boarding>div:first-child { flex:auto }
+  .handheld #actions { left:var(--edge); right:auto; transform:none; bottom:var(--inset-bottom) }
+  .handheld #dock { left:auto; right:var(--edge); transform:none; bottom:var(--inset-bottom) }
+  .handheld #actions button { padding-inline:9px; font-size:12px }
+  .handheld #dock button { width:34px }
+}
+@media (orientation:landscape) and (max-width:800px) {
+  .handheld #actions { gap:4px }
+  .handheld #actions button svg,.handheld #dock i,.handheld #dock #minus,.handheld #dock #plus { display:none }
+  .handheld body[data-mode="2"] #actions { display:grid; grid-template-columns:repeat(3,1fr); height:auto; gap:3px }
+  .handheld body.tour[data-mode="2"] #actions { display:none }
+  .handheld body[data-mode="2"] #actions button { height:34px }
+}
+@media (orientation:landscape) and (max-width:680px) {
+  .handheld #flight .touch-keys .roll span { display:none }
+  .handheld #flight .touch-keys .roll { flex:.8 }
+  .handheld #flight .f-buttons .languages { position:absolute; top:100%; right:0; margin-top:4px }
+  .handheld #flight #bh-data { display:none }
+  .handheld #flight.bh-diving #bh-data,.handheld #flight.bh-diving #bh-timer { display:block }
+  .handheld #flight.bh-diving #bh-data div { display:none }
+}

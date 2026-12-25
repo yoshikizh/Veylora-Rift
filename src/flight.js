@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {bindUI} from './i18n.js'
+import {bindUI,handheld} from './i18n.js'
+import {arrangeDeck,steerTouch} from './touch.js'
 import {FlightDynamics,rocks,obstacles,course,guidance} from './dynamics.js'
 import {expedition} from './expedition.js'
 import {systems,locate,systemSolids,gateEntry,spaceFar,solarLimit,nadir} from './systems.js'
@@ -36,10 +37,17 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  instrumentLight.position.set(-.32,1.26,-1.66);frame.add(instrumentLight)
  world.add(key,rim,fill)
  let background
- const keys=new Set(),touchKeys=new Map()
+ const keys=new Set(),touchKeys=new Map(),taps=new Set()
+ let pinch=null
  let assisted=false,state='',paused=false,first=false,t=0,clock=0,drag=null,lookX=0,lookY=0,zoom=0,boosting=false
- const on=(...names)=>names.some(k=>keys.has(k)||[...touchKeys.values()].includes(k))
- function clear(){keys.clear();touchKeys.clear();drag=null}
+ const on=(...names)=>names.some(k=>{
+    if(keys.has(k)||taps.has(k))return true
+    for(const held of touchKeys.values())if(held===k)return true
+    return false
+ })
+ function releasePointers(){touchKeys.clear();taps.clear();drag=pinch=null}
+ function clear(){keys.clear();releasePointers()}
+ window.addEventListener('resize',releasePointers)
  function sound(){
     ui.sound(audio.enabled)
     if(!state||paused||!audio.enabled)audio.diveAt(-1)
@@ -60,6 +68,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(trip||paused||sim.system||survey.active||state!=='flight')return
     nav.map(false);survey.key('Digit'+(i+1))
  },chart:chartSystem,skip:()=>trip?.mode==='approach'?stopApproach():skipJump()})
+ arrangeDeck()
  bindUI($('flight'))
  function chartSystem(){
     if(paused||trip||well.locked||state!=='flight'||survey.active||survey.choosing)return
@@ -110,6 +119,12 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     document.activeElement?.blur()
  }
  function skipJump(){if(trip?.inTransit)trip.t=duration}
+ function skipApproach(){
+    if(well.mode==='approach')well.t=well.duration
+    else if(excursion&&excursion.t<excursion.duration){
+       excursion.t=excursion.duration;excursion.snap=true
+    }
+ }
  function stopApproach(){
     if(!trip||trip.mode!=='approach')return
     trip.stop(sim);trip=null;first=restoreView;orbit.copy(sim.renderQ)
@@ -150,7 +165,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     orbit.identity()
     cockpit.pose(0,0,false)
     cockpit.draw(sim)
-    if(explore){takeoff();survey.chart(true)}
+    if(explore){takeoff(false);survey.chart(true)}
  }
  function leave(){
     if(!state)return
@@ -166,7 +181,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     sound()
     if(!value)document.activeElement?.blur()
  }
- function takeoff(){
+ function takeoff(showHint=true){
     survey.reset();resetSpace()
     assisted=state==='boarding'&&assisted
     state='flight';t=10;boosting=false
@@ -174,10 +189,11 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     orbit.identity();frame.quaternion.identity()
     pause(false);ui.show(state);audio.cue('ignition')
     if(assisted)ui.toast('assistOn',2)
+    else if(showHint&&handheld.matches)ui.toast('touchIntro',4)
  }
  function changeCamera(){
     if(state!=='flight'||paused||trip||nav.open)return
-    first=!first;lookX=lookY=0;drag=null
+    first=!first;lookX=lookY=0;drag=pinch=null
     if(well.locked)return
     audio.cue('click');ui.toast(first?'cockpit':'chase',1.2)
  }
@@ -191,13 +207,28 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  }
  const controls={
    'f-land':()=>{if(!sim.system&&!trip)survey.land()},'f-assist':assist,'f-queue':assist,
-   'f-skip':takeoff,'f-camera':changeCamera,'f-sound':toggleSound,'f-pause':()=>pause(true),
+   'f-skip':takeoff,'f-arrive':skipApproach,'f-camera':changeCamera,'f-sound':toggleSound,'f-pause':()=>pause(true),
    'f-resume':()=>pause(false),'f-exit':leave,'f-retry':takeoff,'f-hint':()=>pause(true)
  }
  for(const [id,fn] of Object.entries(controls))$(id).onclick=()=>{fn();$(id).blur()}
  for(const b of document.querySelectorAll('[data-hold]')){
-    b.onpointerdown=e=>{survey.stop();e.preventDefault();b.setPointerCapture(e.pointerId);touchKeys.set(e.pointerId,b.dataset.hold)}
-    b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>touchKeys.delete(e.pointerId)
+    b.onpointerdown=e=>{
+       survey.stop();e.preventDefault();b.setPointerCapture(e.pointerId)
+       const key=b.dataset.hold
+       touchKeys.set(e.pointerId,key)
+       if(survey.active)return
+       // Even a quick tap between rendered frames should reach the simulation.
+       taps.add(key)
+       if((handheld.matches||e.pointerType==='touch')&&!drag&&!pinch&&['KeyW','KeyS','ShiftLeft'].includes(key)){
+          drag=startDrag(e,false,true)
+       }
+    }
+    b.onpointermove=e=>{if(drag?.pid===e.pointerId)moveDrag(e)}
+    b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>{
+       if(e.type==='pointercancel')taps.delete(b.dataset.hold)
+       touchKeys.delete(e.pointerId)
+       if(drag?.pid===e.pointerId)drag=null
+    }
  }
  window.addEventListener('keydown',e=>{
    if(!state||e.metaKey)return
@@ -243,13 +274,13 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
             if(!e.repeat)seekNadir(e.code==='KeyK'?'dive':e.code==='KeyR'?'escape':'approach')
             return
          }
-         if(e.code==='Enter'&&well.mode==='approach'){e.preventDefault();well.t=well.duration;return}
+         if(e.code==='Enter'&&well.mode==='approach'){e.preventDefault();skipApproach();return}
       }
       if(e.code==='KeyU'&&!e.ctrlKey){if(!e.repeat)seekSun();return}
       if(e.code==='KeyI'&&!e.ctrlKey){if(!e.repeat)seekRing();return}
       if(excursion&&e.code==='Enter'){
          e.preventDefault()
-         if(excursion.t<excursion.duration){excursion.t=excursion.duration;excursion.snap=true}
+         skipApproach()
          return
       }
       if(e.code==='KeyJ'){if(!e.repeat)bridge();return}
@@ -277,21 +308,48 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  window.addEventListener('keyup',e=>keys.delete(e.code))
  window.addEventListener('blur',()=>{clear();if(state&&!paused)pause(true)})
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&state&&!paused)pause(true)})
+ function startDrag(e,view,hold=false){
+   const x=e.clientX,y=e.clientY
+   return {pid:e.pointerId,view,hold,touch:handheld.matches||e.pointerType==='touch',x0:x,y0:y,x,y,dx:0,dy:0}
+ }
  canvas.addEventListener('pointerdown',e=>{
-   if(state!=='flight'||paused||drag||survey.choosing||trip||well.locked||nav.open)return
-   const view=e.altKey||e.button===2
+   if(state!=='flight'||paused||pinch||survey.choosing||trip||well.locked||nav.open)return
+   // A second thumb on the sky can steer independently of a held throttle.
+   if(drag&&!drag.hold){
+      if(!drag.touch||e.pointerType!=='touch'||survey.active||first)return
+      canvas.setPointerCapture(e.pointerId)
+      const a=drag.point||[drag.x,drag.y],b=[e.clientX,e.clientY]
+      pinch={points:new Map([[drag.pid,a],[e.pointerId,b]]),zoom,distance:Math.hypot(a[0]-b[0],a[1]-b[1])}
+      drag=null
+      return
+   }
    canvas.setPointerCapture(e.pointerId)
-   drag={pid:e.pointerId,view,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,dx:0,dy:0}
+   drag=startDrag(e,e.altKey||e.button===2)
  })
  canvas.addEventListener('contextmenu',e=>{if(state)e.preventDefault()})
- canvas.addEventListener('pointermove',e=>{
+ function moveDrag(e){
+   if(pinch?.points.has(e.pointerId)){
+      pinch.points.set(e.pointerId,[e.clientX,e.clientY])
+      const [a,b]=pinch.points.values()
+      zoom=clamp(pinch.zoom+(pinch.distance-Math.hypot(a[0]-b[0],a[1]-b[1]))*.052,-4,11)
+      return
+   }
    if(!drag||drag.pid!==e.pointerId)return
    if(survey.active)survey.look(e.clientX-drag.x,e.clientY-drag.y)
+   else if(drag.touch&&!drag.view){
+      drag.point=[e.clientX,e.clientY]
+      steerTouch(drag,e.clientX,e.clientY,innerWidth,innerHeight)
+      return
+   }
    drag.x=e.clientX;drag.y=e.clientY
    const scale=clamp(Math.min(innerWidth,innerHeight)*.2,72,185)
    drag.dx=(drag.x-drag.x0)/scale;drag.dy=(drag.y-drag.y0)/scale
+ }
+ canvas.addEventListener('pointermove',moveDrag)
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{
+   if(drag?.pid===e.pointerId)drag=null
+   if(pinch?.points.has(e.pointerId))pinch=null
  })
- for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{if(drag?.pid===e.pointerId)drag=null})
  canvas.addEventListener('wheel',e=>{if(survey.active&&!paused){survey.wheel(e.deltaY);return}if(state==='flight'&&!paused&&!survey.choosing)zoom=clamp(zoom+e.deltaY*.013,-4,11)},{passive:true})
  const thrustButtons=[...document.querySelectorAll('#fly-readings [data-hold]')]
  function input(){
@@ -339,7 +397,8 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
    lookX=damp(lookX,free?clamp(drag.dx*1.18,-PI,PI):0,10,dt)
    lookY=damp(lookY,free?clamp(drag.dy,-.97,1.15):0,10,dt)
    orbit.slerp(sim.renderQ,1-Math.exp(-dt*8.5))
-   cam.fov=(first?Math.max(75,fov):fov)+sim.boost*16+Math.min(5,sim.vel.length()*.028)
+   const rushFov=sim.boost*16+Math.min(5,sim.vel.length()*.028)
+   cam.fov=(first?Math.max(75,fov):fov)+rushFov*lerp(.45,1,smooth(cam.aspect,.56,1))
    if(first){
       cam.position.set(0,1.23,-1.413).applyQuaternion(sim.renderQ)
       cam.quaternion.copy(sim.renderQ)
@@ -377,7 +436,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     const behind=local.z>=-.01
     const slope=Math.tan(cam.fov*PI/360)
     let x=local.x*H/(2*slope*Math.max(.01,Math.abs(local.z))),y=-local.y*H/(2*slope*Math.max(.01,Math.abs(local.z)))
-    const maxX=W*.43,maxY=first?H*.188:H*.32
+    const maxX=W*.43,maxY=first?H*.188:handheld.matches?Math.min(.29*H,Math.max(.13*H,.5*H-195)):H*.32
     if(behind||Math.abs(x)>maxX||Math.abs(y)>maxY){
       if(behind&&Math.abs(x)<2&&Math.abs(y)<10){x=1;y=0}
       const m=Math.max(Math.abs(x)/maxX,Math.abs(y)/maxY,.000001)
@@ -405,6 +464,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(pathState)ui.elapse(dt)
     if(active){
         let data=input()
+        taps.clear()
         if(dt>0&&!well.locked&&(assisted||excursion||well.mode)&&Object.values(data).some(Boolean)){
            if(well.mode){well.cancel();sim.throttle=sim.boost=0}
            excursion=null;assisted=false;ui.toast('manualOn',1.25)
@@ -442,7 +502,8 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
         if(first)cockpit.draw(sim,excursion)
         cockpit.glass.visible=!first
         chase(dt)
-        ui.read(sim,dt,targetInfo(),first,drag&&!drag.view?drag:null,sim.hot,assisted)
+        $('f-arrive').hidden=!handheld.matches||!(well.mode==='approach'||excursion&&excursion.t<excursion.duration)
+        ui.read(sim,dt,targetInfo(),first,drag&&!drag.view&&(!drag.hold||drag.dx||drag.dy)?drag:null,sim.hot,assisted)
         if(sim.wrecked&&!paused)pause(true)
         if(!sim.wrecked&&!well.locked&&dt>0&&!guiding){
            if(gateEntry(sys.gate,prior,sim.pos))bridge(true)

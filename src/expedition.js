@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {playAction} from './animation.js'
-import {tr,onLanguageChange} from './i18n.js'
+import {tr,onLanguageChange,handheld} from './i18n.js'
 import {approachHeight,worlds,pad,contact,Passage,Walker,spawn,sampleHeight} from './survey.js'
 import {approachRoute} from './return-path.js'
 import {landscape} from './landscape.js'
@@ -379,8 +379,10 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  const toPlanet=document.getElementById('f-land')
  let targetRange=0
  function landingLabel(){
-    toPlanet.title=aimed?tr('directLand',tr(aimed.name)):tr('chooseKey')+' (L)'
-    const label=aimed?tr(aimed.name)+' ↓ '+(targetRange>1000?(targetRange/1000).toFixed(1)+' km':Math.round(targetRange)+' m'):tr('land')
+    toPlanet.title=aimed?tr('directLand',tr(aimed.name)):handheld.matches?tr('land'):tr('chooseKey')+' (L)'
+    const range=targetRange>1000?(targetRange/1000).toFixed(1)+' km':Math.round(targetRange)+' m'
+    const label=aimed?tr(aimed.name)+(handheld.matches?'':' ↓ '+range):tr('land')
+    toPlanet.setAttribute('aria-label',toPlanet.title)
     const node=toPlanet.querySelector('.destination')
     if(node.textContent!==label)node.textContent=label
     toPlanet.querySelector('kbd').textContent=aimed?String(aimed.type+1):'L'

@@ -62,7 +62,7 @@ export async function buildPage(version = JSON.parse(read('package.json')).versi
     write: false
   })
   const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')
-  const css = ['ui', 'flight', 'landing', 'navigation'].map(n => read('src/' + n + '.css')).join('\n')
+  const css = ['ui', 'flight', 'landing', 'navigation', 'mobile'].map(n => read('src/' + n + '.css')).join('\n')
   const html = read('src/index.html')
     .replaceAll('{{VERSION}}', version)
     .replace('/*__STYLE__*/', () => css)

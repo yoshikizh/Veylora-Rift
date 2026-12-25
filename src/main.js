@@ -1,4 +1,4 @@
-import {initLanguage,tr,onLanguageChange} from './i18n.js'
+import {initLanguage,tr,onLanguageChange,handheld} from './i18n.js'
 import {readResources} from './resources.js'
 import {loadCabin} from './avionics.js'
 import {loadRock} from './geology.js'
@@ -48,9 +48,10 @@ async function main(){
  const keyLight=light(0xfff2df,2.85,-18,30,23);keyLight.castShadow=true;keyLight.shadow.mapSize.set(2048,2048)
  Object.assign(keyLight.shadow.camera,{left:-13,right:13,top:14,bottom:-15,near:2,far:85});keyLight.shadow.camera.updateProjectionMatrix();keyLight.shadow.bias=-.00016;keyLight.shadow.normalBias=.014
  light(0x8bcfff,3.7,1,4,-5);light(0x9abbff,.84,6,0,2)
- let W,H,aspect,mobile
+ let W,H,aspect,mobile,viewerBounds
  function resize(){
     W=innerWidth;H=innerHeight;aspect=W/H
+    viewerBounds=null
     mobile=matchMedia('(max-width:800px),(max-aspect-ratio:4/5)').matches && !matchMedia('(max-height:560px) and (orientation:landscape)').matches
     renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt(4500000/(W*H))))
     renderer.setSize(W,H,false)
@@ -229,8 +230,9 @@ async function main(){
    $('demo').title=tr(tour?'endDemo':'demo')+' (D)'
    if(stage>=0)$('tourtext').textContent='0'+(stage+1)+'   /   '+tr(stages[stage])
  }
- onLanguageChange(()=>{viewTitle();detailTitle();actions();demoTitle();hints()})
+ onLanguageChange(()=>{viewerBounds=null;viewTitle();detailTitle();actions();demoTitle();hints()})
  function view(n){
+   viewerBounds=null
    mode=n;document.body.dataset.mode=n
    views.forEach((v,i)=>{v.classList.toggle('on',n===i);v.setAttribute('aria-pressed',String(n===i))})
    viewTitle()
@@ -280,9 +282,11 @@ async function main(){
  })
  const scale=f=>tz=clamp(tz*f,.48,3.4)
  $('plus').onclick=manual(()=>scale(1.2));$('minus').onclick=manual(()=>scale(1/1.2))
+ $('full').hidden=!document.fullscreenEnabled
  $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').title=tr('fullFallback')}}
  document.addEventListener('fullscreenchange',()=>{$('full').innerHTML=icon(document.fullscreenElement?'exit':'full')})
  const down=new Map()
+ window.addEventListener('resize',()=>{down.clear();drag=null})
  function startDrag(){
     let [a,b]=down.values()
     drag=b?{distance:a.distanceTo(b),z:tz}:a?{pt:a,x:tx,y:ty}:null
@@ -344,10 +348,24 @@ async function main(){
     let area=duo?[.078,.192,.681,.811]:[.207,.16,.925,.844]
     let px=duo?.812:.516,py=duo?.518:.503
     let ps=duo?Math.min(.792,.505*aspect):1.102
-    if(mobile){
-       area=narrow?(duo?[.045,.276,.95,.56]:[.055,.28,.945,.793]):(duo?[.037,.335,.663,.762]:[.052,.333,.948,.783])
-       px=duo?(narrow?.668:.813):.5;py=duo?(narrow?.685:.554):.557
-       ps=duo?(narrow?.36:Math.min(.495,.48*aspect)):Math.min(.78,1.58*aspect)
+    if(handheld.matches&&H>=W){
+       // Measure the space between localized titles and the action deck only
+       // when the layout changes. The pilot's six actions occupy two rows.
+       if(!viewerBounds){
+          const top=($('copy').getBoundingClientRect().bottom+9)/H
+          const end=($(tour?'tourbar':'actions').getBoundingClientRect().top-12)/H
+          viewerBounds={top,room:Math.max(.1,end-top)}
+       }
+       const {top,room}=viewerBounds
+       const stack=duo&&narrow
+       area=[.048,top,duo&&!stack?.68:.952,top+room*(stack?.56:1)]
+       px=duo&&!stack?.826:.5
+       py=top+room*(stack?.79:.5)
+       ps=Math.min(room*(stack?.62:duo?1.1:1.55),aspect*(duo&&!stack?.5:1.56))
+    }else if(mobile){
+       area=duo?[.037,.335,.663,.762]:[.052,.333,.948,.783]
+       px=duo?.813:.5;py=duo?.554:.557
+       ps=duo?Math.min(.495,.48*aspect):Math.min(.78,1.58*aspect)
     }else if(aspect<1.31){
        area[1]=duo?.31:.265;py=duo?.545:.514
     }

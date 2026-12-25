@@ -1,4 +1,4 @@
-import {tr,onLanguageChange} from './i18n.js'
+import {tr,onLanguageChange,handheld} from './i18n.js'
 const $=id=>document.getElementById(id)
 const svg=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8">'+path+'</svg>'
 const soundOn=svg('<path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 010 8m3-11a10 10 0 010 14"/>')
@@ -13,6 +13,7 @@ export function instruments(){
     <div id="f-mode">KITE-07 / <span data-t="flight"></span></div>
     <strong id="f-target"></strong><span id="f-distance"></span>
     <div id="f-steps">${'<i></i>'.repeat(6)}</div>
+    <button id="f-arrive" class="glass" data-t="skipApproach" hidden></button>
    </div>
    <div id="compass"><div id="bearing"></div><b id="degree"></b></div>
    <div class="f-buttons glass">
@@ -25,7 +26,7 @@ export function instruments(){
  <div id="fly-readings">
    <div id="f-ring"><span></span></div>
    <div id="f-guide"></div>
-   <div id="f-stick"></div>
+   <div id="f-stick"><i></i></div>
    <div id="f-speed"><div class="f-unit"><span data-t="speed"></span> / M·S⁻¹</div>
      <div id="f-velocity">000</div><div class="f-meter"><i id="f-engine"></i></div>
      <div class="f-label"><span id="f-power"></span><b id="f-pct"></b></div>
@@ -36,7 +37,7 @@ export function instruments(){
      <div class="f-label"><span data-t="energy"></span><b id="f-energy-num"></b></div>
      <div class="f-meter"><i id="f-energy"></i></div>
    </div>
-   <div id="f-bottom"><button id="f-assist" class="glass" data-tip="assist" data-shortcut="G"></button>
+   <div id="f-bottom"><button id="f-assist" class="glass" data-tip="assist" data-shortcut="G"><span></span></button>
    <button id="f-hint" class="glass" data-t="controls"></button></div>
    <div class="touch-keys glass">
     <button data-hold="KeyW"><span data-t="accelerate"></span><kbd>W</kbd></button>
@@ -52,7 +53,7 @@ export function instruments(){
    <div><div class="f-unit" id="f-seq"></div><strong id="f-phase"></strong></div>
    <div class="seq-line"><i id="f-progress"></i></div>
    <button id="f-queue" class="glass" data-tip="queueTip" data-shortcut="G"></button>
-   <button id="f-skip" class="glass"><span data-t="skipBoard"></span> ↵</button>
+   <button id="f-skip" class="glass"><span data-t="skipBoard"></span><span class="key-hint">↵</span></button>
  </div>
  <div id="f-menu" hidden><div class="f-card">
    <div class="pause-head"><div class="f-unit" id="p-mode">KITE-07 / <span data-t="controlPanel"></span></div><div class="languages"></div></div>
@@ -74,6 +75,8 @@ export function instruments(){
  }
  $('bearing').innerHTML=Array.from({length:13},()=>'<i></i>').join('')
  const tape=[...$('bearing').children],steps=[...$('f-steps').children]
+ const assistLabel=$('f-assist').querySelector('span'),stick=$('f-stick')
+ const shortcut=()=>handheld.matches?'':'  G'
  let toastTime=0,renderToast,menuArgs,queueActive=false
  function toast(key,t=2,...values){
    renderToast=()=>$('f-toast').textContent=key?tr(key,...values.map(v=>typeof v==='function'?v():v)):''
@@ -93,7 +96,8 @@ export function instruments(){
     $('f-assist').hidden=!!sim.finish
     $('f-assist').classList.toggle('active',auto)
     $('f-assist').setAttribute('aria-pressed',String(auto))
-    $('f-assist').textContent=tr(auto?'manual':'assist')+'  G'
+    const assistText=tr(auto?'manual':'assist')+shortcut()
+    if(assistLabel.textContent!==assistText)assistLabel.textContent=assistText
     elapse(dt)
     const heading=(Math.atan2(sim.forward.x,-sim.forward.z)*180/Math.PI+360)%360
     $('degree').textContent=String(Math.round(heading)%360).padStart(3,'0')+'°'
@@ -118,15 +122,22 @@ export function instruments(){
     $('f-guide').classList.toggle('edge',!!aim.edge)
     $('f-guide').style.transform='translate('+aim.x+'px,'+aim.y+'px) rotate('+aim.angle+'rad)'
     $('f-ring').style.transform='translate('+aim.rx+'px,'+aim.ry+'px)'
-    $('f-stick').hidden=!steering
-    if(steering)$('f-stick').style.transform='translate('+steering.x+'px,'+steering.y+'px)'
+    stick.hidden=!steering
+    if(steering){
+       const {x,y,x0,y0,radius}=steering
+       stick.classList.toggle('thumb',!!radius)
+       stick.style.transform='translate('+x+'px,'+y+'px)'
+       if(radius){
+          stick.style.setProperty('--radius',radius+'px')
+          stick.firstElementChild.style.transform='translate('+(x0-x)+'px,'+(y0-y)+'px)'
+       }
+    }
     $('f-camera').classList.toggle('active',first)
     $('f-camera').setAttribute('aria-pressed',String(first))
     const view=tr(first?'chase':'cockpit')
-    if($('cam-label').textContent!==view){
-       $('cam-label').textContent=view
-       $('f-camera').setAttribute('aria-label',view+' C')
-    }
+    if($('cam-label').textContent!==view)$('cam-label').textContent=view
+    const name=view+(handheld.matches?'':' C')
+    if($('f-camera').getAttribute('aria-label')!==name)$('f-camera').setAttribute('aria-label',name)
     document.querySelector('#fly-readings [data-hold="ShiftLeft"]').classList.toggle('hot',boost)
     $('f-energy').classList.toggle('hot',boost)
  }
@@ -134,7 +145,7 @@ export function instruments(){
    const button=$('f-queue')
    button.classList.toggle('active',enabled)
    button.setAttribute('aria-pressed',String(enabled))
-   queueActive=enabled;button.textContent=tr(enabled?'queued':'assist')+'  G'
+   queueActive=enabled;button.textContent=tr(enabled?'queued':'assist')+shortcut()
  }
  function sequence(t){
    $('f-mode').textContent='PIP-07  /  '+tr('preflight')
@@ -160,7 +171,10 @@ export function instruments(){
    if(!p)return
    const transit=[['J','cancelApproach'],['Enter','skipJump'],['P','resume']]
    const remoteKeys=[['B','bhKey'],['K','bhDive'],['R','bhEscape'],...rows.filter(([code])=>!['G','L','U','1 / 2 / 3 / 4'].includes(code))]
-   manual(surface?surfaceKeys:trip?transit:remote?remoteKeys:rows)
+   if(handheld.matches){
+      const gestures=[['drag','steerKey'],['accelerate','touchCruise'],['touchSteer','touchSteerHint'],['slow','touchSlow'],['touchPinch','touchRange']]
+      manual(trip||surface||boarding||wrecked?[]:gestures.map(([key,label])=>[tr(key),label]))
+   }else manual(surface?surfaceKeys:trip?transit:remote?remoteKeys:rows)
    $('p-desc').textContent=trip?tr('helpJump',tr(trip.target.name)):tr(surface?'helpSurface':remote?'helpRemote':'helpFlight')
    $('p-title').textContent=tr(wrecked?'wreck':boarding?'boardPaused':surface?'surfacePaused':'paused')
    $('f-resume').hidden=wrecked

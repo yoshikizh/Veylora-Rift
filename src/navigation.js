@@ -1,4 +1,4 @@
-import {tr,onLanguageChange} from './i18n.js'
+import {tr,onLanguageChange,handheld} from './i18n.js'
 import {Vector3 as V} from 'three'
 import {clearance,warningRange} from './barrier.js'
 import {systems,observationRadius,solarGap,solarWarning,solarLimit,nadir} from './systems.js'
@@ -92,7 +92,7 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun,belt,nadir:guide}){
      if(x<4||x>w-4||y<0||y>h)continue
      const width=gate||body===nadir?152:star?102:moon?119:98
      const anchorX=Math.max(12+width*.5,Math.min(w-12-width*.5,x))
-     const limit=panel.classList.contains('cockpit')?h*.585:h*.765
+     const limit=handheld.matches?Math.min(h*.71,h-(w<h?193:100)):panel.classList.contains('cockpit')?h*.585:h*.765
      const high=y-radius-15,low=y+radius+15
      const options=star&&!index||gate&&cam.aspect<1.3?[high,low]:[low,high]
      for(const yy of options){
@@ -108,7 +108,7 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun,belt,nadir:guide}){
         if(placed.some(a=>Math.abs(anchorX-a[0])<(a[2]+width)*.5+6&&Math.abs(yy-a[1])<28))continue
         placed.push([anchorX,yy,width]);node.hidden=false
         node.style.transform='translate('+Math.round(anchorX)+'px,'+Math.round(yy)+'px) translate(-50%,-50%)'
-        put(label,gate?tr('rift')+' '+dist(range):body===nadir?tr('bhName')+'  B':star?tr('star',tr(body.name)):tr(body.name))
+        put(label,gate?tr('rift')+' '+dist(range):body===nadir?tr('bhName')+(handheld.matches?'':'  B'):star?tr('star',tr(body.name)):tr(body.name))
         break
      }
    }
@@ -158,7 +158,7 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun,belt,nadir:guide}){
       by('passage').classList.toggle('light-speed',fast)
       put(leg,tr(trip.phase,tr(trip.target.name)))
       put(left,guided?dist(sim.pos.distanceTo(trip.mouth.centre)):fast?trip.light.speed.toFixed(3)+' c':Math.round(trip.progress*100)+'%')
-      put(by('jump-skip'),guided?tr('takeOver')+'  J':tr('skipJump')+'  ↵')
+      put(by('jump-skip'),tr(guided?'takeOver':'skipJump')+(handheld.matches?'':guided?'  J':'  ↵'))
       by('passage').querySelector('i').style.width=(guided?trip.u*.43:.43+trip.progress*.57)*100+'%'
    }else if(sheet.hidden){
       if(index&&!sim.well.watching)put(by('f-distance'),dist(sim.pos.distanceTo(sys.gate.centre)))
@@ -197,6 +197,7 @@ export function navigation(sim,cam,{jump,land,chart,skip,sun,belt,nadir:guide}){
           orbit.onclick=belt;items.append(orbit)
        }
     }
+    if(handheld.matches)for(const label of items.querySelectorAll('button em'))put(label,'↗')
     diagram(by('planetarium'),sys,sim)
  }
  function reset(){

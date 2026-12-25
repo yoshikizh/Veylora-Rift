@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.30** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.31** · Three.js / WebGL 2 · Two star systems · Four landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -42,6 +42,12 @@ In the Nadir flight, the ship crosses the event horizon at **0:26**. The final 1
 2. The interface starts in English. Use the buttons at the top right to switch between English, Japanese and Simplified Chinese without interrupting your flight. Your browser remembers the choice if local storage is available.
 3. For the guided tour, select **Explore** → **Tour all four sites**. Select **Take over** on the tour counter to fly manually.
 4. To fly yourself, choose **Start engines**. Press **F** for full screen, **M** for flight audio and **P** to pause.
+
+### Flying on a phone
+
+Open the game in a WebGL 2 browser and tap **Start engines**. Drag across the sky to steer. For one-thumb flight, hold **Thrust** and slide in the direction you want to turn. Release to cruise at the current throttle setting. Hold **Slow** to slow down and reverse, or **Brake** to stop. **Boost** uses power while held.
+
+Tap **Cockpit** to move inside or **Chase** to return to the external view. Pinch in chase view to adjust the camera distance. **Map** opens the star chart, including the star and ring routes. Rotate the phone during flight to switch between stacked controls and a two-handed layout. The first mobile release focuses on spaceflight.
 
 ## Five routes to try
 

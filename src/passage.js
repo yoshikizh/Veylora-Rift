@@ -34,7 +34,9 @@ export function lens(aspect){
  const fov=M.clamp(Math.atan(.704/aspect)*360/Math.PI,57,94)
  const compact=1-M.smoothstep(aspect,.85,1.32)
  const range=(1+.114*compact)*Math.max(1,1.03/aspect)*Math.tan(57*Math.PI/360)/Math.tan(fov*Math.PI/360)
- return {fov,range,rise:2.45*compact}
+ // Give the pilot a view above the ship, leaving the bottom clear for thumbs.
+ const portrait=1-M.smoothstep(aspect,.52,.87)
+ return {fov,range,rise:2.45*compact+1.25*portrait}
 }
 // Split guided approach from capture, so flying into the mouth by hand and
 // taking the guided path share one transition and identical exit conditions.

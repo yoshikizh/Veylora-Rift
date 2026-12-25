@@ -60,7 +60,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
       <div><small id="leg"></small><strong id="stage"></strong></div>
       <div class="seq-line"><i id="pass-progress"></i></div>
       <div id="radar"><small data-t="altitude"></small><b id="alt"></b></div>
-      <button class="glass" id="pass-skip"><span data-t="skip"></span> ↵</button>
+      <button class="glass" id="pass-skip"><span data-t="skip"></span><span class="key-hint">↵</span></button>
     </div>
     <div id="on-foot" hidden>
       <div id="survey"><small id="survey-label"></small><strong id="survey-target"></strong></div>

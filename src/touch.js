@@ -1,0 +1,49 @@
+import {handheld} from './i18n.js'
+
+const by=id=>document.getElementById(id)
+const glyph=d=>'<svg class="touch-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
+
+// Move the actual controls, keeping their current click handlers and ARIA states.
+// The desktop layout gets them back if a narrow window grows wider.
+export function arrangeDeck(){
+ const deck=by('f-bottom'),map=by('system-map'),camera=by('f-camera')
+ const actions={
+   'f-camera':'M3 18v-5a9 9 0 0 1 18 0v5H3Zm0-5 6 1 2 4m10-5-6 1-2 4M12 4v4',
+   'f-assist':'M12 2 3 21l9-5 9 5L12 2Z',
+   'bh-dive':'M4 6l8 7 8-7M4 12l8 7 8-7',
+   'bh-escape':'M4 18l8-7 8 7M4 12l8-7 8 7'
+ }
+ const thrust={
+   KeyW:'M5 16l7-8 7 8',KeyS:'M5 8l7 8 7-8',
+   ShiftLeft:'M5 13l7-8 7 8M5 19l7-8 7 8',
+   KeyX:'M7 3h10l4 4v10l-4 4H7l-4-4V7l4-4ZM8 12h8',
+   KeyQ:'M4 4v6h6M4 10a8 8 0 1 1 1 7',
+   KeyE:'M20 4v6h-6m6 0a8 8 0 1 0-1 7'
+ }
+ for(const [id,path] of Object.entries(actions))by(id).insertAdjacentHTML('afterbegin',glyph(path))
+ for(const b of by('fly-readings').querySelectorAll('[data-hold]')){
+    b.insertAdjacentHTML('afterbegin',glyph(thrust[b.dataset.hold]))
+    b.firstElementChild.setAttribute('focusable','false')
+ }
+ function arrange(){
+    if(handheld.matches){deck.prepend(map);deck.append(camera)}
+    else if(camera.parentNode===deck){
+       by('f-sound').before(camera)
+       by('f-sun').before(map)
+    }
+ }
+ arrange()
+ handheld.addEventListener('change',arrange)
+}
+
+// A floating stick is relative to the thumb's starting point. Clamp the vector
+// as a circle so diagonal manoeuvres don't turn faster than straight ones.
+export function steerTouch(drag,x,y,width,height){
+ const radius=Math.max(42,Math.min(68,Math.min(width,height)*.14))
+ const dx=x-drag.x0,dy=y-drag.y0,length=Math.hypot(dx,dy)
+ const dead=drag.hold?10:5
+ const scale=Math.min(1,Math.max(0,(length-dead)/(radius-dead)))/(length||1)
+ drag.dx=dx*scale;drag.dy=dy*scale
+ drag.x=drag.x0+drag.dx*radius;drag.y=drag.y0+drag.dy*radius
+ drag.radius=radius
+}
