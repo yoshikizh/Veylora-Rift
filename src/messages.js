@@ -1,5 +1,16 @@
 // English, Japanese, Simplified Chinese. Numbered slots can move between languages.
 export const messages = {
+  "wonders": ["Cosmic wonders","宇宙の絶景","宇宙奇观"],
+  "wonderLead": ["Choose a destination for autopilot. Take over whenever flight controls are available.","目的地を選ぶと自動で出発します。操縦できる区間では、いつでも手動に切り替えられます。","选择目的地后自动出发。飞行控制可用时，随时可以手动接管。"],
+  "wonderSun": ["Stellar flyby","恒星に接近","恒星近观"],
+  "wonderDive": ["Black hole dive","ブラックホール降下","黑洞深潜"],
+  "wonderLand": ["Ocean landing","海岸へ着陸","海岸着陆"],
+  "wonderIce": ["Polar lights","オーロラ","极光观测"],
+  "wonderReplay": ["Replay","もう一度","重玩"],
+  "wonderClose": ["Close","閉じる","关闭"],
+  "wonderNext": ["Destinations","目的地","换目的地"],
+  "wonderGuide": ["Autopilot","自動操縦","自动驾驶"],
+  "wonderSurvey": ["Four landings and surface walks","着陸から船外活動まで","自动着陆、步行和返航"],
   // Language picker and model viewer
   "language": ["Language","言語","语言"],
   "views": ["Model views","表示切替","视图"],

@@ -13,6 +13,7 @@ export function instruments(){
     <div id="f-mode">KITE-07 / <span data-t="flight"></span></div>
     <strong id="f-target"></strong><span id="f-distance"></span>
     <div id="f-steps">${'<i></i>'.repeat(6)}</div>
+    <button id="wonder-take" class="glass" data-t="takeOver" hidden></button>
     <button id="f-arrive" class="glass" data-t="skipApproach" hidden></button>
    </div>
    <div id="compass"><div id="bearing"></div><b id="degree"></b></div>
@@ -48,6 +49,11 @@ export function instruments(){
     <button class="roll" data-hold="KeyE" data-tip="rollRight" data-shortcut="E" data-label="rollRight"><span data-t="rollRight"></span><kbd>E</kbd></button>
    </div>
  </div>
+ <div id="wonder-end" class="glass" hidden>
+   <button id="wonder-replay" data-t="wonderReplay"></button>
+   <button id="wonder-more" data-t="wonderNext"></button>
+   <button id="wonder-dismiss" data-label="wonderClose">×</button>
+ </div>
  <div id="f-toast" role="status"></div>
  <div id="f-boarding">
    <div><div class="f-unit" id="f-seq"></div><strong id="f-phase"></strong></div>
@@ -62,6 +68,7 @@ export function instruments(){
    <div id="manual"></div>
    <div class="f-choices">
     <button class="continue" id="f-resume"></button>
+    <button class="glass" id="f-wonders" data-t="wonders"></button>
     <button class="glass" id="f-retry"></button>
     <button class="glass" id="f-exit" data-t="exit"></button>
    </div>

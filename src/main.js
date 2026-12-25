@@ -150,6 +150,7 @@ async function main(){
  let rotX=0,rotY=0,zoom=1,tx=0,ty=0,tz=1,thrust=0,dist=0,time=0,drag=null
  let actionId='Idle',detail=false,focus=0
  function detailTitle(){
+    $('wonder-open').hidden=mode!==0||tour
     $('detail').hidden=mode===0||tour
     $('detail').innerHTML=icon(detail?'home':'zoom')+tr(detail?'wide':mode===1?'finishDetail':'face')
     pressed('detail',detail)
@@ -162,7 +163,7 @@ async function main(){
  }
 
  const exhaust=drives(ship)
- const sim=flight({renderer,showcase:scene,ship,pilot,hull,person,mixer,clips,exhaust,infallSound,surface,deck,exit:()=>{
+ const sim=flight({renderer,showcase:scene,ship,pilot,hull,person,mixer,clips,exhaust,infallSound,surface,deck,launch,exit:()=>{
     active=null
     view(0)
     thrust=dist=rotX=rotY=0
@@ -310,7 +311,7 @@ async function main(){
  canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{down.delete(e.pointerId);startDrag()}
  canvas.addEventListener('wheel',e=>{e.preventDefault();if(!tour&&!sim.active)scale(Math.exp(-clamp(e.deltaY,-150,150)*.00145))},{passive:false})
  window.addEventListener('keydown',e=>{
-   if(sim.active||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
+   if(document.querySelector('dialog[open]')||sim.active||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
    if(e.key==='Escape'&&tour)demo(false)
    const key=e.key.toLowerCase()
    const ids={r:'spin',w:'mesh',h:'tags',f:'full','0':'home','+':'plus','=':'plus','-':'minus',d:'demo'}

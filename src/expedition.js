@@ -12,7 +12,7 @@ import {landingGear} from './landing-gear.js'
 const {smoothstep:s,clamp,lerp}=T.MathUtils,V=T.Vector3,PI=Math.PI
 const smoothAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t
 const parkAngle=-2.39
-export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,prepare,release,blocked}){
+export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,prepare,release,blocked,completeTour}){
  const cache=[],visited=new Set(),surveyed=new Set()
  const air=atmosphere(),gear=landingGear(frame,ship,cockpit.alloy)
  air.plane.visible=false;frame.add(air.plane)
@@ -105,7 +105,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    audio.cue('finish')
    if(previous>=0){
      if(previous+1<worlds.length){autoplay=previous+1;begin(worlds[autoplay])}
-     else chart(true)
+     else if(!completeTour())chart(true)
    }else ui.toast('orbitAgain',3.5)
  }
  function button(id){
@@ -407,6 +407,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     }
  }
  function land(){if(aimed)begin(aimed);else chart(true)}
- return {tick,reset,key,look,wheel,chart,stop,land,near,
+ return {tick,reset,key,look,wheel,chart,stop,land,near,play,
+   get touring(){return autoplay>=0},
    get active(){return !!m},get choosing(){return choosing},get mode(){return m}}
 }
