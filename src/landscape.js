@@ -10,6 +10,7 @@ import {seeded} from './dynamics.js'
 import {stationXZ} from './survey.js'
 import {observatory} from './station.js'
 import {daylight} from './daylight.js'
+import {lagoon} from './lagoon.js'
 const V=T.Vector3
 // Static contact occlusion extends past the moving sun shadow frustum.
 function contactMap(scene){
@@ -77,6 +78,7 @@ export function landscape(w){
  if(w.reef)w={...w,type:0}
  if(w.satellite)w={...w,tile:rockMap(w)}
  if(w.ember)w={...w,lavaClock:{value:0}}
+ if(w.solarIndex===2)w={...w,tidal:{}}
  const scene=new T.Scene(),k=w.type,rnd=seeded(w.satellite?14852+w.seed:w.solarIndex!=null?9343+w.solarIndex*319:w.ember?42015:w.azure?85012:w.reef?83174:57154+17*k)
  const solids=[[...(w.beacon||stationXZ),w.solarIndex===3?1.18:w.satellite||w.solarIndex===2?.26:.69]]
  const solar=daylight(scene,w)
@@ -88,6 +90,7 @@ export function landscape(w){
  const contact=ground(scene,w);grow(scene,w,solids,rnd)
  const updateBeacon=observatory(scene,w,solids)
  const wash=downwash(scene,w)
+ const shore=w.tidal?lagoon(scene,solar.direction,w.tidal):null
  const flakes=new Float32Array(1350*3)
  for(let j=0;j<flakes.length;j++)flakes[j]=(rnd()-.5)*(j%3===1?36:94)
  const flakeGeo=new T.BufferGeometry()
@@ -107,14 +110,15 @@ export function landscape(w){
     flake.minFilter=flake.magFilter=T.LinearFilter
     flake.needsUpdate=true
  }
- if(w.solarIndex!==0&&!w.airless)scene.add(motes)
+ if(!shore&&w.solarIndex!==0&&!w.airless)scene.add(motes)
  function tick(clock,dt,cam,focus,thrust,sampled,ship,pilot,sunRate=1){
    if(w.ember)w.lavaClock.value=clock
    if(effects)effects(clock)
    contact(ship,pilot)
    sky(clock,cam);updateBeacon(clock,sampled)
    solar.update(dt*sunRate,focus,clock)
-   wash(clock,dt,ship,thrust)
+    const wet=shore?.tick(clock,dt,focus,ship,thrust)??0
+    wash(clock,dt,ship,thrust*(1-wet))
    if(!motes.parent)return
    for(let i=0;i<flakes.length;i+=3){
       if(w.ember){
@@ -137,6 +141,7 @@ export function landscape(w){
  const owned=new Set([scene.environment,flakeGeo,motes.material])
  if(motes.material.map)owned.add(motes.material.map)
  if(w.satellite)owned.add(w.tile)
+ if(shore)owned.add(shore)
  scene.traverse(o=>{
    if(o.isInstancedMesh)owned.add(o)
    if(o.geometry)owned.add(o.geometry)
@@ -147,5 +152,5 @@ export function landscape(w){
    for(const resource of owned)resource.dispose()
    owned.clear()
  }
- return {scene,solids,tick,dispose}
+ return {scene,solids,tick,dispose,shore}
 }

@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.43**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
+**开发版 v0.1.44**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
 
 从地球附近驾驶星鸢号出发。近看太阳边缘升起的日珥，穿行土星环的冰岩，再穿过球形虫洞，飞向蓝白色的天狼星。在这个虚构的天狼星系中，你可以探索六处地表，潜入两颗气态行星的风暴，或挑战黑洞「寂渊」。
 
@@ -73,6 +73,10 @@
 | **7 / 8** | 天王星 / 海王星 | 靠近倾斜的行星环，或沿深蓝色云顶飞行。 |
 
 按 **L** 选择四颗类地行星的着陆点或打开卫星目录。落地后按 **E** 下船、**R** 自动返船、**T** 起飞。四颗巨行星没有可供着陆的固体表面，近飞时可随时转向接管，自由飞行时气压保护会阻止飞船继续下沉。
+
+**在地球的海滩上漫步**　在太阳系按 **3**，看飞船掠过礁带，降落到海南加井岛。按 **E** 下船，按住 **W** 从三脚架旁走过，回头看海浪冲淡沙上的脚印。在浅水中低头看沙底，按 **空格** 跳起，落水时能看到水花和向外扩散的涟漪。按 **H** 加快日照变化，等太阳接近海面后再按一次，欣赏夕照。
+
+岛屿地貌经过艺术化设计。配置较低的手机保留潮水、湿沙和水花，简化倒影，关闭水下相机和鱼群。
 
 **穿行星环**　按 **V** 打开星图，点木星、土星、天王星或海王星旁的「穿环」。**I** 优先选择附近的星环，远处默认前往土星。**Enter** 跳过接近。土星的 28 秒航线从外缘下降到 B 环，按 **C** 可从驾驶舱观察冰岩。再按 **I** 或转向即可接管，撞上大块碎片会损耗护盾。
 
@@ -184,6 +188,7 @@ npm run build
 | 轨道、虫洞、光速航行和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
+| 加井岛、海浪与脚印 | [src/island.js](src/island.js) · [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) · [src/strand.js](src/strand.js) |
 | 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
 构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。53 份运行素材只在 HTML 中存储一次。打包时用 Meshoptimizer 压缩三角形索引，量化顶点位置、法线和 UV，再对 GLB 做 gzip 压缩。骨骼权重和动画轨道保留原始数值。网页自带 `EXT_meshopt_compression` 解码器，离线可用。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。

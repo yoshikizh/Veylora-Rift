@@ -9,14 +9,15 @@ const sites=[
 ]
 const up=new V(0,1,0)
 export function siteLight(w){
- const [x,y,z,rate]=w.ember?[-.65,.245,-.76,.017]:w.azure?[.31,.72,-.63,-.016]:w.satellite?[...w.light,.009]:w.solarIndex!=null?[[.79,.31,-.46,.002],[-.71,.56,.48,-.001],[.75,.83,-.37,.011],[-.61,.213,-.73,.009]][w.solarIndex]:sites[w.reef?3:w.type]
+ const [x,y,z,rate]=w.ember?[-.65,.245,-.76,.017]:w.azure?[.31,.72,-.63,-.016]:w.satellite?[...w.light,.009]:w.solarIndex!=null?[[.79,.31,-.46,.002],[-.71,.56,.48,-.001],[.75,.83,-.37,.006],[-.61,.213,-.73,.009]][w.solarIndex]:sites[w.reef?3:w.type]
  const initial=new V(x,y,z).normalize()
  const relative=new V().subVectors(w.star.centre,new V(...w.xyz)).normalize()
  const local=new T.Quaternion().setFromUnitVectors(relative,initial)
  const ray=new V()
  return seconds=>{
    ray.subVectors(w.star.centre,w.centre).normalize().applyQuaternion(local)
-   const altitude=T.MathUtils.clamp(initial.y+.18*(ray.y-initial.y)+.087*Math.sin(rate*seconds*1.45),.163,.79)
+   const altitude=w.solarIndex===2?.425+.344*Math.cos(seconds*.0115+.47):
+      T.MathUtils.clamp(initial.y+.18*(ray.y-initial.y)+.087*Math.sin(rate*seconds*1.45),.163,.79)
    ray.y=0
    if(ray.lengthSq()<1e-9)ray.copy(initial).setY(0)
    return ray.setLength(Math.sqrt(1-altitude*altitude)).applyAxisAngle(up,seconds*rate).setY(altitude)
@@ -66,6 +67,7 @@ export function daylight(scene,w){
  if(w.solarIndex===1){sky.color.set(0xffba64);sky.intensity=1.02;s.radius=4}
  scene.add(sun,sky,sun.target)
  const r=new V(),v=new V(),pitch=radius*2/s.mapSize.x
+ const dusk=w.solarIndex===2&&[w.sun,0xffa05c,0xb5e3ff,0xffd1bb,w.mist,0xf4b697].map(c=>new T.Color(c))
  let time=0
  function update(dt,focus,clock=0){
    time+=dt;rayAt(time)
@@ -76,6 +78,15 @@ export function daylight(scene,w){
    }
    sun.intensity=([6.2,2.1,4.55,3.45][w.solarIndex]??[4.23,4.85,3.81,4.52][k])*(.81+.43*direction.y)
    if(w.satellite)sun.intensity*=w.airless?.87:.43
+   if(dusk){
+      const gold=1-T.MathUtils.smoothstep(direction.y,.096,.47)
+      sun.color.lerpColors(dusk[0],dusk[1],gold)
+      sun.intensity*=1-.34*gold
+      sky.color.lerpColors(dusk[2],dusk[3],gold)
+      sky.intensity=.61-.26*gold
+      scene.environmentIntensity=.52-.23*gold
+      scene.fog?.color.lerpColors(dusk[4],dusk[5],gold)
+   }
    // Stabilize the shadow projection on a light-space texel when walking.
    r.crossVectors(up,direction).normalize();v.crossVectors(direction,r)
    const origin=sun.target.position.copy(focus)

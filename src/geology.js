@@ -49,7 +49,15 @@ const paint=`
      rockColor=mix(rockColor,mineral*vec3(1.36,1.38,1.21),.36);
      rockColor=mix(rockColor,vec3(.24,.216,.16),.38*salt);
      rockColor*=1.-.53*damp;
-     stoneRoughness=mix(.8,.29,damp);
+     #ifdef TIDAL
+       float polish=wetShore(p,grain.r);
+       float algae=smoothstep(.36,.78,face.r+.19*grain.b)*damp;
+       rockColor*=mix(vec3(1.),vec3(.34,.56,.33),algae);
+       rockColor*=sunNet(p)*(1.-.19*polish);
+       stoneRoughness=mix(.82,.207,max(.67*damp,polish));
+     #else
+       stoneRoughness=mix(.8,.29,damp);
+     #endif
   #elif PLANET==3
      rockColor=mix(rockColor,mineral*vec3(.91,.73,.63),.21);
      rockColor+=vec3(.106,.048,.023)*ledge;

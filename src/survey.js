@@ -1,6 +1,7 @@
 import {Vector3 as V,Quaternion as Q,MathUtils as M,Matrix4} from 'three'
 import {sirius,sol,corridor,exclusionRadius} from './systems.js'
 import {moonWorlds,moonHeight} from './moon-sites.js'
+import {islandShore,islandFloor,surfaceAt} from './island.js'
 const {clamp,smoothstep:step,damp,lerp}=M
 export const worlds=[
  {site:'潮汐海岸',gravity:1,sky:0x085aa2,mist:0xa2def1,sun:0xffedcd,accent:'#6ce2e5',sample:'潮间带水文',atmos:'海洋云层',soil:[0x294721,0x888846,0xe6c995]},
@@ -17,7 +18,7 @@ export const worlds=[
 export const solWorlds=[
  {site:'Caloris',gravity:.38,sky:0x000106,mist:0x292738,sun:0xfff6dd,accent:'#c8bcaf',sample:'regolith',atmos:'exosphere',soil:[0x383537,0x807971,0xbfb6a4],fog:.0013},
  {site:'Lavinia',gravity:.904,sky:0x91551d,mist:0xffb749,sun:0xffc872,accent:'#ffc275',sample:'volcanics',atmos:'venusHaze',soil:[0x362118,0x764220,0xbe7937],fog:.017},
- {site:'Jiajing',gravity:1,sky:0x0967c6,mist:0x98dcf3,sun:0xfff5dc,accent:'#66ead7',sample:'coral',atmos:'lagoon',soil:[0x36552a,0xc2996d,0xffedcd],fog:.0032},
+ {site:'Jiajing',beacon:[-3.9,-25.8],gravity:1,sky:0x0967c6,mist:0x98dcf3,sun:0xfff5dc,accent:'#66ead7',sample:'coral',atmos:'lagoon',soil:[0x36552a,0xc2996d,0xffedcd],fog:.0032},
  {site:'Jezero',gravity:.379,sky:0x806051,mist:0xe6b28a,sun:0xffedd7,accent:'#ff9766',sample:'delta',atmos:'martianAir',soil:[0x49352e,0xa06142,0xdb995c],fog:.0046}
 ].map((w,i)=>({...sol.planets[i],...w,slot:i,system:sol}))
 // Primary tours are local to the current system. The Solar System also has a moon directory.
@@ -30,8 +31,7 @@ export const stationXZ=[-5.3,-27]
 // evaluated by the ocean shader for wave run-up and shallows.
 export function shoreAt(x,z,w){
  // Jiajing's crescent beach opens toward the water sample, opposite the rocky headland.
- if(w?.solarIndex===2)return Math.hypot(.98*x,1.14*z)+30*step(-z+.37*x,2,25)*Math.exp(-((x-4)**2)/770)
-    +2.3*Math.sin(.147*x+.062*z)+1.28*Math.cos(z*.21)
+ if(w?.solarIndex===2)return islandShore(x,z)
  if(w?.azure)return Math.hypot(.96*x,1.13*z)+4.8*Math.sin(.23*z+.074*x)
      +25*step(z,1,37)*Math.exp(-(((x-5)/14)**2))+16*step(x,11,38)*Math.exp(-(((z+16)/8)**2))
  const r=Math.hypot(x,z)
@@ -61,13 +61,7 @@ export function sampleHeight(w,x,z){
     const crest=(1-step(shore,29,49))*(1.9+.63*Math.sin(.46*x-.07*z)+.48*Math.cos(.32*z))
     return step(r,8,24)*(.09*Math.sin(.5*x+.29*z)+crest)-.53*step(shore,49,65)-6*step(r,63,88)
  }
- if(planet===2){
-    const shore=shoreAt(x,z,w),inland=step(z-.29*x,-6,30)*(1-step(shore,28,49))
-    const ridge=inland*(8.1+1.9*Math.sin(.19*x)+.73*Math.sin(z*.41+x*.23))
-    const sand=.19+.095*Math.cos(.25*x+.14*z)+.08*Math.sin(.44*z)
-    const erosion=.5*step(shore,48,65)+5.4*step(r,64,95)
-    return step(r,8,17)*(ridge+sand*(1-step(shore,34,54))+.015*Math.sin(2.67*x-1.57*z))-erosion
- }
+ if(planet===2)return islandFloor(x,z)
  if(planet===3){
     const d=channels(x,z),bank=step(d,2.9,8.7)
     const sand=.18*Math.sin(x*.39+z*.13)+.22*Math.cos(.21*z-.25*x)
@@ -230,8 +224,9 @@ export class Walker{
  get distance(){return Math.hypot(this.pos.x,this.pos.z)}
  get nearby(){return this.distance<=10.5&&this.ground}
  get toBeacon(){return Math.hypot(this.pos.x-this.beacon[0],this.pos.z-this.beacon[1])}
- update(dt,side,forward,heading,run,jump){
-   const speed=run?4.6:1.48
+ update(dt,side,forward,heading,run,jump,clock=0){
+   const depth=this.world.solarIndex===2?surfaceAt(this.pos.x,this.pos.z,clock)-this.pos.y+this.air:0
+   const speed=(run?4.6:1.48)*(1-.5*step(depth,.035,.58))
    const mag=speed/Math.max(1,Math.hypot(side,forward))
    const vx=(side*Math.cos(heading)+forward*Math.sin(heading))*mag
    const vz=(side*Math.sin(heading)-forward*Math.cos(heading))*mag

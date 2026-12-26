@@ -8,7 +8,7 @@ const dark=0x162230,grey=0x48586a,aluminium=0xaeb6b1,white=0xe9e9dc,orange=0xd84
 const up=new V(0,1,0)
 export function observatory(scene,w,solids){
  const [x,z]=w.beacon||stationXZ,h=sampleHeight(w,x,z)
- if(w.satellite||w.solarIndex===2){
+ if(w.satellite){
    // One portable survey probe, no buildings or permanent installation.
    const probe=new T.Group()
    const alloy=new T.MeshStandardMaterial({color:0xb5c4c8,metalness:.68,roughness:.34})
@@ -65,6 +65,49 @@ export function observatory(scene,w,solids){
     fit(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(a=>new V(...a))),24,r,6,false),c,[0,0,0])
  }
  const local=(a,b)=>sampleHeight(w,x+a,z+b)-h
+ if(w.solarIndex===2){
+    // Tripod tide logger, intake hose, solar cells and a spinning cup rotor.
+    base.name='Jiajing / tide logger'
+    for(let i=0;i<3;i++){
+       const a=2.0944*i+.32,u=Math.sin(a),v=Math.cos(a),y=local(.39*u,.39*v)
+       const foot=[.39*u,y+.04,.39*v]
+       axle(black,foot,.091,.092,.071)
+       rod(aluminium,foot,[.085*u,.644,.085*v],.024,.031)
+       rod(orange,[.26*u,.3,.26*v],[.096*u,.63,.096*v],.037)
+       rod(grey,[.29*u,.224,.29*v],[0,.355,0],.013)
+    }
+    axle(dark,[0,.41,0],.038,.81)
+    axle(white,[0,.69,0],.166,.256)
+    for(const y of [.567,.811])axle(black,[0,y,0],.18,.041)
+    axle(orange,[0,.754,0],.169,.056)
+    box(grey,[0,.67,.134],[.24,.147,.105],null,.014)
+    box(black,[0,.671,.19],[.206,.088,.011])
+    for(let j=0;j<4;j++)box(j===0?lamp:aluminium,[-.077+.05*j,.671,.197],[.029,.03,.01])
+    wire(black,[[.109,.71,.08],[.189,.38,.14],[.188,.14,.13],[.133,.04,.1]],.016)
+    axle(aluminium,[0,1.13,0],.029,.74)
+    axle(grey,[0,1.132,0],.087,.127)
+    axle(lamp,[0,1.147,0],.091,.089)
+    axle(orange,[0,1.227,0],.096,.046,.057)
+    rod(dark,[0,.848,0],[.261,.982,0],.018)
+    const angle=-.53
+    box(aluminium,[.254,1.026,0],[.373,.027,.248],[angle,0,0],.01)
+    for(let i=0;i<5;i++)for(let j=-1;j<=1;j++){
+       box(solar,[.115+.069*i,1.041+.037*j,.063*j],[.065,.016,.068],[angle,0,0])
+    }
+    finish(base)
+    radar.position.set(0,1.441,0);radar.name='Cup anemometer'
+    axle(dark,[0,0,0],.045,.078)
+    for(let j=0;j<3;j++){
+       const a=tau*j/3,p=[.157*Math.sin(a),0,.157*Math.cos(a)]
+       rod(grey,[0,0,0],p,.009)
+       fit(new T.SphereGeometry(.053,12,8,0,Math.PI),dark,p,[0,a+Math.PI*.5,0])
+    }
+    finish(radar)
+    return (clock,done)=>{
+       radar.rotation.y=clock*3.04+.29*Math.sin(1.21*clock)
+       lamp.color.set(done?0x69fb92:0x76edff).multiplyScalar(.84+.16*Math.sin(clock*4))
+    }
+ }
  if(w.solarIndex===3){
     base.name='Jezero / mobile geology lab'
     const brass=0xc5994e,carbon=0x302a29

@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.43** · Three.js / WebGL 2 · 2 つの恒星系と 466 か所の着陸地点
+**開発版 v0.1.44** · Three.js / WebGL 2 · 2 つの恒星系と 466 か所の着陸地点
 
 地球の近くから KITE-07 で出発します。太陽の縁に立ち上るプロミネンスを観察し、土星の環で氷塊の間を抜けたら、球状のワームホールを通って青白いシリウスへ。架空のシリウス星系では、6 つの天体に着陸し、2 つの巨大ガス惑星の嵐やブラックホール「寂淵」に飛び込めます。
 
@@ -73,6 +73,10 @@ WebGL 2 対応ブラウザでゲームを開き、**「エンジン始動」** �
 | **7 / 8** | 天王星 / 海王星 | 大きく傾いた環に近づいたり、青い雲の上を飛んだりできます。 |
 
 **L** で岩石惑星や衛星の着陸先を選び、着陸後は **E** で船外へ、**R** で自動帰還、**T** で離陸します。巨大惑星には着陸できる固体の地表がありません。接近観測中は機首を動かすと手動操縦に切り替わります。通常飛行では気圧保護が働きます。
+
+**地球の浜辺を歩く**　太陽系で **3** を押すと、機体はサンゴ礁の上をかすめて海南省の加井島に着陸します。**E** で船を降り、**W** で三脚の脇を通り過ぎたら、振り返ってみてください。波が砂浜の足跡を洗い流します。浅瀬で足元を見ながら **スペース** で跳ぶと、着水した場所から波紋が広がります。**H** で太陽の動きを速め、水面に夕日が映ったらもう一度押すと、元の速さに戻ります。
+
+島の地形には創作を加えています。処理能力の低いスマートフォンでは、波の満ち引き、濡れた砂、水しぶきを残し、水面の反射を簡略化して水中カメラと魚群を省きます。
 
 **環を飛ぶ**　**V** で星図を開き、木星、土星、天王星、海王星の「環飛行」を選びます。**I** は近くの環を優先し、遠方では土星に向かいます。**Enter** で接近区間を省略できます。土星では 28 秒かけて外縁から B 環へ降ります。**C** で操縦席から氷塊を観察できます。もう一度 **I** を押すか機体を操作すると手動操縦に戻ります。大きな破片に衝突するとシールドが消耗します。
 
@@ -184,6 +188,7 @@ Web 配信用には ImageMagick を用意し、単体版のビルド後に `node
 | 軌道、ワームホール、光速航行、シールド | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | ブラックホール、飛行、計器 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光源、地形 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
+| 加井島の波と足跡 | [src/island.js](src/island.js) · [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) · [src/strand.js](src/strand.js) |
 | 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
 ビルド時に ES モジュールと Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。53 点の素材は HTML に各 1 回だけ格納します。Meshoptimizer で三角形のインデックスを圧縮し、頂点座標、法線、UV を量子化してから GLB を gzip で圧縮します。ボーンのウェイトとアニメーションの値は保持されます。`EXT_meshopt_compression` のデコーダーを内蔵しているため、オフラインでも動作します。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。

@@ -14,6 +14,9 @@ export class EngineAudio{
    const filter=this.filter=c.createBiquadFilter();filter.type='lowpass';filter.frequency.value=190
    const rush=this.rush=c.createGain();rush.gain.value=.18
    src.connect(filter).connect(rush).connect(main);src.start()
+   const shore=this.shore=c.createBiquadFilter();shore.type='bandpass';shore.Q.value=.44
+   const surf=this.surf=c.createGain();surf.gain.value=0
+   src.connect(shore).connect(surf).connect(main)
    this.bass=[1,1.018,2.01,3.005].map((f,i)=>{
      const o=c.createOscillator(),gain=c.createGain()
      o.type=i===2?'triangle':'sine';o.frequency.value=48*f
@@ -47,12 +50,17 @@ export class EngineAudio{
     src.onended=()=>{src.disconnect();gain.disconnect()}
     src.start(now,seconds);this.take={src,gain,start:now-seconds}
  }
- level(on,thrust=0,boost=0,internal=false,quiet=false,wind=0,drive=1){
+ level(on,thrust=0,boost=0,internal=false,quiet=false,wind=0,drive=1,surf=0){
     if(!this.ctx)return
     const t=this.ctx.currentTime
     this.main.gain.setTargetAtTime(this.enabled&&on?(internal?.34:.51)*drive:0,t,.056)
     this.rush.gain.setTargetAtTime(quiet?.052:.14+thrust*.21+boost*.16+wind*.26,t,.1)
     this.filter.frequency.setTargetAtTime((quiet?615:205+thrust*555+boost*1280+wind*1370)*(internal?.6:1),t,.16)
+    if(surf||this.byWater){
+       this.surf.gain.setTargetAtTime(.21*surf,t,.18)
+       this.shore.frequency.setTargetAtTime(421+1280*surf,t,.32)
+       this.byWater=surf>0
+    }
     for(const {gain,amp} of this.bass)gain.gain.setTargetAtTime(quiet?.03*amp:amp,t,.18)
     for(const {o,f} of this.bass)o.frequency.setTargetAtTime(f*(37+27*thrust+boost*38),t,.12)
  }
@@ -89,6 +97,17 @@ export class EngineAudio{
      tone(.042,exit?330:91,exit?58:406,1.26,.077)
    }else if(name==='arrival'){
      tone(0,52,31,.91,.23);tone(0,392,392,1.07,.091);tone(.14,493.88,493.88,1.27,.08);tone(.31,739.99,739.99,1.53,.062)
+   }else if(name==='splash'){
+     // Low impact followed by the brighter hiss of falling droplets.
+     for(const [delay,from,to,volume] of [[0,560,147,.39],[.058,3450,881,.144]]){
+        const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain()
+        const t=c.currentTime+delay
+        src.buffer=this.buffer;f.type='bandpass';f.Q.value=.72
+        f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+.271)
+        g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+.024)
+        g.gain.exponentialRampToValueAtTime(.0001,t+.344)
+        src.connect(f).connect(g).connect(this.main);src.start(t,Math.random());src.stop(t+.35)
+     }
    }else if(name==='step'){
      tone(0,132,38,.123,.148)
      const src=c.createBufferSource(),g=c.createGain()

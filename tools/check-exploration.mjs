@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {Vector3 as V,Group,PerspectiveCamera,MeshBasicMaterial} from 'three'
 import {accessLift} from '../src/access.js'
-import {worlds,Walker,Passage,approachHeight,contact,hullBounds,sampleHeight,radius,spawn,pad} from '../src/survey.js'
+import {worlds,solWorlds,Walker,Passage,approachHeight,contact,hullBounds,sampleHeight,radius,spawn,pad} from '../src/survey.js'
 import {approachRoute} from '../src/return-path.js'
 import {landscape} from '../src/landscape.js'
 import {FlightDynamics} from '../src/dynamics.js'
@@ -9,6 +9,39 @@ import {systemSolids,sirius,solarGap} from '../src/systems.js'
 
 import {landingGear} from '../src/landing-gear.js'
 import {drives} from '../src/particles.js'
+import {islandFlight,runup} from '../src/island.js'
+
+// Quick coast check, also available by itself via --island.
+function checkIsland(){
+ const w=solWorlds[2],level=landscape(w),a=new Walker(w,level.solids)
+ const cam=new PerspectiveCamera(55,1,.06,2200),ship=new V(0,pad,0)
+ try{
+   for(const out of [false,true]){
+     let overWater=false
+     for(let i=0;i<=40;i++){
+        const p=islandFlight(i/40,out,154),h=sampleHeight(w,p.x,p.z)
+        assert(Number.isFinite(p.height+p.yaw+p.x+p.z+p.bank))
+        assert(p.height+.1>=h)
+        if(runup(p.x,p.z,0)>h&&p.height<6)overWater=true
+     }
+     assert(overWater)
+   }
+   let sampled=false,splash=false,print=false
+   for(let i=0;i<296;i++){
+      a.update(.05,0,1,0,true,i===230,i*.05)
+      sampled||=a.toBeacon<3.65
+      if(i%5||!a.ground)continue
+      level.tick(i*.05,.25,cam,a.pos,0,false,ship,a.pos)
+      if(level.shore.step(a.pos,a.yaw,i%2?1:-1,1))splash=true
+      else print=true
+   }
+   assert(print&&splash&&sampled&&a.pos.z<-40)
+   assert(approachRoute(a.pos,a.solids))
+   console.log('Jiajing low pass, sample, wading and return route verified')
+ }finally{level.dispose()}
+}
+checkIsland()
+if(process.argv.includes('--island'))process.exit(0)
 
 // The lift must meet the ground actor and the seated rig in both directions.
 const hull=new Group(),chair=new Group(),door=new Group()

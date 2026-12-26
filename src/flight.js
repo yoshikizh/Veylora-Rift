@@ -749,7 +749,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     exhaust(clock,force)
     audio.diveAt(paused||nav.open?-1:s)
     const pressure=tunnel?.36+flash*.99+.27*Math.sin(v*PI)+.77*jolt-.26*slip-.36*settle:dive?.wind??pathState?.wind
-    if(!paused)audio.level(!survey.choosing&&!nav.open&&cutoff>.01,force,trip?1-settle:(pathState?.boost??sim.boost),first,pathState?.quiet,pressure,cutoff*(1-.57*slip+.42*jolt))
+    if(!paused)audio.level(!survey.choosing&&!nav.open&&cutoff>.01,force,trip?1-settle:(pathState?.boost??sim.boost),first,pathState?.quiet,pressure,cutoff*(1-.57*slip+.42*jolt),pathState?.surf)
     if(!pathState||pathState.scene===world){
        // Cache this frame's closest rocks for the next physics substeps.
        sim.belt.sample(sim,clock)

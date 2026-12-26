@@ -4,6 +4,7 @@ import {tr,onLanguageChange,handheld} from './i18n.js'
 import {moonName} from './moon-directory.js'
 import {approachHeight,sitesFor,surfacesFor,pad,contact,Passage,Walker,spawn,sampleHeight} from './survey.js'
 import {approachRoute} from './return-path.js'
+import {islandFlight,surfaceAt} from './island.js'
 import {landscape} from './landscape.js'
 import {spaceFar} from './systems.js'
 import {atmosphere} from './weather.js'
@@ -70,6 +71,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  function reset(){
     stop();choosing=false;view.map(false)
     if(!m)return
+    level?.shore?.release()
     mixer.stopAllAction()
     cockpit.mount();cockpit.pose(10,0,false)
     actor.removeFromParent();attach(space);frame.position.setScalar(0);frame.quaternion.identity()
@@ -96,7 +98,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
       level=landscape(w)
    }
    cache.set(w,level)
-   phase('in',pass.duration+8.1);audio.cue('ignition')
+   phase('in',pass.duration+(level.shore?10.6:8.1));audio.cue('ignition')
  }
  function park(){
     if(pilot.parent===actor){mixer.stopAllAction();actor.removeFromParent();cockpit.mount()}
@@ -140,7 +142,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     }
     if(id==='lift'&&m==='park'){
        offset.copy(cam.position);offset.y-=pad
-       departure.setFromVector3(offset);phase('out',10.1);audio.cue('ignition')
+       departure.setFromVector3(offset);phase('out',level.shore?11.8:10.1);audio.cue('ignition')
     }else if(id==='eva'&&m==='park'){
        startCam.copy(cam.position);startFocus.set(0,pad,0)
        phase('exit',liftDuration);audio.cue('hatch')
@@ -220,12 +222,15 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     attach(level.scene)
     const v=out?u:1-u
     const atEdge=pass.edge-site.r-7
-    const slide=out?-198*Math.pow(v,2.65):218*Math.pow(v,2.82)
+    const beach=site.solarIndex===2,delta=site.solarIndex===3
+    const passOverWater=beach?islandFlight(v,out,atEdge):null
+    const slide=passOverWater?.z??(out?-198*Math.pow(v,2.65):218*Math.pow(v,2.82))
     // On a tiny moon the orbital handoff can be lower than the new skyline.
     const clearance=site.satellite?Math.abs(slide)*.52:0
-    const a=Math.max(clearance,(atEdge-6)*Math.pow(v,2.42)+6*s(v,.012,.37))
-    frame.position.set(0,pad+a,slide)
-    frame.rotation.set((out?.73:-.47)*s(v,.19,.96),0,(out?-.22:.21)*Math.sin(v*PI)*s(a,.03,.86),'YXZ')
+    const a=passOverWater?.height??Math.max(clearance,(atEdge-6)*Math.pow(v,2.42)+6*s(v,.012,.37))
+    frame.position.set(passOverWater?.x??0,pad+a,slide)
+    frame.rotation.set((out?.73:-.47)*s(v,beach?.54:.19,.96),passOverWater?.yaw??0,
+       passOverWater?.bank??(out?-.22:.21)*Math.sin(v*PI)*s(a,.03,.86),'YXZ')
     const jet=s(v,.002,.069)*(.73+.27*s(v,.052,.23))*(1-s(v,.4,.72))
     gear(clamp((.54-v)/.29,0,1),jet,clock)
     force=s(v,.06,.67)*(out?1.62:1.05);boost=out?v*.87:.28*v
@@ -234,14 +239,13 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     const mul=Math.max(1,1.23/cam.aspect)
     const arc=s(v,.225,.76),under=s(v,.145,.28)*(1-s(v,.52,.735))
     const join=out?s(v,0,.275):1
-    const beach=site.solarIndex===2,delta=site.solarIndex===3
-    const approach=beach?-.08:delta?1.62:0
+    const approach=beach?-2.78:delta?1.62:0
     const angle=smoothAngle(departure.theta,lerp(parkAngle,out?-.32:approach,arc),join)
-    const pitch=out?.135:beach?1.03:delta?.43:.77
-    const height=lerp(lerp(parkTilt,pitch,arc),beach?.18:delta?-.11:-.315,under)
+    const pitch=out?.135:beach?.76:delta?.43:.77
+    const height=lerp(lerp(parkTilt,pitch,arc),beach?.231:delta?-.11:-.315,under)
     const range=lerp(lerp(19.5,beach?32:delta?28:23.2,arc),beach?22:16.7,under)*mul
     offset.setFromSphericalCoords(lerp(departure.radius,range,join),lerp(departure.phi,PI/2-height,join),angle)
-    offset.applyQuaternion(bank.identity().slerp(frame.quaternion,under))
+    if(!beach)offset.applyQuaternion(bank.identity().slerp(frame.quaternion,under))
     offset.y=Math.max(offset.y,1.25-frame.position.y)
     const thrum=.095*Math.sin(clock*46)*s(v,.44,1)
     cam.position.copy(frame.position).add(offset);cam.position.x+=thrum
@@ -253,7 +257,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  }
  function flightPath(out,clock){
     const u=clamp(t/span,0,1)
-    const boundary=out?5.7:pass.duration
+    const boundary=out?(level.shore?7.4:5.7):pass.duration
     const elapsed=t-boundary
     const orbital=out?elapsed>=0:elapsed<0
     const leg=t<boundary?t/boundary:clamp(elapsed/(span-boundary),0,1)
@@ -269,6 +273,11 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  // Distance covered per full cycle in model units, from the planted part
  // of the MK8 foot curves (fore-aft travel divided by stance time fraction).
  const travel={Walk:2*1.16/.61,Run:2*1.33/.315}
+ function footfall(side,impact){
+    const walking=m==='walk'
+    const wet=level.shore?.step(walking?walker.pos:actor.position,walking?walker.yaw:actor.rotation.y,side,impact)
+    audio.cue(wet?'splash':'step')
+ }
  function movePilot(next,distance,dt){
     const action=clips[next]
     if(pose!==next){
@@ -280,7 +289,8 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
        const duration=action.getClip().duration
        action.setEffectiveTimeScale(cycles*duration/dt)
        const phase=action.time/duration
-       if(Math.floor(2*(phase+cycles))>Math.floor(2*phase))audio.cue('step')
+       const beat=Math.floor(2*(phase+cycles))
+       if(beat>Math.floor(2*phase)&&!(m==='walk'&&walker.landed))footfall(beat%2?1:-1,next==='Run'?1.39:.91)
     }
     mixer.update(dt)
  }
@@ -348,10 +358,14 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    const z=auto?+(t>.24&&a.toBeacon>2.95&&t<5.65):stick.z+(+on('KeyW','ArrowUp')-on('KeyS','ArrowDown'))
    if(auto)yaw=(site.yaw??0)-1.54*s(t,5.68,7.67)
    if(dt>0){
-      a.update(dt,x,z,yaw,auto?t>1.12:stick.run||on('ShiftLeft','ShiftRight'),auto?t>=1.64&&t-dt<1.64:jumpQueued||on('Space'))
+      a.update(dt,x,z,yaw,auto?t>1.12:stick.run||on('ShiftLeft','ShiftRight'),auto?t>=1.64&&t-dt<1.64:jumpQueued||on('Space'),clock)
       jumpQueued=false
       if(a.launched)audio.cue('hop')
-      if(a.landed){audio.cue('step');lastTouch=clock}
+      if(a.landed){
+         footfall(-1,2.04)
+         level.shore?.step(a.pos,a.yaw,1,2.04)
+         lastTouch=clock
+      }
    }
    const travelled=Math.hypot(a.pos.x-actor.position.x,a.pos.z-actor.position.z)
    const speed=dt>0?travelled/dt:a.speed
@@ -391,7 +405,9 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
       if(left>0&&a.air<1.56)distance=Math.min(distance,Math.max(1.24,h/(foot*foot)-Math.sqrt(left)/foot))
    }
    cam.position.copy(target).addScaledVector(offset,distance)
-   const lift=Math.max(0,sampleHeight(site,cam.position.x,cam.position.z)+.32-cam.position.y)
+    const ground=sampleHeight(site,cam.position.x,cam.position.z)
+    const surface=level.shore?Math.max(ground,surfaceAt(cam.position.x,cam.position.z,clock)):ground
+    const lift=Math.max(0,surface+.32-cam.position.y)
    cam.position.y+=lift
    target.y+=lift*(1-s(armTilt,0,.3))
    camera(55,-viewTilt)
@@ -410,11 +426,13 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    if(!m)return null
    const local=frame.parent===level.scene
    if(local){
-      const ptr=m==='walk'?walker.pos:frame.position
-      const power=m==='in'||m==='out'?s(frame.position.y-pad,0,.49)*(1-s(frame.position.y-pad,2.8,7.3)):0
-      level.tick(clock,dt,cam,ptr,power,localSample,frame.position,m==='walk'?walker.pos:null,fastSun?18:1)
+      const pilotPos=m==='walk'?walker.pos:m==='enter'&&t<legSeconds?actor.position:null
+      const ptr=pilotPos||frame.position,alt=frame.position.y-pad
+      const power=m==='in'||m==='out'?s(alt,0,.49)*(1-(level.shore?s(alt,4.7,12):s(alt,2.8,7.3))):0
+      level.tick(clock,dt,cam,ptr,power,localSample,frame.position,pilotPos,fastSun?18:1)
+      level.shore?.capture(renderer,cam,actor)
    }
-   return {scene:local?level.scene:space,force,boost,wind,quiet:m!=='in'&&m!=='out'}
+   return {scene:local?level.scene:space,force,boost,wind,surf:local?level.shore?.surf:0,quiet:m!=='in'&&m!=='out'}
  }
  let aimed=null
  const tempDir=new V()

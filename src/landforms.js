@@ -6,6 +6,7 @@ import {seeded} from './dynamics.js'
 import {sampleHeight,shoreAt,channels} from './survey.js'
 import {grid,noise,fractal} from './relief.js'
 import {quality} from './quality.js'
+import {seaLevel} from './island.js'
 export {noise}
 const {lerp,smoothstep:s}=T.MathUtils
 const C=T.Color,tau=2*Math.PI,{abs,sin,cos,pow,hypot}=Math
@@ -193,12 +194,24 @@ const weathering=`
      diffuseColor.rgb*=vec3(.79,.75,.64)*(.74+.3*face.r);
   #elif PLANET==2
      #ifdef DIRT
-       // Fine calcareous sand with flat ripples and a damp intertidal strip.
-       float wet=1.-smoothstep(-.21,.05,p.y+.08*(face.r-.5));
-       float tideMark=sin(16.*(p.z+.13*p.x)+3.*hills.r+1.6*face.r);
-       diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.54,.47),wet*.83);
-       tint=.92+.24*(face.r-.5)+.18*(grain.r-.45)+.36*(grit.b-.5)+.036*tideMark;
-       relief=.006*grit.r+.0025*tideMark+.004*grain.r;
+       // The exposed beach uses the same wetting front as the sea, but
+       // keeps its polish for several seconds after the water has ebbed.
+       #ifdef TIDAL
+         float polish=wetShore(p,grain.r);
+         float tideMark=sin(22.*(p.z+.21*p.x)+3.5*hills.r+4.*face.r+.54*grain.r);
+         float comb=pow(.5+.5*tideMark,2.)*smoothstep(.29,.78,face.r+.14*grain.r);
+         float dryLine=1.-smoothstep(.002,.036,abs(p.y+.076+.06*(grain.r-.5)));
+         float gritMask=smoothstep(.42,.68,grain.r+.15*grit.b);
+         vec3 sand=diffuseColor.rgb*mix(vec3(1.),vec3(.573,.502,.426),polish);
+         sand*=1.-.24*dryLine*gritMask;
+         vec2 cloudAt=p.xz*.0036+vec2(-.003,.0011)*coastTime;
+         float veil=smoothstep(.49,.721,texture2D(coastTile,cloudAt).r);
+         sand*=1.-.179*veil*smoothstep(.04,.34,coastSun.y);
+         sand+=vec3(.21,.18,.14)*smoothstep(.75,.94,grit.a)*gritMask;
+         diffuseColor.rgb=sand*sunNet(p);
+         tint=.976+.33*(face.r-.5)+.16*(grain.r-.49)+.42*(grit.b-.5)+.071*comb;
+         relief=.0039*grit.r+.0012*grit.b+.0038*comb+.005*grain.r;
+       #endif
      #else
        tint=.79+.43*face.r+.22*(grain.r-.5)-.21*fault;
      #endif
@@ -257,10 +270,51 @@ export function stone(k,floor=false,colors=true,planet=-1,w=null){
  const mat=new T.MeshStandardMaterial({vertexColors:colors,roughness:k===2?.47:.91,defines:{REGION:k,PLANET:planet,...(floor?{DIRT:1}:{})}})
  if(w?.ember){mat.defines.CALDERA=1;mat.roughness=.56}
  if(w?.azure){mat.defines.AZURE_COAST=1;mat.roughness=.69}
+ if(w?.tidal)mat.defines.TIDAL=1
  const map=w?.tile||rockMap()
  const patch=w?.satellite?(w.chart.source==='analogue'?null:w.chart):rockRegions[planet]
  if(w?.satellite&&patch)mat.defines.OBSERVED_PATCH=1
  mat.onBeforeCompile=shader=>{
+    if(w?.tidal){
+       Object.assign(shader.uniforms,w.tidal)
+       shader.fragmentShader=`
+         uniform sampler2D coastMap,coastTile;
+         uniform float coastTime,sheenStrength;
+         uniform sampler2D sheenMap;
+         uniform mat4 sheenVP;
+         uniform vec3 coastSun;
+         float wetShore(vec3 p,float grain){
+            return texture2D(coastMap,p.xz/192.+.5).a*(1.-smoothstep(-.17,.025,p.y+.052*(grain-.5)));
+         }
+         // Refracted moving light nets across the bed and submerged granite.
+         vec3 sunNet(vec3 p){
+            float depth=max(0.,-.19-p.y);
+            float gain=smoothstep(.018,.29,depth)*(1.-smoothstep(1.52,4.7,depth))*smoothstep(.07,.54,coastSun.y);
+            if(gain<.001)return vec3(1.);
+            vec2 at=(p.xz-coastSun.xz*.66*depth)*.17;
+            vec4 slope=texture2D(coastTile,at*.43+vec2(.025,-.032)*coastTime);
+            vec4 a=texture2D(coastTile,at+.095*(slope.gb-.5)+.021*coastTime);
+            vec4 b=texture2D(coastTile,at.yx*1.25+vec2(-.013,.023)*coastTime+.134*a.r);
+            float net=.41*a.a+.36*b.a+.67*a.a*b.a;
+            return vec3(1.)+vec3(.87,1.,.96)*gain*(net-.232);
+         }
+       `+shader.fragmentShader
+       if(floor)shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+          #include <roughnessmap_fragment>
+          roughnessFactor=mix(.91,.167,polish)+.073*(grit.b-.5);
+       `).replace('#include <opaque_fragment>',`
+          // A shallow film remains on the sloping beach as the wave drains.
+          if(polish*sheenStrength>.02){
+             vec4 project=sheenVP*vec4(p.x,${seaLevel},p.z,1.);
+             vec2 ray=project.xy/max(.001,project.w)*.5+.5+.021*(grain.rb-.5);
+             float fade=smoothstep(.0,.09,min(min(ray.x,ray.y),min(1.-ray.x,1.-ray.y)));
+             float low=1.-clamp(dot(normal,normalize(vViewPosition)),.0,1.);
+             float sheen=polish*sheenStrength*fade*pow(low,2.8);
+             outgoingLight=mix(outgoingLight,texture2D(sheenMap,ray).rgb,.72*sheen);
+          }
+          #include <opaque_fragment>
+       `)
+    }
     if(w?.satellite){
        const p=w.profile,ice=+w.icy,wet=+(w.feature==='ligeia')
        const split=({hadley:.1,loki:.72,tiger:.33,linea:.44,ligeia:.08})[w.feature]??.41+.65*p.fracture
@@ -309,7 +363,7 @@ export function earthwork(scene,w){
  const k=w.type,res=362
  const geo=new T.PlaneGeometry(2,2,res,res).rotateX(-Math.PI/2)
  const p=geo.attributes.position,colors=[],c=new C(),palette=w.soil.map(c=>new C(c))
- const warp=x=>x*(k===0?55+38*x*x:73+144*x*x)
+ const warp=x=>x*(w.solarIndex===2?50+26*x*x+68*x**14:k===0?55+38*x*x:73+144*x*x)
  for(let i=0;i<p.count;i++){
     const x=warp(p.getX(i)),z=warp(p.getZ(i)),r=hypot(x,z)
     const patch=fractal(x*.113,z*.122),wave=fractal(-z*.21,x*.36+39)
@@ -479,7 +533,7 @@ function icePrism(rnd){
 function reefCoast(scene,w,mat,solids,rnd){
  const granite=[[],[],[]],shingle=[],coral=[]
  function boulder(x,z,r,submerged=false){
-    const height=r*(.41+.65*rnd()),floor=submerged?-.47:sampleHeight(w,x,z)
+    const height=r*(.41+.65*rnd()),floor=sampleHeight(w,x,z)+(submerged?.07:0)
     const shade=new C(0x807b70).lerp(new C(0xbdb9a9),rnd()).multiplyScalar(.57+.43*rnd())
     granite[Math.floor(rnd()*3)].push([x,floor-height*.23,z,r,height,r*(.56+.49*rnd()),rnd()*.36-.22,tau*rnd(),rnd()*.34-.17,shade])
     if(r>.42&&hypot(x,z)<64)solids.push([x,z,.83*r])
@@ -496,7 +550,8 @@ function reefCoast(scene,w,mat,solids,rnd){
  for(let j=0;j<540;j++){
     const a=tau*(.48+.564*rnd()),d=79+8*sin(4*a)+4.4*cos(7*a)+rnd()*10
     const size=.21+rnd()**3*1.47
-    coral.push([cos(a)*d,-.52,sin(a)*.8*d,size,size*.31,size*.56,.17*rnd(),rnd()*tau,0,new C(0x685143)])
+    const x=cos(a)*d,z=sin(a)*.8*d,bed=sampleHeight(w,x,z)
+    coral.push([x,bed,z,size,size*(.34+.23*rnd()),size*.56,.17*rnd(),rnd()*tau,0,new C(0x624737).lerp(new C(0xb09b7a),rnd())])
  }
  for(let i=0;i<2950;i++){
     const a=rnd()*tau,d=5+Math.sqrt(rnd())*50,x=d*cos(a),z=d*sin(a)
@@ -505,7 +560,15 @@ function reefCoast(scene,w,mat,solids,rnd){
     const r=.018+.108*rnd()**3
     shingle.push([x,sampleHeight(w,x,z),z,r,r*.31,r*.55,rnd()*.24,a,rnd()*.16,new C(rnd()<.67?0xe0ccaa:0x865b3c)])
  }
- granite.forEach((items,i)=>scatter(scene,block(13+47*i,10,0),mat,items,'Talus / granite '+i))
+ granite.forEach((items,i)=>{
+    // Small beach stones don't need the silhouette budget of the headlands.
+    const fine=[],coarse=[],large=[]
+    for(const b of items)(b[3]<.58?fine:b[3]<1.34?coarse:large).push(b)
+    const name='Talus / granite '+i
+    scatter(scene,block(13+47*i,quality.mobile?6:10,0),mat,large,name)
+    scatter(scene,block(15+47*i,quality.mobile?3:5,0),mat,coarse,name+' / medium')
+    scatter(scene,block(21+47*i,quality.mobile?1:2,0),mat,fine,name+' / small',!quality.mobile)
+ })
  scatter(scene,block(406,2,0),mat,coral,'Fringing reef',false)
  scatter(scene,block(737,1,0),mat,shingle,'Loose sediment / shells',false)
 }

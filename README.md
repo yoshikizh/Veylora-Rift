@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.43** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.44** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
@@ -73,6 +73,10 @@ Every regular launch starts near Earth. Open the chart with **V**. The number ke
 | **7 / 8** | Uranus / Neptune | Approach the tilted rings or skim the blue cloud tops. |
 
 **L** lists the four rocky planets and opens the moon directory. Press **E** to disembark, **R** to return and **T** to lift off. The four giant planets have no solid surface to land on. Steer to take over a flyby. Pressure protection keeps you above the clouds in free flight.
+
+**Walk the beach on Earth.** Press **3** in the Solar System and watch the ship skim the reef on its way to Jiajing Island. Press **E** after landing, then walk past the tripod with **W**. Follow the foam back to your boot prints. The next wave can wash them away. In the shallows, look down and jump with **Space** to send ripples across the sand. Press **H** to bring the sun lower over the water, then press it again to slow the light down.
+
+The island is an artistic interpretation. On less powerful phones the game keeps the tide, wet sand and splashes, and uses simpler reflections without the underwater camera or fish.
 
 **Fly through the rings.** On the **V** chart choose **Rings** next to Jupiter, Saturn, Uranus or Neptune. **I** selects a nearby ring or defaults to Saturn. **Enter** skips the approach. Saturn’s 28-second course descends into its B ring. Use **C** to see ice fragments sweep past the canopy. Press **I** again or steer to take over. Large fragments can damage the shield.
 
@@ -184,6 +188,7 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Orbits, wormhole, light speed and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | Black hole, flight and instruments | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
+| Jiajing Island, surf and footprints | [src/island.js](src/island.js) · [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) · [src/strand.js](src/strand.js) |
 | Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
 The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the 53 assets once. Meshoptimizer compresses the triangle indices and quantizes vertex positions, normals and UVs before gzip compression. The bone weights and animation tracks retain their original values. The `EXT_meshopt_compression` decoder runs offline. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.

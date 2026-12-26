@@ -81,12 +81,27 @@ void main(){
     col=mix(zenith,haze,exp(-h*2.61))*(.86+.26*layers);
     col+=vec3(1.,.62,.22)*(.37*exp(-dist*3.9)+.44*exp(-dist*22.));
  }else if(planetId==2){
-    vec3 q=d/max(.085,h+.052);
+    float gold=1.-smoothstep(.103,.46,sun.y);
+    float glare=exp(-1.8*dist);
+    vec3 skyTop=mix(zenith,vec3(.045,.121,.285),gold);
+    vec3 horizon=mix(haze,vec3(1.58,.49,.157),gold*glare);
+    col=mix(horizon,skyTop,1.-exp(-h*(4.69+.78*gold)));
+    vec3 q=d/max(.076,h+.037);
     vec3 wind=vec3(.016*tm,9.,-.008*tm);
-    float cumulus=filteredFbm(1.24*q+wind,.012);
+    float high=filteredFbm(q*vec3(.82,4.,4.2)-.32*wind,.026);
+    col+=vec3(.41,.45,.47)*smoothstep(.52,.77,high)*smoothstep(.08,.46,h)*(.82-.51*gold);
+    // Offset the density sample toward the sun. Exposed edges stay
+    // brilliant while the lee side of a cumulus bank falls into shadow.
+    vec3 base=1.21*q+wind;
+    float cumulus=filteredFbm(base,.012);
+    float shadow=filteredFbm(base+.24*sun,.024);
     float tufts=filteredFbm(q*4.3+wind*2.7+cumulus*2.1,.037);
-    float puff=smoothstep(.45,.69,.63*cumulus+.37*tufts)*smoothstep(.015,.096,h);
-    vec3 cloud=mix(vec3(.49,.623,.71),vec3(1.72,1.71,1.58),smoothstep(.34,.73,tufts*.66+.34*cumulus+.10*h));
+    float mass=.6*cumulus+.4*tufts;
+    float puff=smoothstep(.442,.625,mass-.079*h)*smoothstep(.022,.12,h);
+    float bright=smoothstep(.27,.78,.53+(cumulus-shadow)*1.97+.58*(tufts-.5)+.22*h);
+    vec3 skyShadow=mix(vec3(.36,.501,.66),vec3(.21,.143,.221),gold);
+    vec3 cloud=mix(skyShadow,mix(vec3(1.83,1.89,1.91),vec3(1.87,.72,.306),gold),bright);
+    cloud+=vec3(1.,.88,.72)*glare*(1.-puff)*1.39;
     col=mix(col,cloud,puff);
  }else if(ember){
     vec3 q=d/max(.095,h+.063);
@@ -133,7 +148,10 @@ void main(){
  vec3 disc=planetId<0?mix(vec3(.54,.82,1.),vec3(1.,.62,.39),ember?.61:dusk?.7:0.):vec3(1.,.77,.48);
  if(planetId==0)col+=vec3(1.,.96,.91)*(32.*(1.-smoothstep(.016,.018,dist))+.76*exp(-dist*68.));
  else if(planetId==1){if(!titan)col=mix(col,haze,.53)+.31*disc*exp(-dist*4.);}
- else if(planetId==2)col+=vec3(1.,.98,.92)*(.33*exp(-dist*6.)+1.56*exp(-dist*34.)+8.*(1.-smoothstep(.007,.01,dist)));
+ else if(planetId==2){
+    vec3 halo=mix(vec3(1.,.98,.92),vec3(1.6,.63,.17),1.-smoothstep(.097,.5,sun.y));
+    col+=halo*(.33*exp(-dist*6.)+1.56*exp(-dist*34.)+8.*(1.-smoothstep(.007,.01,dist)));
+ }
  else if(planetId==3)col+=vec3(.58,.76,1.)*(.56*exp(-dist*9.)+7.*(1.-smoothstep(.007,.01,dist)));
  else col+=disc*(kind==2?.38:1.)*(.49*exp(-dist*3.)+1.56*exp(-dist*14.)+9.*(1.-smoothstep(.025,.028,dist)));
  if(kind==2&&h>.035&&h<.84)col+=aurora(d);
@@ -142,9 +160,9 @@ void main(){
 // Water and terrain share the same irregular shore coordinate. The shoaling wave
 // steepens and breaks in the shallows, while deeper water carries crossing swells.
 const tide=`
- uniform bool island,azure;
+ uniform bool azure;
  float shore(vec2 p){
-    if(island)return length(p*vec2(.98,1.14))+30.*smoothstep(2.,25.,-p.y+.37*p.x)*exp(-pow(abs(p.x-4.),2.)/770.)+2.3*sin(.147*p.x+.062*p.y)+1.28*cos(.21*p.y);
+
     if(azure)return length(p*vec2(.96,1.13))+4.8*sin(.23*p.y+.074*p.x)
        +25.*smoothstep(1.,37.,p.y)*exp(-pow(abs(p.x-5.)/14.,2.))
        +16.*smoothstep(11.,38.,p.x)*exp(-pow(abs(p.y+16.)/8.,2.));
@@ -158,11 +176,7 @@ const tide=`
     float front=sin(angle+.5*sin(angle));
     float high=.097*front+.045*sin(2.*angle+.48);
     float sea=.257*sin(p.x*.502+p.y*.345+t*1.24)+.17*sin(.162*p.x+.529*p.y+t*1.36)+.088*sin(.925*p.x-.652*p.y-t*1.75);
-    if(island){
-       float lagoon=mix(.46,1.,smoothstep(95.,121.,r));
-       sea*=lagoon;
-       high*=.68;
-    }
+
     float waterline= -.274+.023*sin(.62*t)+mix(high,sea,smoothstep(65.,89.,r))*smoothstep(44.,58.,r);
     return waterline+max(0.,-.443-waterline)*(1.-smoothstep(63.,74.,length(p)));
  }
@@ -174,7 +188,7 @@ function seascape(scene,w,time,noise,sun){
  for(let i=0;i<pos.count;i++)pos.setXYZ(i,remap(pos.getX(i)),0,remap(pos.getZ(i)))
  const water=new T.Mesh(geo,new T.ShaderMaterial({
    lights:true,
-   uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),island:{value:w.solarIndex===2},azure:{value:!!w.azure},sun,tm:time,field:noise,haze:{value:new T.Color(w.mist)},dusk:{value:!!w.reef}},
+   uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),azure:{value:!!w.azure},sun,tm:time,field:noise,haze:{value:new T.Color(w.mist)},dusk:{value:!!w.reef}},
    vertexShader:tide+`
      #include <common>
      #include <shadowmap_pars_vertex>
@@ -216,17 +230,7 @@ function seascape(scene,w,time,noise,sun){
         vec3 sea=mix(deep,aqua,1.-smoothstep(65.,146.,r+4.*amp));
         sea=mix(sea,dusk?vec3(.16,.215,.21):vec3(.121,.642,.594),beach);
 
-        if(island){
-           float reef=noise3(vec3(x*.099,43.))*.63+.37*noise3(vec3(x*.31,91.));
-           float bank=smoothstep(.49,.72,reef)*smoothstep(63.,78.,r)*(1.-smoothstep(104.,125.,r));
-           float boundary=r+10.*(reef-.5)+2.5*sin(x.x*.16);
-           sea=mix(vec3(.30,.86,.71),vec3(.008,.55,.51),smoothstep(50.,83.,boundary));
-           sea=mix(sea,vec3(.013,.155,.136),bank*.85);
-           sea=mix(sea,vec3(.004,.081,.24),smoothstep(100.,151.,boundary));
-           vec2 lightRay=x*1.8+.85*vec2(amp,noise3(vec3(x*.75,tm*.36)));
-           float caustic=abs(noise3(vec3(lightRay,.35*tm))-.5);
-           sea+=vec3(.17,.22,.15)*(1.-smoothstep(.005,.081,caustic))*(1.-smoothstep(61.,83.,r));
-        }
+
         if(azure){
            float shoals=noise3(vec3(.038*x,16.))*17.+.71*sin(.46*x.x);
            sea=mix(vec3(.019,.75,.59),vec3(.002,.095,.163),smoothstep(57.,96.,r+shoals));
@@ -250,12 +254,7 @@ function seascape(scene,w,time,noise,sun){
         float foam=smoothstep(.48,.86,.93*froth+.64*coast+.43*crest);
         foam+=.58*smoothstep(.68,.91,froth)*(1.-smoothstep(68.,93.,r));
         foam*=.54+.46*smoothstep(.07,.64,bubbles);
-        if(island){
-           float reefFront=r+6.*sin(.121*x.x)+4.*cos(.069*x.y)+4.*wash;
-           float breakLine=abs(reefFront-103.-2.4*sin(.61*tm+wash));
-           foam=foam*.67+.87*(1.-smoothstep(1.,6.7,breakLine))*smoothstep(.3,.67,froth);
-           water=mix(water,sea,.49*(1.-smoothstep(61.,96.,r)));
-        }
+
         vec3 col=mix(water,vec3(.96,1.08,1.12)*(dusk?.69:1.14)*(.38+.62*lit),min(1.,foam));
         if(azure){
            float plankton=smoothstep(.39,.81,noise3(vec3(.28*x,.38*tm))+.11*bubbles);
@@ -272,13 +271,13 @@ export function landscapeSky(scene,w,direction){
  const time={value:0},noise={value:texture()}
  const mat=new T.ShaderMaterial({
    uniforms:{sun,ember:{value:!!w.ember},titan:{value:w.feature==='ligeia'},satelliteMap:{value:surfaceImage(w.solarIndex===3?'phobos':'moon')},
-    planetId:{value:w.satellite?(w.airless?0:1):(w.solarIndex??-1)},kind:{value:w.type},dusk:{value:!!w.reef},tm:time,zenith:{value:new T.Color(w.sky)},haze:{value:new T.Color(w.mist)},field:noise},
+    planetId:{value:w.satellite?(w.airless?0:1):(w.solarIndex??-1)},kind:{value:w.type},dusk:{value:!!w.reef},tm:time,zenith:{value:new T.Color(w.sky)},haze:{value:scene.fog.color},field:noise},
    vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false
  })
  mat.addEventListener('dispose',()=>noise.value.dispose())
  const sky=new T.Mesh(new T.SphereGeometry(1500,48,24),mat)
  sky.renderOrder=-100;scene.add(sky)
- if(w.type===0)seascape(scene,w,time,noise,sun)
+ if(w.type===0&&w.solarIndex!==2)seascape(scene,w,time,noise,sun)
  // An actual ringed parent or terrestrial globe rises over the landing
  // site. Compress angular scale to keep it visible at distant satellites.
  let parent
