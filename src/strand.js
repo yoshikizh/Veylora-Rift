@@ -51,22 +51,22 @@ function headlands(scene){
 
 // The gust travels inland, with short flutter above the slower bending motion.
 // Attach to the instanced crowns only. Trunks and plants' roots stay anchored.
-function breeze(scene,seconds){
+export function breeze(scene,seconds,gale=false){
  const done=new Set()
  scene.traverse(o=>{
-   if(!o.isInstancedMesh||!/^Pinnate canopy|^Sea almond|^Pandanus|^Dune grasses/.test(o.name)||done.has(o.material))return
+   if(!o.isInstancedMesh||!/^(Pinnate canopy|Sea almond|Pandanus|Dune grasses|Meadow tufts|Coastal bromeliads)/.test(o.name)||done.has(o.material))return
    const m=o.material,palm=o.name==='Pinnate canopy'
    done.add(m)
-   m.customProgramCacheKey=()=>palm?'coast-palm':'coast-leaves'
+   m.customProgramCacheKey=()=>(palm?'coast-palm':'coast-leaves')+(gale?'-windward':'')
    m.onBeforeCompile=shader=>{
       shader.uniforms.windSeconds=seconds
       shader.vertexShader='uniform float windSeconds;\n'+shader.vertexShader.replace('#include <project_vertex>',`
         vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
-        float phase=.47*mvPosition.x+.61*mvPosition.z-1.94*windSeconds;
+        float phase=.47*mvPosition.x+.61*mvPosition.z-${gale?'3.11':'1.94'}*windSeconds;
         float gust=.54+.29*sin(phase)+.17*sin(1.71*phase+mvPosition.y*1.19);
         float flutter=sin(3.87*windSeconds+3.67*mvPosition.z+mvPosition.x*.64);
         float reach=${palm?'smoothstep(.82,3.13,length(position.xz))*.235':'smoothstep(.0,.62,position.y+.05)*.105'};
-        mvPosition.xyz+=vec3(.78*gust,.42*flutter-.19*gust,1.13*gust+.29*flutter)*reach;
+        mvPosition.xyz+=vec3(.78*gust,.42*flutter-.19*gust,1.13*gust+.29*flutter)*reach*${gale?'1.78':'1.'};
         mvPosition=modelViewMatrix*mvPosition;
         gl_Position=projectionMatrix*mvPosition;
       `)

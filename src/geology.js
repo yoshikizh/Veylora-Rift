@@ -58,6 +58,26 @@ const paint=`
      #else
        stoneRoughness=mix(.8,.29,damp);
      #endif
+  #elif defined(TIDAL)
+     float coating=wetShore(p,grain.r);
+     #ifdef AZURE_COAST
+       // Pale salt veins in vitreous dark stone.
+       float split=1.-smoothstep(.008,.047,abs(face.g+.16*grain.r-.118));
+       rockColor=mix(rockColor*vec3(.34,.237,.51),mineral*vec3(.147,.236,.392),.42);
+       rockColor+=vec3(.079,.136,.197)*split*(.24+.76*grain.r);
+       rockColor+=vec3(.013,.139,.16)*coating*split;
+       hardness=.53;
+       stoneRoughness=mix(.54,.163,coating);
+     #else
+       float cutting=p.y+.075*p.x+.11*p.z+.284*face.r;
+       float bands=.71+.21*sin(5.73*cutting)+.111*cos(17.43*cutting);
+       vec3 bare=mineral*vec3(1.24,.937,.614)*bands;
+       rockColor=mix(rockColor,bare,.57);
+       rockColor=mix(rockColor,vec3(.078,.129,.026),ledge*.66*smoothstep(.27,.79,grain.r));
+       rockColor*=1.-.41*coating;
+       stoneRoughness=mix(.79,.247,coating);
+     #endif
+     rockColor*=sunNet(p);
   #elif PLANET==3
      rockColor=mix(rockColor,mineral*vec3(.91,.73,.63),.21);
      rockColor+=vec3(.106,.048,.023)*ledge;

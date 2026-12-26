@@ -4,7 +4,6 @@ import {tr,onLanguageChange,handheld} from './i18n.js'
 import {moonName} from './moon-directory.js'
 import {approachHeight,sitesFor,surfacesFor,pad,contact,Passage,Walker,spawn,sampleHeight} from './survey.js'
 import {approachRoute} from './return-path.js'
-import {islandFlight,surfaceAt} from './island.js'
 import {landscape} from './landscape.js'
 import {spaceFar} from './systems.js'
 import {atmosphere} from './weather.js'
@@ -84,8 +83,8 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    choosing=false;view.map(false);prepare()
    site=w
    // Look out over the reef from inland, and down the old delta toward the low sun.
-   parkAngle=w.ember?.52:w.azure?-.37:w.satellite?w.view[0]:w.solarIndex===2?-.83:w.solarIndex===3?.63:-2.39
-   parkTilt=w.ember?.18:w.azure?.26:w.satellite?w.view[1]:w.solarIndex===2?.315:w.solarIndex===3?.137:w.type===2?.112:.224
+   parkAngle=w.ember?.52:w.satellite?w.view[0]:w.coast?w.coast.park[0]:w.solarIndex===3?.63:-2.39
+   parkTilt=w.ember?.18:w.satellite?w.view[1]:w.coast?w.coast.park[1]:w.solarIndex===3?.137:w.type===2?.112:.224
    pass=new Passage(w,sim);walked=false;localSample=false;view.auto(autoplay,sites().length)
    level=cache.get(w)
    if(level)cache.delete(w)
@@ -222,8 +221,8 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     attach(level.scene)
     const v=out?u:1-u
     const atEdge=pass.edge-site.r-7
-    const beach=site.solarIndex===2,delta=site.solarIndex===3
-    const passOverWater=beach?islandFlight(v,out,atEdge):null
+    const beach=site.coast,delta=site.solarIndex===3
+    const passOverWater=beach?.flight(v,out,atEdge)
     const slide=passOverWater?.z??(out?-198*Math.pow(v,2.65):218*Math.pow(v,2.82))
     // On a tiny moon the orbital handoff can be lower than the new skyline.
     const clearance=site.satellite?Math.abs(slide)*.52:0
@@ -239,10 +238,10 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     const mul=Math.max(1,1.23/cam.aspect)
     const arc=s(v,.225,.76),under=s(v,.145,.28)*(1-s(v,.52,.735))
     const join=out?s(v,0,.275):1
-    const approach=beach?-2.78:delta?1.62:0
+    const approach=beach?beach.approach:delta?1.62:0
     const angle=smoothAngle(departure.theta,lerp(parkAngle,out?-.32:approach,arc),join)
     const pitch=out?.135:beach?.76:delta?.43:.77
-    const height=lerp(lerp(parkTilt,pitch,arc),beach?.231:delta?-.11:-.315,under)
+    const height=lerp(lerp(parkTilt,pitch,arc),beach?.passTilt??(delta?-.11:-.315),under)
     const range=lerp(lerp(19.5,beach?32:delta?28:23.2,arc),beach?22:16.7,under)*mul
     offset.setFromSphericalCoords(lerp(departure.radius,range,join),lerp(departure.phi,PI/2-height,join),angle)
     if(!beach)offset.applyQuaternion(bank.identity().slerp(frame.quaternion,under))
@@ -406,7 +405,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    }
    cam.position.copy(target).addScaledVector(offset,distance)
     const ground=sampleHeight(site,cam.position.x,cam.position.z)
-    const surface=level.shore?Math.max(ground,surfaceAt(cam.position.x,cam.position.z,clock)):ground
+    const surface=site.coast?Math.max(ground,site.coast.surface(cam.position.x,cam.position.z,clock)):ground
     const lift=Math.max(0,surface+.32-cam.position.y)
    cam.position.y+=lift
    target.y+=lift*(1-s(armTilt,0,.3))

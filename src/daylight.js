@@ -4,12 +4,12 @@ const V=T.Vector3
 // Eastings, initial sunlight and local sidereal rate. Time is compressed and
 // latitude is chosen to keep the field expedition on the illuminated side.
 const sites=[
- [-.85,.61,.39,.012], [.89,.38,-.52,-.016],
+ [-.48,.61,-.81,.014], [.89,.38,-.52,-.016],
  [-.93,.33,-.31,.009], [.58,.207,.82,-.011]
 ]
 const up=new V(0,1,0)
 export function siteLight(w){
- const [x,y,z,rate]=w.ember?[-.65,.245,-.76,.017]:w.azure?[.31,.72,-.63,-.016]:w.satellite?[...w.light,.009]:w.solarIndex!=null?[[.79,.31,-.46,.002],[-.71,.56,.48,-.001],[.75,.83,-.37,.006],[-.61,.213,-.73,.009]][w.solarIndex]:sites[w.reef?3:w.type]
+ const [x,y,z,rate]=w.ember?[-.65,.245,-.76,.017]:w.azure?[.395,.17,-.91,-.013]:w.satellite?[...w.light,.009]:w.solarIndex!=null?[[.79,.31,-.46,.002],[-.71,.56,.48,-.001],[.75,.83,-.37,.006],[-.61,.213,-.73,.009]][w.solarIndex]:sites[w.reef?3:w.type]
  const initial=new V(x,y,z).normalize()
  const relative=new V().subVectors(w.star.centre,new V(...w.xyz)).normalize()
  const local=new T.Quaternion().setFromUnitVectors(relative,initial)
@@ -17,6 +17,8 @@ export function siteLight(w){
  return seconds=>{
    ray.subVectors(w.star.centre,w.centre).normalize().applyQuaternion(local)
    const altitude=w.solarIndex===2?.425+.344*Math.cos(seconds*.0115+.47):
+      w.azure?.164+.102*Math.sin(.0182*seconds):
+      w.coast?.breaking?.434+.293*Math.cos(.015*seconds+.89):
       T.MathUtils.clamp(initial.y+.18*(ray.y-initial.y)+.087*Math.sin(rate*seconds*1.45),.163,.79)
    ray.y=0
    if(ray.lengthSq()<1e-9)ray.copy(initial).setY(0)
@@ -62,6 +64,11 @@ export function daylight(scene,w){
      scene.environmentIntensity=w.airless?.19:.45
      if(!w.airless)s.radius=4
   }
+ if(w.azure){
+    sky.color.set(0x9dacf9);sky.groundColor.set(0x3c87ad);sky.intensity=.84
+    scene.environmentIntensity=.47;s.radius=2.35
+ }
+ if(w.coast?.breaking){sky.color.set(0x9bcad7);sky.intensity=.77;s.radius=2.06}
  if(w.solarIndex===0){sky.intensity=.045;scene.environmentIntensity=.09}
  if(w.solarIndex===3){sky.color.set(0xe7c9b5);sky.intensity=.69;scene.environmentIntensity=.46}
  if(w.solarIndex===1){sky.color.set(0xffba64);sky.intensity=1.02;s.radius=4}
@@ -78,6 +85,10 @@ export function daylight(scene,w){
    }
    sun.intensity=([6.2,2.1,4.55,3.45][w.solarIndex]??[4.23,4.85,3.81,4.52][k])*(.81+.43*direction.y)
    if(w.satellite)sun.intensity*=w.airless?.87:.43
+   if(w.azure){
+      sun.intensity=1.56+4.76*direction.y
+      scene.fog?.color.setRGB(.105+.25*direction.y,.061+.21*direction.y,.199+.41*direction.y)
+   }
    if(dusk){
       const gold=1-T.MathUtils.smoothstep(direction.y,.096,.47)
       sun.color.lerpColors(dusk[0],dusk[1],gold)

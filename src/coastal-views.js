@@ -12,8 +12,9 @@ export function coastalViews(scene,water,u){
  let floor,sky,ready=false
  const hidden=[]
  scene.traverse(o=>{
-    if(o.parent?.name==='Jiajing / tide logger'||o.isLight||/^(Survey terrain|Talus \/ granite|Fringing reef|Loose sediment|Tidal shells|Lagoon shoals)/.test(o.name))o.layers.enable(bottomLayer)
-    if(/^(Dune grasses|Pandanus|Shore mist|Foot spray|Beach prints|Ground spray)/.test(o.name))hidden.push(o)
+    if(o.isLight||o.parent?.name==='Jiajing / tide logger'||o.parent?.name?.startsWith('Field station')||
+       /^(Survey terrain|Talus |Scree |Fringing reef|Loose sediment|Tidal shells|Lagoon shoals|Glacial crystals |Weathered cliffs |Sea arch|Reef life|Driftwood)/.test(o.name))o.layers.enable(bottomLayer)
+    if(/^(Dune grasses|Pandanus|Meadow tufts|Coastal bromeliads|Shore mist|Foot spray|Beach prints|Ground spray|Spindrift|Loose sediment \/ grit|Driftwood \/ copper|Scree fine)/.test(o.name))hidden.push(o)
  })
  function target(renderer,scale,limit,depth){
     renderer.getDrawingBufferSize(size)
@@ -22,7 +23,7 @@ export function coastalViews(scene,water,u){
     const type=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
     const rt=new T.WebGLRenderTarget(w,h,{type,depthBuffer:true})
     if(depth)rt.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType)
-    rt.texture.name=depth?'Jiajing / lagoon bed':'Jiajing / reflected coast'
+    rt.texture.name=depth?'Refracted bed':'Reflected coast'
     return rt
  }
  function reflect(camera){

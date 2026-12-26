@@ -9,39 +9,60 @@ import {systemSolids,sirius,solarGap} from '../src/systems.js'
 
 import {landingGear} from '../src/landing-gear.js'
 import {drives} from '../src/particles.js'
-import {islandFlight,runup} from '../src/island.js'
 
-// Quick coast check, also available by itself via --island.
-function checkIsland(){
- const w=solWorlds[2],level=landscape(w),a=new Walker(w,level.solids)
+// --coasts checks just the connected beaches. --island stays available for Earth.
+function checkCoast(w){
+ const {coast}=w,level=landscape(w),a=new Walker(w,level.solids)
+ const {scene,shore}=level
+ const water=scene.children.filter(o=>o.material?.uniforms?.tideAtlas)
+ assert.equal(water.length,1,'one tidal surface for '+w.name)
+ const {defines,uniforms}=water[0].material
+ if(coast.breaking){
+    assert(defines.BREAKERS&&scene.getObjectByName('Spindrift / sandbar')&&scene.getObjectByName('Sea arch / windward gate'))
+    const {data,width}=uniforms.tideAtlas.value.image
+    for(const [x,z] of coast.abutments){
+       const cell=v=>Math.floor((v/192+.5)*width)
+       assert(data[4*(cell(x)+width*cell(z))+2]>0,'missing foam at the arch')
+    }
+ }
+ if(w.azure)assert(defines.BIO_BAY&&scene.getObjectByName('Reef life / tide bells'))
  const cam=new PerspectiveCamera(55,1,.06,2200),ship=new V(0,pad,0)
  try{
    for(const out of [false,true]){
      let overWater=false
      for(let i=0;i<=40;i++){
-        const p=islandFlight(i/40,out,154),h=sampleHeight(w,p.x,p.z)
+        const p=coast.flight(i/40,out,154),h=sampleHeight(w,p.x,p.z)
         assert(Number.isFinite(p.height+p.yaw+p.x+p.z+p.bank))
         assert(p.height+.1>=h)
-        if(runup(p.x,p.z,0)>h&&p.height<6)overWater=true
+        if(coast.surface(p.x,p.z,0)>h&&p.height<6){
+           overWater=true
+           ship.set(p.x,pad+p.height,p.z)
+        }
      }
      assert(overWater)
    }
+   level.tick(0,.04,cam,ship,1,false,ship,null)
+   assert(uniforms.trail.value&&uniforms.jet.value.z>0)
+   ship.set(0,pad,0)
    let sampled=false,splash=false,print=false
    for(let i=0;i<296;i++){
       a.update(.05,0,1,0,true,i===230,i*.05)
       sampled||=a.toBeacon<3.65
       if(i%5||!a.ground)continue
       level.tick(i*.05,.25,cam,a.pos,0,false,ship,a.pos)
-      if(level.shore.step(a.pos,a.yaw,i%2?1:-1,1))splash=true
+      if(shore.step(a.pos,a.yaw,i%2?1:-1,1))splash=true
       else print=true
    }
    assert(print&&splash&&sampled&&a.pos.z<-40)
+   assert(uniforms.ripples.value.some(r=>r.w>0)&&uniforms.jet.value.z===0)
    assert(approachRoute(a.pos,a.solids))
-   console.log('Jiajing low pass, sample, wading and return route verified')
+   console.log(coast.name,'low pass, sample, wading and return route verified')
  }finally{level.dispose()}
 }
-checkIsland()
+checkCoast(solWorlds[2])
 if(process.argv.includes('--island'))process.exit(0)
+for(const w of worlds.filter(w=>w.coast))checkCoast(w)
+if(process.argv.includes('--coasts'))process.exit(0)
 
 // The lift must meet the ground actor and the seated rig in both directions.
 const hull=new Group(),chair=new Group(),door=new Group()
@@ -161,7 +182,7 @@ for(const w of worlds){
  checkRay()
  assert(before.angleTo(ray)>.11&&ray.y>0,'solar lapse did not advance')
  if(w.ember)assert(terrain.material.defines.CALDERA)
- else if(w.azure)assert(water.material.uniforms.azure.value&&terrain.material.defines.AZURE_COAST)
+ else if(w.azure)assert(water.material.defines.BIO_BAY&&terrain.material.defines.AZURE_COAST)
  else assert(scene.getObjectByName(['Pinnate canopy','Wind-carved bridge','Glacial crystals 0','Basalt colonnade'][w.type]))
  // Return from the far side of the vehicle and from the survey marker.
  for(const p of [new V(8,0,0),new V(0,0,11),new V(-5.3,0,-24),spawn.clone()]){

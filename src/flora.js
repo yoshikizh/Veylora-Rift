@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {scatter,vegetation,path,lattice,noise,islandCover} from './landforms.js'
 import {sampleHeight,shoreAt} from './survey.js'
+import {quality} from './quality.js'
 const {sin,cos,pow,hypot,abs}=Math,tau=Math.PI*2,C=T.Color,V=T.Vector3
 const lit=()=>new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72})
 // Leaves are curved, folded strips with edge lighting and darker tips on older fronds.
@@ -78,9 +79,9 @@ function rosette(rnd,dry,flowers){
  }
  return mesh()
 }
-function tuft(rnd,dry){
+function tuft(rnd,dry,blades=14){
  const {blade,mesh}=canopy()
- for(let j=0;j<14;j++){
+ for(let j=0;j<blades;j++){
     const a=rnd()*tau,t=rnd()*.34
     const root=new V(cos(a)*t,-.068,sin(a)*t)
     const c=new C().lerpColors(new C(dry?0xbb8449:0x417627),new C(dry?0xf7cf88:0xbac243),rnd())
@@ -146,7 +147,7 @@ export function grow(scene,w,solids,rnd){
  const ground=(x,z)=>sampleHeight(w,x,z)
  const trees=[[],[]],plants=[[],[]],grass=[]
  function tree(x,z,t,i){
-    if(shoreAt(x,z,w)>40)return
+    if(shoreAt(x,z,w)>40||w.coast&&z<0&&x>-12&&x<16)return
     trees[i%2].push([x,ground(x,z),z,t,t,t,0,rnd()*tau,0])
     solids.push([x,z,.22*t])
  }
@@ -154,7 +155,7 @@ export function grow(scene,w,solids,rnd){
     list.push([x,ground(x,z)-.038*t,z,t,t*(.72+.34*rnd()),t,0,rnd()*tau,0,new C().setScalar(.58+.78*rnd())])
  }
  if(!dry){
-   for(const [x,z,t,i] of [[-11.2,-22,1.42,1],[-12.9,-20.6,.98,0],[-13.7,-24.8,.8,1],[.2,-15.9,1.26,0],[1.9,-15,.73,1],[9.6,-28,1.79,1],[-21,14,1.8,1],[-14,16,1.3,0],[13.7,12,1.29,0],[16.2,13,.72,1]])tree(x,z,t,i)
+   for(const [x,z,t,i] of [[-15.2,-22,1.42,1],[-16.9,-20.6,.98,0],[-16.7,-24.8,.8,1],[18.2,-15.9,1.26,0],[19.9,-15,.73,1],[21.6,-28,1.79,1],[-21,14,1.8,1],[-14,16,1.3,0],[16.7,12,1.29,0],[18.2,13,.72,1]])tree(x,z,t,i)
    for(let i=0;i<29;i++){
       const a=rnd()*tau,d=19+31*rnd(),x=cos(a)*d,z=sin(a)*d
       if(abs(x+3)<8.4||vegetation(x,z,d)<.52)continue
@@ -162,7 +163,8 @@ export function grow(scene,w,solids,rnd){
    }
    trees.forEach((items,i)=>palm(scene,items,rnd,i?.87:-.59))
  }
- for(let i=0;i<(dry?2150:17200);i++){
+ const count=dry?2150:w.coast?(quality.mobile?5100:9700):17200
+ for(let i=0;i<count;i++){
     const a=rnd()*tau,r=7+Math.sqrt(rnd())*46,x=r*cos(a),z=r*sin(a),patch=noise(x*.24,z*.24)*.39+.61*noise(x*.62,z*.62)
     if(!dry&&shoreAt(x,z,w)>42)continue
     const cover=dry?Number(r>11)*path(x,z)*Math.max(0,2*patch-.86):vegetation(x,z,r)
@@ -180,5 +182,5 @@ export function grow(scene,w,solids,rnd){
  }
  const mat=lit()
  plants.forEach((items,i)=>scatter(scene,rosette(rnd,dry,i),mat,items,dry?'Desert agaves':'Coastal bromeliads'))
- scatter(scene,tuft(rnd,dry),mat,grass,'Meadow tufts',false)
+ scatter(scene,tuft(rnd,dry,w.coast?(quality.mobile?7:11):14),mat,grass,'Meadow tufts',false)
 }

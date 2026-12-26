@@ -1,15 +1,15 @@
 import {Vector3 as V,Quaternion as Q,MathUtils as M,Matrix4} from 'three'
 import {sirius,sol,corridor,exclusionRadius} from './systems.js'
 import {moonWorlds,moonHeight} from './moon-sites.js'
-import {islandShore,islandFloor,surfaceAt} from './island.js'
+import {canglan,azureRift,jiajing} from './coasts.js'
 const {clamp,smoothstep:step,damp,lerp}=M
 export const worlds=[
- {site:'潮汐海岸',gravity:1,sky:0x085aa2,mist:0xa2def1,sun:0xffedcd,accent:'#6ce2e5',sample:'潮间带水文',atmos:'海洋云层',soil:[0x294721,0x888846,0xe6c995]},
+ {site:'潮汐海岸',coast:canglan,beacon:[-8.14,-25.4],gravity:1,sky:0x1b5f85,mist:0x9bc4c9,sun:0xffedcd,accent:'#6ce2e5',sample:'潮间带水文',atmos:'海洋云层',soil:[0x2f4521,0xb07942,0xedbb75],fog:.0041},
  {site:'风蚀峡谷',gravity:.62,sky:0x683343,mist:0xfab07e,sun:0xffd9a6,accent:'#ffac66',sample:'风蚀岩层',atmos:'赤色沙尘',soil:[0x732d23,0xb9502c,0xf3a462]},
  {site:'极光冰原',gravity:.24,sky:0x080f2d,mist:0x4f81ac,sun:0xc6e6ff,accent:'#94f8dc',sample:'冰芯成分',atmos:'高空冰晶',soil:[0x336381,0x94c4de,0xdaedff]},
  {site:'暮海玄武崖',gravity:.83,sky:0x263f76,mist:0xffac80,sun:0xffb578,accent:'#ee9e85',sample:'玄武岩成分',atmos:'暮光海雾',soil:[0x313746,0x4f4f5b,0x887775],reef:true},
  {site:'EmberCaldera',type:1,ember:true,gravity:1.28,sky:0x1b101b,mist:0xab4932,sun:0xffdbc7,accent:'#ff8658',sample:'obsidian',atmos:'ashVeil',soil:[0x1b1720,0x4a3f42,0x926b5a],fog:.0078},
- {site:'AzureCoves',type:0,azure:true,gravity:.71,sky:0x083758,mist:0x84ede1,sun:0xb2e8ff,accent:'#57ffd7',sample:'seaGlow',atmos:'saltHaze',soil:[0x153c49,0x446b66,0xe2dcb6],fog:.0045}
+ {site:'AzureCoves',type:0,azure:true,coast:azureRift,beacon:[-8.03,-23.1],gravity:.71,sky:0x0e153f,mist:0x655789,sun:0xc4eaff,accent:'#57ffd7',sample:'seaGlow',atmos:'saltHaze',soil:[0x111933,0x292443,0x625879],fog:.005}
 ].map((w,i)=>{
  const body=sirius.planets[i]
  // Frost Moon uses its original aurora site, separate from the Sol catalogue.
@@ -18,7 +18,7 @@ export const worlds=[
 export const solWorlds=[
  {site:'Caloris',gravity:.38,sky:0x000106,mist:0x292738,sun:0xfff6dd,accent:'#c8bcaf',sample:'regolith',atmos:'exosphere',soil:[0x383537,0x807971,0xbfb6a4],fog:.0013},
  {site:'Lavinia',gravity:.904,sky:0x91551d,mist:0xffb749,sun:0xffc872,accent:'#ffc275',sample:'volcanics',atmos:'venusHaze',soil:[0x362118,0x764220,0xbe7937],fog:.017},
- {site:'Jiajing',beacon:[-3.9,-25.8],gravity:1,sky:0x0967c6,mist:0x98dcf3,sun:0xfff5dc,accent:'#66ead7',sample:'coral',atmos:'lagoon',soil:[0x36552a,0xc2996d,0xffedcd],fog:.0032},
+ {site:'Jiajing',coast:jiajing,beacon:[-3.9,-25.8],gravity:1,sky:0x0967c6,mist:0x98dcf3,sun:0xfff5dc,accent:'#66ead7',sample:'coral',atmos:'lagoon',soil:[0x36552a,0xc2996d,0xffedcd],fog:.0032},
  {site:'Jezero',gravity:.379,sky:0x806051,mist:0xe6b28a,sun:0xffedd7,accent:'#ff9766',sample:'delta',atmos:'martianAir',soil:[0x49352e,0xa06142,0xdb995c],fog:.0046}
 ].map((w,i)=>({...sol.planets[i],...w,slot:i,system:sol}))
 // Primary tours are local to the current system. The Solar System also has a moon directory.
@@ -30,10 +30,7 @@ export const stationXZ=[-5.3,-27]
 // The tidal inlet curls towards the parked ship. Shore coordinate is also
 // evaluated by the ocean shader for wave run-up and shallows.
 export function shoreAt(x,z,w){
- // Jiajing's crescent beach opens toward the water sample, opposite the rocky headland.
- if(w?.solarIndex===2)return islandShore(x,z)
- if(w?.azure)return Math.hypot(.96*x,1.13*z)+4.8*Math.sin(.23*z+.074*x)
-     +25*step(z,1,37)*Math.exp(-(((x-5)/14)**2))+16*step(x,11,38)*Math.exp(-(((z+16)/8)**2))
+ if(w?.coast)return w.coast.shore(x,z)
  const r=Math.hypot(x,z)
  return r+Math.sin(x*.096+z*.048)*3+Math.sin(z*.136)*2+32*step((z*.77+x*.64)/Math.max(.1,r),.26,.96)*step(r,4,37)
 }
@@ -56,12 +53,7 @@ export function sampleHeight(w,x,z){
     const shelves=1.6*step(d,16,24)+.84*Math.sin(x*.16-z*.08)+.35*Math.cos(.38*x+.12*z)
     return step(r,9,27)*(rim+shelves-1.7+.14*Math.sin(.5*z-.38*x)+.047*Math.sin(1.9*x+z))
  }
- if(w.azure){
-    const shore=shoreAt(x,z,w)
-    const crest=(1-step(shore,29,49))*(1.9+.63*Math.sin(.46*x-.07*z)+.48*Math.cos(.32*z))
-    return step(r,8,24)*(.09*Math.sin(.5*x+.29*z)+crest)-.53*step(shore,49,65)-6*step(r,63,88)
- }
- if(planet===2)return islandFloor(x,z)
+ if(w.coast)return w.coast.floor(x,z)
  if(planet===3){
     const d=channels(x,z),bank=step(d,2.9,8.7)
     const sand=.18*Math.sin(x*.39+z*.13)+.22*Math.cos(.21*z-.25*x)
@@ -225,7 +217,7 @@ export class Walker{
  get nearby(){return this.distance<=10.5&&this.ground}
  get toBeacon(){return Math.hypot(this.pos.x-this.beacon[0],this.pos.z-this.beacon[1])}
  update(dt,side,forward,heading,run,jump,clock=0){
-   const depth=this.world.solarIndex===2?surfaceAt(this.pos.x,this.pos.z,clock)-this.pos.y+this.air:0
+   const depth=this.world.coast?this.world.coast.surface(this.pos.x,this.pos.z,clock)-this.pos.y+this.air:0
    const speed=(run?4.6:1.48)*(1-.5*step(depth,.035,.58))
    const mag=speed/Math.max(1,Math.hypot(side,forward))
    const vx=(side*Math.cos(heading)+forward*Math.sin(heading))*mag

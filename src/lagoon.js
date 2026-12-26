@@ -1,14 +1,15 @@
 import * as T from 'three'
-import {tideField,swellTile} from './surf-field.js'
+import {tideField,swellTile,releaseTile} from './surf-field.js'
 import {coastalViews} from './coastal-views.js'
 import {oceanSurface} from './lagoon-water.js'
 import {shoreEffects} from './shore-effects.js'
 import {strand} from './strand.js'
-import {islandShore} from './island.js'
+import {outerShore} from './outer-shore.js'
 
 const pulses=n=>Array.from({length:n},()=>new T.Vector4(0,0,-10,0))
-export function lagoon(scene,direction,tidal){
- const tide=tideField(scene),tile=swellTile()
+export function lagoon(scene,direction,w){
+ const {coast,tidal}=w
+ const tide=tideField(scene,coast),tile=swellTile()
  const u={
     seconds:{value:0},jet:{value:new T.Vector3()},sun:{value:direction},haze:{value:scene.fog.color},
     windTile:{value:tile},tideAtlas:{value:tide.map},
@@ -21,23 +22,25 @@ export function lagoon(scene,direction,tidal){
  // when the renderer compiles variants for shadowed and offscreen passes.
  Object.assign(tidal,{coastMap:u.tideAtlas,coastTime:u.seconds,coastTile:u.windTile,coastSun:u.sun,
     sheenMap:u.sheenMap,sheenVP:u.coastVP,sheenStrength:u.viewStrength})
- const water=oceanSurface(scene,u)
- const effects=shoreEffects(scene,u),fish=strand(scene,u)
+ const water=oceanSurface(scene,u,coast)
+ const effects=shoreEffects(scene,u,w)
+ const life=w.solarIndex===2?strand(scene,u):outerShore(scene,u,w)
  const views=coastalViews(scene,water,u)
  let surf=0
  function tick(clock,dt,focus,ship,thrust){
     u.seconds.value=clock
     tide.tick(clock)
     const wet=effects.tick(clock,dt,ship,thrust)
-    fish(clock,dt,focus)
-    const range=Math.abs(57-islandShore(focus.x,focus.z))
-    const wave=.67+.21*Math.sin(1.81*clock+.46*57)+.12*Math.sin(1.027*clock)
-    surf=wave*(.25+.75*Math.exp(-.047*range))*(1-T.MathUtils.smoothstep(focus.y,6,42))
+    life(clock,dt,focus)
+    const range=Math.abs(57-coast.shore(focus.x,focus.z))
+    const wave=.67+.21*Math.sin(coast.breakTime*clock+.46*57)+.12*Math.sin(1.027*clock)
+    const volume=coast.breaking?1.27:coast.luminous?.51:1
+    surf=volume*wave*(.25+.75*Math.exp(-.047*range))*(1-T.MathUtils.smoothstep(focus.y,6,42))
     return wet
  }
  function dispose(){
     views.release()
-    tide.map.dispose();tile.dispose()
+    tide.map.dispose();releaseTile()
  }
  return {tick,step:effects.step,capture:views.capture,release:views.release,get surf(){return surf},dispose}
 }

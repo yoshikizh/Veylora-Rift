@@ -65,6 +65,43 @@ export function observatory(scene,w,solids){
     fit(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(a=>new V(...a))),24,r,6,false),c,[0,0,0])
  }
  const local=(a,b)=>sampleHeight(w,x+a,z+b)-h
+ if(w.azure){
+    // Paired sample cells and a pivoting spectrometer behind the strand.
+    const aqua=0x427b91,brass=0xbd9779
+    for(let i=0;i<3;i++){
+       const a=tau*i/3+.47,u=Math.sin(a),v=Math.cos(a),y=local(.571*u,.571*v)
+       axle(black,[.571*u,.033+y,.571*v],.107,.103,.085)
+       rod(aluminium,[.571*u,y,.571*v],[.16*u,.56,.16*v],.031)
+       rod(aqua,[.441*u,y+.14,.441*v],[.197*u,.52,.197*v],.046)
+    }
+    for(const [y,r,d,c] of [[.36,.26,.151,dark],[.483,.36,.103,aluminium],[.586,.343,.086,aqua],[.7,.321,.183,grey],[.821,.36,.077,brass],[.991,.091,.31,dark],[1.142,.164,.069,lamp]]){
+       axle(c,[0,y,0],r,d)
+    }
+    for(const sign of [-1,1]){
+       const a=.295*sign
+       axle(dark,[a,1.02,.103],.093,.481)
+       for(const t of [.901,1.182])axle(white,[a,t,.103],.105,.061)
+       axle(lamp,[a,1.041,.103],.097,.21)
+       for(let i=0;i<4;i++)axle(grey,[a,.99+i*.051,.103],.102,.012)
+       wire(black,[[a,1.193,.103],[a*1.17,1.254,.046],[a*1.12,.85,-.236],[0,.87,-.12]],.014)
+    }
+    finish(base)
+    radar.position.y=1.216
+    for(const [r,c] of [[.419,aqua],[.379,aluminium],[.338,lamp]]){
+       fit(new T.TorusGeometry(r,c===lamp?.009:.029,7,48),c,[0,.395,0])
+    }
+    rod(grey,[0,.397,0],[0,.397,.216],.104)
+    rod(lamp,[0,.397,.216],[0,.397,.238],.071)
+    for(let i=0;i<3;i++){
+       const a=tau*i/3
+       rod(brass,[0,.397,.074],[.373*Math.sin(a),.397+.373*Math.cos(a),0],.014)
+    }
+    finish(radar)
+    return (clock,done)=>{
+       radar.rotation.y=.86*Math.sin(clock*.49)
+       lamp.color.set(done?0xb2ff97:0x42eff0).multiplyScalar(.92+.14*Math.sin(3*clock))
+    }
+ }
  if(w.solarIndex===2){
     // Tripod tide logger, intake hose, solar cells and a spinning cup rotor.
     base.name='Jiajing / tide logger'
@@ -206,7 +243,8 @@ export function observatory(scene,w,solids){
           box(solar,[a+(i-2)*.176,2.26+t*Math.cos(tilt)-.045*Math.sin(tilt),t*Math.sin(tilt)+.045*Math.cos(tilt)],[.164,.166,.022],r)
        }
     }
-    const a=sign*(sign===1?2.33:1.96),b=sign*.32,y=local(a,b)
+    // On the seaward approach keep the sampler's east side clear for walkers.
+    const a=sign*(sign===1?(w.coast?.breaking?1.46:2.33):1.96),b=sign*.32,y=local(a,b)
     solids.push([x+a,z+b,.56])
     box(dark,[a,y+.221,b],[1.03,.536,.65],null,.068)
     box(sign===1?orange:white,[a,y+.49,b],[1.05,.14,.66],null,.042)

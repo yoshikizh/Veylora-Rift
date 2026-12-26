@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.44**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
+**开发版 v0.1.45**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
 
 从地球附近驾驶星鸢号出发。近看太阳边缘升起的日珥，穿行土星环的冰岩，再穿过球形虫洞，飞向蓝白色的天狼星。在这个虚构的天狼星系中，你可以探索六处地表，潜入两颗气态行星的风暴，或挑战黑洞「寂渊」。
 
@@ -114,12 +114,14 @@
 
 | 快捷键 | 着陆点 | 重力 | 平地起跳高度 | 推荐观察 |
 | :---: | --- | ---: | ---: | --- |
-| 1 | 沧澜星 · 潮汐海岸 | 1.00 G | 0.90 m | 礁石、浪花与棕榈树影 |
+| 1 | 沧澜星 · 潮汐海岸 | 1.00 G | 0.90 m | 金色沙滩、海蚀拱门和沙洲上被风吹散的浪花 |
 | 2 | 赤霞星 · 风蚀峡谷 | 0.62 G | 1.45 m | 风蚀石拱和岩层明暗 |
 | 3 | 霜月 · 极光冰原 | 0.24 G | 3.75 m | 低重力跳跃时，观察冰晶背后起伏的青绿色和紫色极光 |
 | 4 | 远望星 · 暮海玄武崖 | 0.83 G | 1.08 m | 暮光下的海面和玄武岩柱 |
 | 5 | 烬海 · 熔岩火山口 | 1.28 G | 0.70 米 | 玄武岩裂隙间的熔岩和飘散的余烬 |
-| 6 | 青隙 · 荧光双湾 | 0.71 G | 1.27 米 | 双海湾、发光潮水和海蚀柱 |
+| 6 | 青隙 · 荧光双湾 | 0.71 G | 1.27 m | 暗紫色玻璃砂、晶簇和两道发光的潮沟 |
+
+**在两处海岸走同一段路**　在 **宇宙奇观** 中选 **海岸着陆** 或 **青隙**。落地后按 **E** 下船，按住 **W** 走过采样点。沧澜星的左侧有座海蚀拱门，涌浪在沙洲上破碎，冲上岸时会抹去脚印。到了青隙，走过湿沙后回头看，脚印会短暂发光。在浅水里按 **空格** 跳起，落水时能看到一圈圈蓝绿色的光从脚边散开。
 
 按 **H** 开启 18 倍光照延时，保持镜头不动，观察岩壁、机翼和宇航服的受光变化。再按一次恢复原速。按 **R** 自动返船，登船后按 **T** 起飞。
 
@@ -188,7 +190,8 @@ npm run build
 | 轨道、虫洞、光速航行和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
-| 加井岛、海浪与脚印 | [src/island.js](src/island.js) · [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) · [src/strand.js](src/strand.js) |
+| 海岸地形与潮间带生物 | [src/coasts.js](src/coasts.js) · [src/island.js](src/island.js) · [src/outer-shore.js](src/outer-shore.js) · [src/strand.js](src/strand.js) |
+| 海浪、倒影与脚印 | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
 | 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
 构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。53 份运行素材只在 HTML 中存储一次。打包时用 Meshoptimizer 压缩三角形索引，量化顶点位置、法线和 UV，再对 GLB 做 gzip 压缩。骨骼权重和动画轨道保留原始数值。网页自带 `EXT_meshopt_compression` 解码器，离线可用。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。

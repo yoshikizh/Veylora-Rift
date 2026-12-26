@@ -78,7 +78,7 @@ export function landscape(w){
  if(w.reef)w={...w,type:0}
  if(w.satellite)w={...w,tile:rockMap(w)}
  if(w.ember)w={...w,lavaClock:{value:0}}
- if(w.solarIndex===2)w={...w,tidal:{}}
+ if(w.coast)w={...w,tidal:{}}
  const scene=new T.Scene(),k=w.type,rnd=seeded(w.satellite?14852+w.seed:w.solarIndex!=null?9343+w.solarIndex*319:w.ember?42015:w.azure?85012:w.reef?83174:57154+17*k)
  const solids=[[...(w.beacon||stationXZ),w.solarIndex===3?1.18:w.satellite||w.solarIndex===2?.26:.69]]
  const solar=daylight(scene,w)
@@ -90,7 +90,7 @@ export function landscape(w){
  const contact=ground(scene,w);grow(scene,w,solids,rnd)
  const updateBeacon=observatory(scene,w,solids)
  const wash=downwash(scene,w)
- const shore=w.tidal?lagoon(scene,solar.direction,w.tidal):null
+ const shore=w.tidal?lagoon(scene,solar.direction,w):null
  const flakes=new Float32Array(1350*3)
  for(let j=0;j<flakes.length;j++)flakes[j]=(rnd()-.5)*(j%3===1?36:94)
  const flakeGeo=new T.BufferGeometry()

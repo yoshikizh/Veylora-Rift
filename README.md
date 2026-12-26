@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.44** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.45** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
@@ -114,12 +114,14 @@ In the Sirius system, press **L** to choose a destination or use the number keys
 
 | Key | Landing site | Gravity | Jump height | What to look for |
 | :---: | --- | ---: | ---: | --- |
-| 1 | Canglan · Tidal Coast | 1.00 G | 0.90 m | Surf breaking on reefs and palm shadows on sand |
+| 1 | Canglan · Tidal Coast | 1.00 G | 0.90 m | Golden sand, a sea arch and windblown spray over a sandbar |
 | 2 | Chixia · Wind-Carved Canyon | 0.62 G | 1.45 m | Rock arches and sunlit layers of stone |
 | 3 | Frost Moon · Aurora Icefield | 0.24 G | 3.75 m | Watch green and violet curtains ripple behind the ice spires as you jump |
 | 4 | Yuanwang · Basalt Cliffs | 0.83 G | 1.08 m | Twilight over the sea and columns of basalt |
 | 5 | Ember Sea · Cinder Caldera | 1.28 G | 0.70 m | Lava glowing through dark basalt and drifting ash |
-| 6 | Azure Rift · Luminous Inlets | 0.71 G | 1.27 m | Twin coves, tidal glow and sea stacks |
+| 6 | Azure Rift · Luminous Inlets | 0.71 G | 1.27 m | Dark glassy sand, crystal spires and two glowing inlets |
+
+**Try the same walk on two shores.** In **Cosmic wonders**, choose **Ocean landing** or **Azure Rift**. After landing, press **E** and walk past the beacon with **W**. On Canglan, look left toward the arch as the swell breaks over the sandbar and washes away your tracks. On Azure Rift, turn to see your footprints glow on wet sand. Jump with **Space** in the shallows and watch rings of light spread from your boots.
 
 Press **H** to speed up the sun’s apparent motion by 18×. Hold the camera still to see shadows move across the cliffs, wings and spacesuit. Press **H** again to restore normal lighting speed. Press **R** to return to the ship automatically, then **T** to take off.
 
@@ -188,7 +190,8 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Orbits, wormhole, light speed and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | Black hole, flight and instruments | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
-| Jiajing Island, surf and footprints | [src/island.js](src/island.js) · [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) · [src/strand.js](src/strand.js) |
+| Coastlines and shore life | [src/coasts.js](src/coasts.js) · [src/island.js](src/island.js) · [src/outer-shore.js](src/outer-shore.js) · [src/strand.js](src/strand.js) |
+| Waves, reflections and footprints | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
 | Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
 The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the 53 assets once. Meshoptimizer compresses the triangle indices and quantizes vertex positions, normals and UVs before gzip compression. The bone weights and animation tracks retain their original values. The `EXT_meshopt_compression` decoder runs offline. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.

@@ -14,7 +14,7 @@ const end=`
 }`
 const skyFrag=field+`
 varying vec3 p;
-uniform int kind,planetId;uniform bool dusk,ember,titan;
+uniform int kind,planetId;uniform bool dusk,ember,titan,exposed,twilight;
 uniform sampler2D satelliteMap;
 uniform vec3 zenith, haze, sun;
 uniform float tm;
@@ -111,6 +111,35 @@ void main(){
     vec3 soot=mix(vec3(.029,.018,.037),vec3(.33,.104,.052),ash);
     col=mix(col,soot,.92*smoothstep(.34,.68,.76*bank+.24*ash));
     col+=vec3(.94,.151,.019)*exp(-h*5.)*(.23+1.8*pow(hot,19.))*(.42+ash);
+ }else if(exposed){
+    // Low, ragged cloud streets over the trade winds. The torn front
+    // casts a veil of rain at the far end of the sea arch.
+    vec3 q=d/max(.064,h+.024);
+    vec3 wind=vec3(.039*tm,4.1,-.047*tm);
+    vec3 at=q*vec3(1.23,1.8,.69)+wind;
+    float deck=filteredFbm(at,.014);
+    float shelf=filteredFbm(3.93*at+1.61*deck,.043);
+    float fringe=filteredFbm(9.27*at-2.2*shelf,.09);
+    float cumulus=.59*deck+.29*shelf+.12*fringe;
+    float sunward=.49+1.96*(deck-filteredFbm(at+.27*sun,.023))+.57*h;
+    vec3 shade=mix(vec3(.109,.184,.252),vec3(1.61,1.76,1.82),smoothstep(.25,.885,sunward));
+    float density=smoothstep(.432,.629,cumulus)*smoothstep(.019,.09,h);
+    col=mix(col,shade,density);
+    float rain=filteredFbm(vec3((d.x+.24*h)*46.,d.y*1.37,d.z*22.)+wind*.63,.058);
+    float bank=smoothstep(.67,.99,dot(d,normalize(vec3(-.86,.07,-.51))));
+    col=mix(col,vec3(.201,.292,.381),bank*(1.-smoothstep(.014,.19,h))*(.25+.68*rain));
+    col+=vec3(.93,.85,.61)*exp(-dist*3.4)*(1.-.77*density);
+ }else if(twilight){
+    vec3 q=d/max(.084,h+.041);
+    float high=filteredFbm(q*vec3(.82,3.7,2.53)+vec3(.006*tm,5.2,-.013*tm),.025);
+    float fine=filteredFbm(q*vec3(1.39,6.25,10.4)+vec3(2.,-.002*tm,.013*tm)+high,.068);
+    float mist=smoothstep(.437,.712,.65*high+.35*fine)*(1.-smoothstep(.16,.67,h));
+    vec3 tint=mix(vec3(.215,.113,.33),vec3(.043,.231,.289),smoothstep(-.57,.72,d.x));
+    col=mix(haze,zenith,1.-exp(-h*6.7));
+    col+=starlight(d)*vec3(.79,.88,1.37)*smoothstep(.056,.33,h)*(1.-mist);
+    col+=tint*mist*(.34+.98*exp(-dist*1.3));
+    col+=vec3(.32,.18,.33)*exp(-h*17.)*smoothstep(-.44,.81,-d.x);
+    col+=vec3(.067,.17,.369)*exp(-dist*2.18);
  }else if(kind==2){
     col+=starlight(d)*vec3(.73,.85,1.);
  }else{
@@ -130,8 +159,8 @@ void main(){
     col=mix(col,vec3(1.7,.88,.53),mask*stripe*.8);
  }
  // Another body in the system seen above the local horizon.
- vec3 axis=normalize(dusk?vec3(-.29,.23,-1.):kind==2?vec3(.39,.33,-1.):kind==1?vec3(-.29,.3,-1.):vec3(.245,.266,-1.));
- vec3 diff=(d-axis)/(planetId==2?.008:planetId==3?.004:kind==2?.187:kind==1?.07:.098);
+ vec3 axis=normalize(twilight?vec3(-.247,.279,-1.):exposed?vec3(.311,.193,-1.):dusk?vec3(-.29,.23,-1.):kind==2?vec3(.39,.33,-1.):kind==1?vec3(-.29,.3,-1.):vec3(.245,.266,-1.));
+ vec3 diff=(d-axis)/(planetId==2?.008:planetId==3?.004:kind==2?.187:kind==1?.07:twilight?.149:.098);
  float rad=length(diff);
  if(rad<1.02&&planetId!=0&&planetId!=1){
     vec3 normal=normalize(diff-axis*sqrt(max(.0,1.-rad*rad)));
@@ -141,9 +170,15 @@ void main(){
       vec2 coord=vec2(.5+atan(normal.x,normal.z)/6.283185,.5+asin(clamp(normal.y,-1.,1.))/3.141593);
       moon=texture2D(satelliteMap,coord).rgb;
     }
+    if(twilight){
+       float lat=normal.y+.28*normal.x+.062*c;
+       float jet=sin(36.*lat+2.81*b)+.44*sin(83.*lat-2.1*c);
+       moon=mix(vec3(.216,.218,.424),vec3(.82,.607,.891),.54+.26*jet+.27*(b-.5));
+    }
     float day=max(.0,dot(normal,sun));
     moon=moon*(.04+day*1.62)+.27*haze*pow(rad,4.);
-    col=mix(col,moon,(kind==2?.97:.58)*(1.-smoothstep(.991,1.,rad))*smoothstep(.02,.16,h));
+    if(twilight)moon+=vec3(.114,.382,.649)*pow(rad,12.)+.046*vec3(.53,.24,.92);
+    col=mix(col,moon,(kind==2||twilight?.97:.58)*(1.-smoothstep(.991,1.,rad))*smoothstep(.02,.16,h));
  }
  vec3 disc=planetId<0?mix(vec3(.54,.82,1.),vec3(1.,.62,.39),ember?.61:dusk?.7:0.):vec3(1.,.77,.48);
  if(planetId==0)col+=vec3(1.,.96,.91)*(32.*(1.-smoothstep(.016,.018,dist))+.76*exp(-dist*68.));
@@ -153,6 +188,7 @@ void main(){
     col+=halo*(.33*exp(-dist*6.)+1.56*exp(-dist*34.)+8.*(1.-smoothstep(.007,.01,dist)));
  }
  else if(planetId==3)col+=vec3(.58,.76,1.)*(.56*exp(-dist*9.)+7.*(1.-smoothstep(.007,.01,dist)));
+ else if(twilight)col+=vec3(.46,.78,1.)*(.33*exp(-dist*9.)+1.13*exp(-dist*29.)+6.2*(1.-smoothstep(.021,.025,dist)));
  else col+=disc*(kind==2?.38:1.)*(.49*exp(-dist*3.)+1.56*exp(-dist*14.)+9.*(1.-smoothstep(.025,.028,dist)));
  if(kind==2&&h>.035&&h<.84)col+=aurora(d);
  gl_FragColor=vec4(col,1.);
@@ -160,12 +196,7 @@ void main(){
 // Water and terrain share the same irregular shore coordinate. The shoaling wave
 // steepens and breaks in the shallows, while deeper water carries crossing swells.
 const tide=`
- uniform bool azure;
  float shore(vec2 p){
-
-    if(azure)return length(p*vec2(.96,1.13))+4.8*sin(.23*p.y+.074*p.x)
-       +25.*smoothstep(1.,37.,p.y)*exp(-pow(abs(p.x-5.)/14.,2.))
-       +16.*smoothstep(11.,38.,p.x)*exp(-pow(abs(p.y+16.)/8.,2.));
     float r=length(p);
     return r+3.*sin(dot(p,vec2(.096,.048)))+sin(.136*p.y)*2.+
       32.*smoothstep(.26,.96,dot(p,vec2(.64,.77))/max(.1,r))*smoothstep(4.,37.,r);
@@ -188,7 +219,7 @@ function seascape(scene,w,time,noise,sun){
  for(let i=0;i<pos.count;i++)pos.setXYZ(i,remap(pos.getX(i)),0,remap(pos.getZ(i)))
  const water=new T.Mesh(geo,new T.ShaderMaterial({
    lights:true,
-   uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),azure:{value:!!w.azure},sun,tm:time,field:noise,haze:{value:new T.Color(w.mist)},dusk:{value:!!w.reef}},
+   uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),sun,tm:time,field:noise,haze:{value:new T.Color(w.mist)},dusk:{value:!!w.reef}},
    vertexShader:tide+`
      #include <common>
      #include <shadowmap_pars_vertex>
@@ -230,12 +261,6 @@ function seascape(scene,w,time,noise,sun){
         vec3 sea=mix(deep,aqua,1.-smoothstep(65.,146.,r+4.*amp));
         sea=mix(sea,dusk?vec3(.16,.215,.21):vec3(.121,.642,.594),beach);
 
-
-        if(azure){
-           float shoals=noise3(vec3(.038*x,16.))*17.+.71*sin(.46*x.x);
-           sea=mix(vec3(.019,.75,.59),vec3(.002,.095,.163),smoothstep(57.,96.,r+shoals));
-           sea+=vec3(.014,.19,.155)*pow(max(0.,sin(.14*x.y+.42*tm+shoals)),6.)*beach;
-        }
         vec3 sky=mix(haze,dusk?vec3(.073,.097,.237):vec3(.063,.31,.632),smoothstep(-.1,.78,reflected.y));
         float spec=clamp(dot(reflected,sun),0.,1.);
         vec3 light=dusk?vec3(1.,.488,.231):vec3(1.,.955,.819);
@@ -256,10 +281,7 @@ function seascape(scene,w,time,noise,sun){
         foam*=.54+.46*smoothstep(.07,.64,bubbles);
 
         vec3 col=mix(water,vec3(.96,1.08,1.12)*(dusk?.69:1.14)*(.38+.62*lit),min(1.,foam));
-        if(azure){
-           float plankton=smoothstep(.39,.81,noise3(vec3(.28*x,.38*tm))+.11*bubbles);
-           col+=vec3(.012,1.4,1.12)*plankton*(.61*foam+.27*crest+.15*coast);
-        }
+
         col=mix(col,haze,1.-exp(-d*d*.000008));
         gl_FragColor=vec4(col,1.);
      `+end
@@ -270,14 +292,15 @@ export function landscapeSky(scene,w,direction){
  const sun={value:direction}
  const time={value:0},noise={value:texture()}
  const mat=new T.ShaderMaterial({
-   uniforms:{sun,ember:{value:!!w.ember},titan:{value:w.feature==='ligeia'},satelliteMap:{value:surfaceImage(w.solarIndex===3?'phobos':'moon')},
+   uniforms:{sun,exposed:{value:!!w.coast?.breaking},twilight:{value:!!w.azure},
+    ember:{value:!!w.ember},titan:{value:w.feature==='ligeia'},satelliteMap:{value:surfaceImage(w.solarIndex===3?'phobos':'moon')},
     planetId:{value:w.satellite?(w.airless?0:1):(w.solarIndex??-1)},kind:{value:w.type},dusk:{value:!!w.reef},tm:time,zenith:{value:new T.Color(w.sky)},haze:{value:scene.fog.color},field:noise},
    vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false
  })
  mat.addEventListener('dispose',()=>noise.value.dispose())
  const sky=new T.Mesh(new T.SphereGeometry(1500,48,24),mat)
  sky.renderOrder=-100;scene.add(sky)
- if(w.type===0&&w.solarIndex!==2)seascape(scene,w,time,noise,sun)
+ if(w.type===0&&!w.coast)seascape(scene,w,time,noise,sun)
  // An actual ringed parent or terrestrial globe rises over the landing
  // site. Compress angular scale to keep it visible at distant satellites.
  let parent

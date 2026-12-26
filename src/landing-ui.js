@@ -169,7 +169,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
     if(done)point.set(0,5.2,0)
     else{
        const [x,z]=w.beacon||stationXZ
-       point.set(x,sampleHeight(w,x,z)+(w.satellite||w.solarIndex===2?1.65:w.solarIndex===3?2.61:4.87),z)
+       point.set(x,sampleHeight(w,x,z)+(w.satellite||w.solarIndex===2?1.65:w.azure?2.36:w.solarIndex===3?2.61:4.87),z)
     }
     point.applyMatrix4(cam.matrixWorldInverse)
     const behind=point.z>=0

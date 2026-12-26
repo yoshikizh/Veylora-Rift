@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.44** · Three.js / WebGL 2 · 2 つの恒星系と 466 か所の着陸地点
+**開発版 v0.1.45** · Three.js / WebGL 2 · 2 つの恒星系と 466 か所の着陸地点
 
 地球の近くから KITE-07 で出発します。太陽の縁に立ち上るプロミネンスを観察し、土星の環で氷塊の間を抜けたら、球状のワームホールを通って青白いシリウスへ。架空のシリウス星系では、6 つの天体に着陸し、2 つの巨大ガス惑星の嵐やブラックホール「寂淵」に飛び込めます。
 
@@ -114,12 +114,14 @@ WebGL 2 対応ブラウザでゲームを開き、**「エンジン始動」** �
 
 | キー | 着陸地点 | 重力 | ジャンプの高さ | 見どころ |
 | :---: | --- | ---: | ---: | --- |
-| 1 | 滄瀾星 · 潮の満ちる海岸 | 1.00 G | 0.90 m | 岩礁に砕ける波と砂浜に落ちるヤシの影 |
+| 1 | 滄瀾星 · 潮の満ちる海岸 | 1.00 G | 0.90 m | 金色の砂浜、波が削った岩のアーチ、砂州に舞う波しぶき |
 | 2 | 赤霞星 · 風が刻んだ峡谷 | 0.62 G | 1.45 m | アーチ状の岩と光に浮かぶ地層 |
 | 3 | 霜月 · オーロラの氷原 | 0.24 G | 3.75 m | 低重力でジャンプしながら、氷柱の向こうに揺れる緑と紫のオーロラを眺める |
 | 4 | 遠望星 · 夕暮れの玄武岩の崖 | 0.83 G | 1.08 m | 夕闇に染まる海と柱状の玄武岩 |
 | 5 | 燼海 · 火山カルデラ | 1.28 G | 0.70 m | 玄武岩の割れ目を流れる溶岩と舞い上がる火の粉 |
-| 6 | 青隙 · 夜光の入り江 | 0.71 G | 1.27 m | 二つの入り江、光る波と海食柱 |
+| 6 | 青隙 · 夜光の入り江 | 0.71 G | 1.27 m | 黒紫色のガラス質の砂、結晶の柱、青く光る二つの入り江 |
+
+**二つの浜辺を歩き比べる**　**「宇宙の絶景」** で **「海岸へ着陸」** か **「青隙」** を選びます。着陸後に **E** で船を降り、**W** で観測装置の脇を通って水辺へ向かいましょう。滄瀾星では左手の岩のアーチを目印に、砂州で砕けた波が足跡を消す様子を眺められます。青隙では濡れた砂を歩いて振り返ると、足跡がほのかに光ります。浅瀬で **スペース** を押して跳ぶと、着水した足元から青緑色の光の輪が広がります。
 
 **H** を押すと太陽の動きだけが 18 倍速になります。カメラを固定して、岩壁や翼、宇宙服の上を影が移動する様子を観察できます。もう一度 **H** を押すと元の速さに戻ります。**R** で自動的に船に戻り、搭乗後に **T** で離陸します。
 
@@ -188,7 +190,8 @@ Web 配信用には ImageMagick を用意し、単体版のビルド後に `node
 | 軌道、ワームホール、光速航行、シールド | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | ブラックホール、飛行、計器 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光源、地形 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
-| 加井島の波と足跡 | [src/island.js](src/island.js) · [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) · [src/strand.js](src/strand.js) |
+| 海岸の地形と潮間帯の生き物 | [src/coasts.js](src/coasts.js) · [src/island.js](src/island.js) · [src/outer-shore.js](src/outer-shore.js) · [src/strand.js](src/strand.js) |
+| 波、水面の反射と足跡 | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
 | 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
 ビルド時に ES モジュールと Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。53 点の素材は HTML に各 1 回だけ格納します。Meshoptimizer で三角形のインデックスを圧縮し、頂点座標、法線、UV を量子化してから GLB を gzip で圧縮します。ボーンのウェイトとアニメーションの値は保持されます。`EXT_meshopt_compression` のデコーダーを内蔵しているため、オフラインでも動作します。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。

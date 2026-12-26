@@ -15,7 +15,7 @@ export function islandFloor(x,z,shore=islandShore(x,z)){
  const beach=.18+.087*cos(.25*x+.14*z)+.062*sin(.44*z)
  const bar=sin(.25*x-.17*z+.72*sin(.41*z))+.45*cos(.34*x+.24*z)
  const basin=.31+.098*bar+.046*sin(.43*z-.21*x)
- const bed=.51*s(shore,48,66)+basin*s(shore,62,85)+5.7*s(r,64,100)+5*s(r,90,143)
+ const bed=.51*s(shore,48,66)+basin*s(shore,62,85)+drop(r)
  const ripples=.009*sin(3.2*x-1.73*z+.5*sin(.84*z))+.007*cos(1.36*x+.58*z)
  return s(r,8,17)*(ridge+beach*(1-s(shore,34,54))+ripples+.031*bar*s(shore,39,55))-bed
 }
@@ -37,14 +37,8 @@ export const swellBands=[
   [.85,.527,.668,.134,2.56],
   [-.739,.674,1.17,.057,3.39]
 ]
-export function surfaceAt(x,z,t){
- const r=islandShore(x,z),wash=runup(x,z,t,r)
- if(r<59)return wash
- const wind=.145*s(r,59,77)+.855*s(r,73,119)
- let height=0
- for(const [a,b,k,amp,w] of swellBands)height+=amp*sin(k*(a*x+b*z)-t*w)
- return wash+(seaLevel-wash)*s(r,61,84)+height*wind*(1-s(Math.hypot(x,z),172,455))
-}
+// Shared outer shelf, also packed into tideField's height channel.
+export function drop(d){return 5.7*s(d,64,100)+5*s(d,90,143)}
 
 export const swashGLSL=`
  float coastline(vec2 q){

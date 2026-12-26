@@ -1,61 +1,66 @@
 import * as T from 'three'
 import {grid,noise} from './relief.js'
-import {islandFloor,islandShore,runup} from './island.js'
+import {drop} from './island.js'
 import {quality} from './quality.js'
 const {sqrt,round,min,max,exp}=Math,{smoothstep:s,clamp}=T.MathUtils
 
 // R is a local sea floor, G remembers the receding swash, B follows the
 // rocks and reef, A is moisture. Only cells near the tide line are simulated.
-export function tideField(scene){
+export function tideField(scene,coast){
  const n=quality.modest?256:quality.mobile?320:448,scale=192/n
  const pixels=new Uint8Array(n*n*4),cells=[]
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
     const x=(i+.5)*scale-96,z=(j+.5)*scale-96,k=(i+j*n)*4,r=sqrt(x*x+z*z)
-    const shore=islandShore(x,z),h=islandFloor(x,z,shore)
-    pixels[k]=round(255*clamp(.5*(h+1.65+5.7*s(r,64,100)+5*s(r,90,143)),0,1))
-    if(h<-.613)pixels[k+3]=255
-    else if(h<.025)cells.push(k,x,z,shore,h)
+    const shore=coast.shore(x,z),h=coast.floor(x,z,shore)
+    pixels[k]=round(255*clamp(.5*(h+1.65+drop(r)),0,1))
+    if(h<(coast.breaking?-.716:-.613))pixels[k+3]=255
+    else if(h<(coast.luminous?-.091:-.011))cells.push(k,x,z,shore,h)
  }
  // Rasterise the actual boulders into the surf field once, including stones
  // on the outer reef. Let each one generate its own fringe of spindrift.
  const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),size=new T.Vector3()
+ function stamp(px,pz,width){
+    const x=(px+96)/scale-.5,z=(pz+96)/scale-.5
+    const radius=(width+.23)/scale,d=radius+1.72/scale
+    for(let b=max(0,Math.floor(z-d));b<=min(n-1,z+d);b++){
+       for(let a=max(0,Math.floor(x-d));a<=min(n-1,x+d);a++){
+          const idx=4*(b*n+a)+2
+          const edge=sqrt((x-a)**2+(z-b)**2)-radius
+          const amount=(1-s(edge,-.28/scale,1.58/scale))*min(1,width+.31)
+          pixels[idx]=max(pixels[idx],round(255*amount))
+       }
+    }
+ }
+ // The arch is a single mesh spanning open water. Only its feet catch surf.
+ for(const foot of coast.abutments||[])stamp(...foot)
  scene.traverse(o=>{
-    if(!o.isInstancedMesh||!/^Talus \/ granite|^Fringing reef/.test(o.name))return
+    if(!o.isInstancedMesh||!(/^(Talus |Scree |Weathered cliffs |Fringing reef|Glacial crystals )/.test(o.name)))return
     for(let i=0;i<o.count;i++){
        o.getMatrixAt(i,m);m.decompose(p,q,size)
        if(p.y-size.y>.08||p.y+size.y<-.67)continue
-       const x=(p.x+96)/scale-.5,z=(p.z+96)/scale-.5
-       const radius=(sqrt(size.x*size.z)+.23)/scale,d=radius+1.72/scale
-       for(let b=max(0,Math.floor(z-d));b<=min(n-1,z+d);b++){
-          for(let a=max(0,Math.floor(x-d));a<=min(n-1,x+d);a++){
-             const idx=4*(b*n+a)+2
-             const edge=sqrt((x-a)**2+(z-b)**2)-radius
-             const amount=(1-s(edge,-.28/scale,1.58/scale))*min(1,size.x+.31)
-             pixels[idx]=max(pixels[idx],round(255*amount))
-          }
-       }
+       stamp(p.x,p.z,sqrt(size.x*size.z))
     }
  })
  const map=new T.DataTexture(pixels,n,n)
- map.name='Jiajing / shallows and shore history'
+ map.name=coast.name+' / shallows and shore history'
  map.minFilter=map.magFilter=T.LinearFilter
  const tracked=new Float32Array(cells)
  let last=-100
  function tick(clock){
     const dt=clock-last
     if(dt>=0&&dt<(quality.mobile?.113:.073))return
-    const reset=dt<0||dt>1.1,decay=exp(-dt*1.19)
+    const reset=dt<0||dt>1.1,decay=exp(-dt*(coast.breaking?.87:coast.luminous?.69:1.19))
     last=clock
     for(let i=0;i<tracked.length;i+=5){
        const k=tracked[i],x=tracked[i+1],z=tracked[i+2],r=tracked[i+3],h=tracked[i+4]
-       const depth=runup(x,z,clock,r)-h
+       const depth=coast.surface(x,z,clock,r)-h
        // Fresh wet sand stays specular after the front retreats. Spent
        // bubbles fade more quickly and are carried back by subsequent waves.
        let wet=reset?171*(1-s(h,-.27,-.05)):pixels[k+3]-dt*17
        let foam=reset?0:pixels[k+1]*decay
        if(depth>-.022)wet=max(wet,255*s(depth,-.022,.008))
        if(depth>-.018&&depth<.21){
-          const rise=runup(x,z,clock+.14,r)-h-depth
+          const rise=coast.surface(x,z,clock+.14,r)-h-depth
           const white=(1-s(depth,.025,.21))*s(depth,-.018,.025)*(.46+.54*s(rise,-.02,.026))
           foam=max(foam,white*255)
        }
@@ -70,7 +75,16 @@ export function tideField(scene){
 
 // Seamless wave slopes from the derivatives of one periodic height field.
 // Reuse the last channel for honeycombed foam, with no external bitmaps.
+let sharedTile,users=0
 export function swellTile(){
+ if(!sharedTile)sharedTile=createTile()
+ users++
+ return sharedTile
+}
+export function releaseTile(){
+ if(--users===0){sharedTile.dispose();sharedTile=null}
+}
+function createTile(){
  const n=quality.mobile?256:512,mask=n-1
  const heights=new Float32Array(n*n),pixels=new Uint8Array(n*n*4)
  for(let i=0;i<n*n;i++){
@@ -100,6 +114,6 @@ export function swellTile(){
  tile.wrapS=tile.wrapT=T.RepeatWrapping
  tile.magFilter=T.LinearFilter;tile.minFilter=T.LinearMipmapLinearFilter
  tile.generateMipmaps=true;tile.anisotropy=quality.anisotropy;tile.needsUpdate=true
- tile.name='Jiajing / wind waves and foam'
+ tile.name='Wind waves and foam'
  return tile
 }

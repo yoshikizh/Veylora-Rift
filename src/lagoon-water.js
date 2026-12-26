@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {quality} from './quality.js'
-import {seaLevel,swashGLSL,swellBands} from './island.js'
+import {seaLevel} from './island.js'
 
 const surface=`
  uniform float seconds;
@@ -10,7 +10,7 @@ const surface=`
  varying vec3 surf;
 `
 
-const vertex=surface+swashGLSL+`
+const vertex=coast=>surface+coast.shader+`
  #include <common>
  #include <shadowmap_pars_vertex>
  // Horizontal orbital displacement narrows the crest of each train of waves.
@@ -31,8 +31,11 @@ const vertex=surface+swashGLSL+`
     vec2 shoreSlope=vec2(dx-h,dz-h)/.16;
     vec2 grad=vec2(0.);
     vec3 disp=vec3(0.);
-    ${swellBands.map(([x,z,k,a,w])=>'swell(q,vec2('+x+','+z+'),'+k+','+a+','+w+',disp,grad);').join('\n    ')}
+    ${coast.bands.map(([x,z,k,a,w])=>'swell(q,vec2('+x+','+z+'),'+k+','+a+','+w+',disp,grad);').join('\n    ')}
     float wind=.145*smoothstep(59.,77.,r)+.855*smoothstep(73.,119.,r);
+    #ifdef BREAKERS
+       wind*=.54+.46*smoothstep(63.,83.,length(q));
+    #endif
     float distant=1.-smoothstep(172.,455.,length(q));
     vec2 d=q-jet.xy;
     float radial=length(d);
@@ -85,14 +88,35 @@ const fragment=surface+`
     float reach=1.-smoothstep(21.,121.,d);
     float detail=1.-smoothstep(1.6,23.,d);
     float foamTrail=state.g*shoal,rock=state.b*shoal;
-    vec2 advect=q+vec2(.244,-.536)*t;
+    #ifdef BREAKERS
+       vec2 advect=q+vec2(.74,-1.27)*t;
+    #elif defined(BIO_BAY)
+       vec2 advect=q+vec2(-.117,-.172)*t;
+    #else
+       vec2 advect=q+vec2(.244,-.536)*t;
+    #endif
     vec4 a=texture2D(windTile,advect*vec2(.049,.077));
     vec4 b=texture2D(windTile,vec2(.094*q.x-.039*q.y,.051*q.x+.126*q.y)+vec2(-.037,-.046)*t+.064*a.r);
-    vec4 c=texture2D(windTile,.32*q.yx+vec2(-.082,.061)*t+.052*b.r);
-    vec4 flecks=texture2D(windTile,q*.94+vec2(.036,-.08)*t+.062*c.r);
+    #if defined(BREAKERS) || defined(BIO_BAY)
+       // Shear the two finer scales by the waves above them. A single
+       // repeated texture at boot scale otherwise reads as a tiled pattern.
+       vec2 roll=vec2(.258*q.x+.193*q.y,.193*q.x-.258*q.y);
+       vec4 c=texture2D(windTile,roll+vec2(-.082,.061)*t+.131*vec2(b.r,a.r));
+       vec2 eddy=.24*vec2(b.r,c.r)+.125*vec2(c.r,a.r);
+       vec4 flecks=texture2D(windTile,q*.94+vec2(.036,-.08)*t+eddy);
+    #else
+       vec4 c=texture2D(windTile,.32*q.yx+vec2(-.082,.061)*t+.052*b.r);
+       vec4 flecks=texture2D(windTile,q*.94+vec2(.036,-.08)*t+.062*c.r);
+    #endif
     float chop=(.37+.46*smoothstep(.07,1.74,depth)+.34*smoothstep(65.,111.,r));
     vec2 grain=.173*(a.gb-.5)+.128*(b.gb-.5)+.096*(c.bg-.5)+.046*(flecks.gb-.5)*detail;
+    #ifdef BREAKERS
+       chop*=1.31;
+    #elif defined(BIO_BAY)
+       chop*=.51;
+    #endif
     vec2 bump=chop*grain;
+    float flash=.0;
     float agitation=.0;
     // Resolved pulses from alternating boots. Integrate the crests in
     // world metres so they stay behind when the astronaut leaves the water.
@@ -103,11 +127,20 @@ const fragment=surface+`
           if(age<0.||age>2.22)continue;
           vec2 off=q-pulse.xy;
           float radial=max(.017,length(off));
-          float wave=radial-.054-age*1.34;
+          #ifdef BIO_BAY
+             float wave=radial-.054-age*1.13;
+          #else
+             float wave=radial-.054-age*1.34;
+          #endif
           float front=exp(-wave*wave/(.009+.017*age));
           float power=pulse.w*(1.-smoothstep(.0,2.22,age));
           bump+=off/radial*(.33*cos(31.*wave)*front+.081*sin(40.*wave)*exp(-5.*abs(wave)))*power;
           agitation+=front*power*max(.0,1.-age*1.2);
+          #ifdef BIO_BAY
+             // Disturbed plankton lights the expanding rim and then the
+             // turbulent pool left by a boot, even after the ripples flatten.
+             flash+=power*(1.16*front+.54*exp(-radial*radial/(.078+.49*age)));
+          #endif
        }
     }
     float delta=length(q-jet.xy);
@@ -137,7 +170,16 @@ const fragment=surface+`
     float gold=1.-smoothstep(.102,.55,sun.y);
     vec3 light=mix(vec3(1.,.974,.881),vec3(1.,.53,.211),gold);
     float relief=smoothstep(.24,.95,a.r+.24*b.r);
-    vec3 seabed=vec3(.69,.56,.368)*(.53+.58*b.r+.33*c.r);
+    #ifdef BIO_BAY
+       light=vec3(.48,.73,1.);
+       vec3 seabed=vec3(.062,.051,.119);
+    #elif defined(BREAKERS)
+       light=mix(vec3(.91,.98,1.),vec3(1.,.734,.51),gold);
+       vec3 seabed=vec3(.56,.287,.094);
+    #else
+       vec3 seabed=vec3(.69,.56,.368);
+    #endif
+    seabed*=.53+.58*b.r+.33*c.r;
     float path=min(16.,depth/max(.21,v.y));
     // Refract the actual bottom. Reject rays which crossed a foreground
     // silhouette, instead of leaking the pilot or a dry rock into the sea.
@@ -155,21 +197,45 @@ const fragment=surface+`
        seabed=mix(seabed,texture2D(bedView,tap).rgb,valid);
        path=mix(path,min(along,depth*4.8+.07),valid);
     }
-    // Selective absorption in clear water leaves a pale turquoise shelf
-    // and a deep, cool channel beyond the reef.
-    vec3 trans=exp(-path*vec3(1.72,.436,.263));
+    // Relative extinction of red, green and blue over the optical path.
+    #ifdef BREAKERS
+       vec3 trans=exp(-path*vec3(2.19,.77,.64));
+    #elif defined(BIO_BAY)
+       vec3 trans=exp(-path*vec3(1.63,.348,.232));
+    #else
+       vec3 trans=exp(-path*vec3(1.72,.436,.263));
+    #endif
     float bank=mix(.46,1.,relief);
     float reefPatch=smoothstep(.46,.68,a.r*.65+b.r*.35+.069*c.r);
     float reefShade=reefPatch*smoothstep(.31,.71,depth)*(1.-smoothstep(2.8,6.25,depth));
-    vec3 scatter=mix(vec3(.009,.465,.448)*(.69+.42*bank),vec3(.003,.046,.125),smoothstep(.44,6.45,depth+b.r*.54));
-    scatter*=1.-.53*reefShade;
-    scatter=mix(scatter,vec3(.002,.027,.075),smoothstep(107.,214.,dist));
+    #ifdef BREAKERS
+       vec3 scatter=mix(vec3(.013,.266,.267)*(.7+.47*bank),vec3(.003,.041,.079),smoothstep(.27,3.1,depth+.33*b.r));
+       scatter*=1.-.43*reefShade;
+       scatter=mix(scatter,vec3(.009,.051,.089),smoothstep(107.,214.,dist));
+    #elif defined(BIO_BAY)
+       vec3 scatter=mix(vec3(.004,.143,.174)*(.7+.38*bank),vec3(.004,.018,.068),smoothstep(.3,2.6,depth+.21*b.r));
+       scatter*=1.-.46*reefShade;
+       scatter=mix(scatter,vec3(.012,.008,.051),smoothstep(87.,197.,dist));
+    #else
+       vec3 scatter=mix(vec3(.009,.465,.448)*(.69+.42*bank),vec3(.003,.046,.125),smoothstep(.44,6.45,depth+b.r*.54));
+       scatter*=1.-.53*reefShade;
+       scatter=mix(scatter,vec3(.002,.027,.075),smoothstep(107.,214.,dist));
+    #endif
     scatter*=mix(vec3(1.),vec3(.56,.54,.61),gold);
     vec3 water=seabed*trans+scatter*(1.-trans)*(.58+.42*lit);
     vec2 cloudAt=q*.0036+vec2(-.003,.0011)*seconds;
     water*=1.-.179*smoothstep(.49,.721,texture2D(windTile,cloudAt).r)*smoothstep(.04,.34,sun.y);
-    water+=vec3(.002,.091,.087)*smoothstep(.0,.46,path)*(1.-smoothstep(1.4,5.1,path));
-    vec3 sky=mix(haze,mix(vec3(.064,.29,.59),vec3(.16,.21,.34),gold),smoothstep(-.04,.66,R.y));
+    #ifdef BIO_BAY
+       vec3 sky=mix(haze,vec3(.028,.023,.095),smoothstep(-.06,.52,R.y));
+       fresnel=.068+.899*pow(1.-viewCos,3.72);
+    #else
+       #ifdef BREAKERS
+         water+=vec3(.008,.055,.053)*smoothstep(.062,.41,path)*(1.-smoothstep(1.,3.81,path));
+       #else
+         water+=vec3(.002,.091,.087)*smoothstep(.0,.46,path)*(1.-smoothstep(1.4,5.1,path));
+       #endif
+       vec3 sky=mix(haze,mix(vec3(.064,.29,.59),vec3(.16,.21,.34),gold),smoothstep(-.04,.66,R.y));
+    #endif
     if(viewStrength>.001){
        vec4 projected=coastVP*vec4(q.x,${seaLevel},q.y,1.);
        vec2 at=projected.xy/max(.01,projected.w)*.5+.5;
@@ -179,32 +245,81 @@ const fragment=surface+`
     water=mix(water,sky,clamp(fresnel,.0,.98));
     float alignment=clamp(dot(sun,R),.0,1.);
     float glint=.5*pow(alignment,40.)+2.75*pow(alignment,342.)+10.*pow(alignment,1450.);
+    #ifdef BIO_BAY
+       glint*=.42;
+    #endif
     water+=light*lit*glint*mix(.36,1.,reach);
     // The active crest rides onto the slope, leaving fine broken ribbons
     // of foam which drift seaward and die down in the retreating sheet.
     float wash=.38*a.r+.35*b.r+.27*c.r;
-    float lace=.28*b.a+.43*c.a+.29*flecks.a;
+    #if defined(BREAKERS) || defined(BIO_BAY)
+       // Leave open seams in spent foam and keep tight bubbles at the lip.
+       float loose=smoothstep(.33,.73,.71*flecks.r+.29*b.r);
+       float lace=.19*b.a+.22*c.a+.29*flecks.a+(.15+.28*c.a)*loose;
+    #else
+       float lace=.28*b.a+.43*c.a+.29*flecks.a;
+    #endif
     float edge=depth+.067*(c.r-.46)+.026*(flecks.r-.42);
     float lip=1.-smoothstep(.008,.084,edge);
     float spilling=smoothstep(.57,.98,surf.y+.43*(wash-.48))*(1.-smoothstep(.23,.67,depth));
-    float reef=1.-smoothstep(1.1,7.4,abs(r-93.+4.4*sin(.139*q.x)+3.1*cos(.08*q.y)+6.2*(a.r-.5)+2.2*sin(.66*t+.06*q.x)));
-    float breaks=reef*smoothstep(.26,.79,wash+.47*surf.z)+smoothstep(.67,1.03,surf.z+.41*(b.r-.5))*smoothstep(78.,115.,r);
-    float splash=rock*(.27+.72*smoothstep(.18,.99,surf.y+.52*b.r));
+    #ifdef BREAKERS
+       // A curling break over the curved shoal and intermittent ocean
+       // whitecaps. Thin sun-facing wave tops transmit green light.
+       float bar=1.-smoothstep(1.5,8.1,abs(r-69.+.87*sin(.391*q.x)+3.1*(a.r-.5)));
+       float tumble=surf.y+.57*(b.r-.5)+.17*sin(.48*q.x+.47*t+1.9*c.r);
+       float breaks=bar*smoothstep(.39,.93,tumble)+.87*smoothstep(.96,1.53,surf.z+.62*(wash-.46))*smoothstep(74.,103.,r);
+       float crest=smoothstep(.36,1.,surf.y)*(1.-smoothstep(72.,87.,r))+smoothstep(.51,1.39,surf.z)*smoothstep(71.,99.,r);
+       water+=vec3(.018,.235,.169)*crest*(.47+.53*lit)*(1.-viewCos*.54)*smoothstep(.061,.36,depth);
+       spilling+=.46*smoothstep(.47,.88,tumble)*smoothstep(.16,.36,depth)*(1.-smoothstep(.57,.93,depth));
+    #elif defined(BIO_BAY)
+       float breaks=.31*smoothstep(.74,1.,surf.y)*smoothstep(75.,89.,r);
+    #else
+       float reef=1.-smoothstep(1.1,7.4,abs(r-93.+4.4*sin(.139*q.x)+3.1*cos(.08*q.y)+6.2*(a.r-.5)+2.2*sin(.66*t+.06*q.x)));
+       float breaks=reef*smoothstep(.26,.79,wash+.47*surf.z)+smoothstep(.67,1.03,surf.z+.41*(b.r-.5))*smoothstep(78.,115.,r);
+    #endif
+    #ifdef BREAKERS
+       float impact=mix(surf.y,surf.z,smoothstep(67.,85.,r));
+       float splash=rock*(.23+.96*smoothstep(.18,1.1,impact+.52*b.r));
+    #else
+       float splash=rock*(.27+.72*smoothstep(.18,.99,surf.y+.52*b.r));
+    #endif
     float froth=smoothstep(.24,.76,.54*c.r+.21*flecks.r+.25*lace+.07);
     float jets=(1.-exp(-1.62*churn))*(.18+.96*froth);
     float shore=.672*lip+.395*foamTrail+.52*spilling+.734*breaks+.81*splash;
     float foam=shore+.79*agitation+.96*jets;
     float cover=smoothstep(.257,.882,foam+1.24*(wash-.49)+.67*(lace-.33)+.17*(flecks.r-.48));
-    cover*=.4+.39*smoothstep(.31,.83,flecks.r)+.23*c.a+.09*froth;
+    #ifdef BREAKERS
+       cover*=.31+.35*loose+.14*flecks.a+.14*c.a*loose+.21*froth;
+    #else
+       cover*=.4+.39*smoothstep(.31,.83,flecks.r)+.23*c.a+.09*froth;
+    #endif
     vec3 white=mix(vec3(.88,1.06,1.15),vec3(1.23,1.27,1.24),wash)*(.41+.59*lit)*mix(vec3(1.),light,.55*gold);
     vec3 col=mix(water,white,min(1.,cover));
+    #ifdef BIO_BAY
+       // Light follows disturbed water rather than a fixed colour on a mesh.
+       // Sheltered eddies draw filament trails along the two winding channels.
+       vec2 slip=q*vec2(.072,.091)+.214*vec2(b.r,a.r)+vec2(.014,.009)*t;
+       vec4 drift=texture2D(windTile,slip);
+       float ribbon=abs(sin(.58*q.x+.168*q.y+.246*t+5.82*drift.r+1.47*c.r));
+       float colony=smoothstep(.41,.73,.69*drift.r+.31*b.r+.12*c.r);
+       float veins=(1.-smoothstep(.01,.34,ribbon))*colony;
+       float sparks=smoothstep(.66,.822,.61*flecks.r+.19*c.r+.2*b.r+.134*flecks.a);
+       sparks*=.32+.78*smoothstep(.13,.72,abs(flecks.g-flecks.b)+.33*flecks.a);
+       float foamGlow=lip*.53+foamTrail*.79+spilling*.39+splash*.69;
+       float glow=(foamGlow*(.15+.57*lace+.62*sparks)+(.47*veins+.09*colony)*smoothstep(.049,.37,depth))*shoal;
+       float surge=1.-exp(-1.28*flash-1.59*churn);
+       vec3 colour=mix(vec3(.022,.34,1.1),vec3(.008,1.57,.98),smoothstep(.19,.75,c.r+.42*foamGlow));
+       vec3 lights=colour*(glow+surge*(.39+.64*lace+.55*drift.r));
+       lights+=vec3(.23,1.55,1.37)*sparks*(.47*colony+1.28*surge+.52*foamGlow);
+       col=mix(water,vec3(.135,.37,.536),.41*cover)+lights;
+    #endif
     col=mix(col,haze,1.-exp(-d*d*.0000098));
     gl_FragColor=vec4(col,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
  }`
 
-export function oceanSurface(scene,uniforms){
+export function oceanSurface(scene,uniforms,coast){
  const segments=quality.modest?160:quality.mobile?240:368
  const g=new T.PlaneGeometry(2,2,segments,segments).rotateX(-Math.PI/2)
  const p=g.attributes.position
@@ -212,10 +327,11 @@ export function oceanSurface(scene,uniforms){
  for(let i=0;i<p.count;i++)p.setXYZ(i,warp(p.getX(i)),0,warp(p.getZ(i)))
  const mat=new T.ShaderMaterial({
     lights:true,uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),...uniforms},
-    vertexShader:vertex,fragmentShader:fragment
+    defines:coast.breaking?{BREAKERS:1}:coast.luminous?{BIO_BAY:1}:{},
+    vertexShader:vertex(coast),fragmentShader:fragment
  })
  const mesh=new T.Mesh(g,mat)
  mesh.receiveShadow=true;mesh.renderOrder=2
- mesh.name='Jiajing / reef lagoon';scene.add(mesh)
+ mesh.name=coast.breaking||coast.luminous?'Shoaling waves':'Jiajing / reef lagoon';scene.add(mesh)
  return mesh
 }
