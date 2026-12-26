@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.40**　·　Three.js / WebGL 2　·　三星系飞行　·　464 处可步行的着陆区
+**开发版 v0.1.41**　·　Three.js / WebGL 2　·　三星系飞行　·　464 处可步行的着陆区
 
 从驾驶舱望出去，虫洞里那颗蓝白色恒星属于另一个星系。你可以在球面外刹停，看背景星光沿边缘弯曲，也可以直接飞进去。返航后，试着穿过沧澜星的云层，把星鸢号停在潮汐海岸。
 
@@ -55,7 +55,7 @@
 
 从联合展示或暂停菜单进入 **宇宙奇观**，可选恒星近观、星环穿行、海岸着陆、虫洞穿梭、黑洞深潜、极光观测，也可选 **太阳系** 穿越第二个虫洞，选 **地球** 直达加井岛，或在羲和星系四站连播。接近时点 **手动接管**，或在可操控航段直接转向。虫洞内部、跨过黑洞视界后和着陆演出由系统控制。到达后可重玩、换目的地，或关闭操作条继续自由探索。
 
-**分享路线**　在 **宇宙奇观** 点 **分享** 后选路线，或在到达后直接分享。链接会静音启动，点扬声器开启声音。游戏网址末尾可加 `?experience=star`、`?experience=rings`、`?experience=landing`、`?experience=wormhole`、`?experience=blackhole`、`?experience=aurora`、`?experience=solar`、`?experience=earth`、`?experience=moon`、`?experience=europa`、`?experience=titan`、`?experience=jupiter`、`?experience=saturn`、`?experience=uranus`、`?experience=neptune` 或 `?experience=tour`。无参数或参数无效时打开展示页。离线文件仅提供参数，不会发送本机路径。
+**分享路线**　在 **宇宙奇观** 点 **分享** 后选路线，或在到达后直接分享。链接会静音启动，点扬声器开启声音。游戏网址末尾可加 `?experience=star`、`?experience=rings`、`?experience=landing`、`?experience=wormhole`、`?experience=blackhole`、`?experience=aurora`、`?experience=solar`、`?experience=earth`、`?experience=moon`、`?experience=europa`、`?experience=titan`、`?experience=jupiter`、`?experience=saturn`、`?experience=saturn-rings`、`?experience=uranus`、`?experience=neptune` 或 `?experience=tour`。无参数或参数无效时打开展示页。离线文件仅提供参数，不会发送本机路径。
 
 **手机试玩**　电脑装有 Node.js 22 或更高版本时，Windows 双击 `tools/preview.cmd`，也可运行 `node tools/preview.mjs --lan`。在同一可信局域网内，用手机打开窗口中显示的网址。优先使用当前版本网页包，没有时使用单文件版。直达网址末尾追加 `&perf=1` 可显示帧率。关闭窗口即停止服务。
 
@@ -71,6 +71,8 @@
 | **7 / 8** | 天王星 / 海王星 | 靠近倾斜的行星环，或沿深蓝色云顶飞行。 |
 
 按 **L** 选择四颗类地行星的着陆点或打开卫星目录。落地后按 **E** 下船、**R** 自动返船、**T** 起飞。四颗巨行星没有可供着陆的固体表面，近飞时可随时转向接管，自由飞行时气压保护会阻止飞船继续下沉。
+
+**穿行土星环**　在太阳系按 **I**，或按 **V** 打开星图，选择土星下方的「星环穿行」。也可以在 **宇宙奇观** 中直接选 **土星环穿行**。按 **Enter** 跳过接近，开始 28 秒的穿行。飞船从外缘下降到 B 环，按 **C** 可在驾驶舱内观察冰岩。再按 **I** 或转向即可接管，撞上大块冰岩会损耗护盾。按 **6** 仍可近飞观测土星云层。
 
 **潜入巨行星大气**　在星图中选择 **潜入大气**，或在近飞时按 **K**。也可以在 **宇宙奇观** 里直接选一颗巨行星。木星航线从大红斑上方进入雷暴云层，土星穿过北极六边形急流，天王星潜入青绿色雾层，海王星掠过暗斑周围的高速亮云。
 
@@ -166,7 +168,7 @@ npm run build
 | 飞行手感和驾驶舱 | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | 巨行星大气 | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) |
 | 卫星着陆与贴图 | [src/moon-sites.js](src/moon-sites.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
-| 赤霞星环和引导航线 | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
+| 赤霞星环、土星环和引导航线 | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | 轨道、虫洞、光速航行和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |

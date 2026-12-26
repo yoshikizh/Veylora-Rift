@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {stormSky} from './storm-sky.js'
 import {quality} from './quality.js'
-import {ringNormal,innerRing,outerRing} from './rings.js'
+import {chixiaRing,ringSystems} from './rings.js'
 import {ringField,ringProfile} from './ring-field.js'
 import {mineralImages} from './geology.js'
 import {aperture,transitFX} from './rift.js'
@@ -15,6 +15,7 @@ import {luminary,solarGlare} from './radiance.js'
 import {seeded,station,course} from './dynamics.js'
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 const V=T.Vector3, pi=Math.PI, tau=pi*2
+const {normal:ringNormal,inner:innerRing,outer:outerRing}=chixiaRing
 const rnd=seeded(20707)
 export function texture(){
  const pix=new Uint8Array(256**2)
@@ -263,7 +264,7 @@ function debris(world,asteroids,starPosition){
    }`,
    fragmentShader:field+`
    uniform sampler2D rockFace,reliefMap,porosity;
-   #ifdef CHIXIA
+   #ifdef RING_ROCK
    uniform vec3 ringCentre,ringNormal;
    uniform float radius;
    #endif
@@ -314,12 +315,24 @@ function debris(world,asteroids,starPosition){
       tint*=mix(1.,weathered*(.39+.68*occlusion),.38+.41*sharp);
       vec3 col=tint*(.16+light*1.21)*(.78+grain*.37)+rim;
       col+=vec3(.038,.083,.149)*max(0.,dot(normal,normalize(vec3(-.83,.08,.36))));
-      #ifdef CHIXIA
+      #ifdef RING_ROCK
       vec3 ray=normalize(starPosition-ringCentre),v=wp-ringCentre;
       float lit=smoothstep(.953,1.055,length(v-ray*min(0.,dot(ray,v)))/radius);
       float bounce=max(0.,dot(normal,-normalize(v)));
+      #ifdef ICY_RING
+      // Frost picks up cool skylight, with warm reflected light on the Saturn side.
+      float frost=smoothstep(.21,.68,h+.12*sin(7.4*size));
+      vec3 ice=mix(vec3(.205,.173,.137),vec3(.78,.86,.96),frost);
+      ice*=mix(1.,weathered*(.43+.65*occlusion),.39+.38*sharp)*(.76+.4*grain);
+      vec3 halfRay=normalize(ray+normalize(cameraPosition-wp));
+      float glint=pow(max(0.,dot(normal,halfRay)),32.)*sun;
+      col=ice*(vec3(.104,.142,.211)+vec3(1.13,1.06,.94)*sun+vec3(.31,.21,.115)*bounce);
+      col+=rim*1.35+vec3(.6,.77,1.)*frost*glint*sharp;
+      col=mix(col,vec3(.59,.59,.57),.28*smoothstep(295.,1310.,length(cameraPosition-wp)));
+      #else
       col=col*vec3(1.39,1.02,.81)+tint*vec3(.43,.17,.075)*bounce;
       col=mix(col,vec3(.35,.193,.108),.36*smoothstep(295.,1310.,length(cameraPosition-wp)));
+      #endif
       float exposed=smoothstep(-53.,41.,dot(v,ringNormal)*sign(dot(ray,ringNormal)));
       col*=(.18+.82*lit)*(.64+.36*exposed);
       #else
@@ -534,7 +547,12 @@ export function sector(scene,asteroids,renderer,cam){
  const starPosition=new V()
  const glare=solarGlare(starPosition,systems[0].star.r)
  scene.add(glare)
- const drawRing=ringField(scene,skyPass,renderer,debris(world,asteroids,starPosition),starPosition,regions[0].bodies[1].userData.ring)
+ const fragments=debris(world,asteroids,starPosition)
+ const drawRings=ringSystems.map((layout,i)=>{
+    if(!layout)return null
+    const proxy=regions[i].bodies[systems[i].planets.indexOf(layout.body)].userData.ring
+    return ringField(scene,skyPass,renderer,fragments,starPosition,proxy,layout)
+ }).filter(Boolean)
  const {port,spokes}=dock();world.add(port)
  const gates=course.slice(0,-1).map(([x,y,z,r])=>{
     const o=marker(r);o.position.set(x,y,z);world.add(o);return o
@@ -597,7 +615,7 @@ export function sector(scene,asteroids,renderer,cam){
    for(const [i,r] of regions.entries())r.root.visible=i===index&&!covered
    const active=regions[index]
    starPosition.subVectors(systems[index].star.centre,sim.pos)
-   drawRing(sim,index===0&&!transit)
+   for(const draw of drawRings)draw(sim,!transit)
    glare.visible=heat>.001
    glare.material.uniforms.heat.value=heat
    active.star.rotation.y=time.value*.012

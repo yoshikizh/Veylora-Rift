@@ -2,6 +2,7 @@ import {tr,onLanguageChange,handheld} from './i18n.js'
 import {Vector3 as V} from 'three'
 import {clearance,warningRange} from './barrier.js'
 import {systems,observationRadius,solarGap,solarWarning,solarLimit,nadir} from './systems.js'
+import {ringSystems} from './rings.js'
 import {wellDisplay} from './nadir-ui.js'
 const by=id=>document.getElementById(id)
 const put=(el,v)=>{if(el.textContent!==v)el.textContent=v}
@@ -135,7 +136,7 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoo
    const margin=remote?clearance(sim):Math.max(0,solarGap(sim))
    warning.hidden=!!trip||margin>=(remote?warningRange:solarWarning)
    put(by('f-sun').querySelector('span'),tr(guide&&!guide.ring?'takeOver':'observe'))
-   put(by('f-belt').querySelector('span'),tr(guide?.ring?'takeOver':'ringFly'))
+   put(by('f-belt').querySelector('span'),tr(guide?.ring?'takeOver':index===2?'saturnRings':'ringFly'))
    const watching=!remote&&!trip&&(!!guide||margin<solarWarning)
    panel.classList.toggle('observing',watching)
    if(guide?.body){
@@ -144,7 +145,7 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoo
       put(by('f-target'),tr(guide.t<guide.duration?'compressed':'cloudAltitude'))
       put(by('f-distance'),dist(sim.pos.distanceTo(body.centre)-body.r))
    }else if(guide?.ring){
-      const planet=sys.planets[1],approach=guide.t<guide.duration
+      const planet=guide.planet,approach=guide.t<guide.duration
       put(by('f-mode'),tr(planet.name)+'  /  '+tr('ringFly'))
       put(by('f-target'),tr(approach?'compressed':'ringAltitude'))
       put(by('f-distance'),dist(approach?sim.pos.distanceTo(guide.entry):sim.pos.distanceTo(planet.centre)-planet.r))
@@ -221,7 +222,7 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoo
           enter.onclick=()=>beginDive(j)
           group.append(row,enter);items.append(group)
        }else items.append(row)
-       if(!id&&j===1){
+       if(b===ringSystems[id]?.body){
           const orbit=row.cloneNode(true)
           put(orbit.querySelector('small'),tr('ringFly'));put(orbit.querySelector('em'),'I ↗')
           orbit.onclick=belt;items.append(orbit)

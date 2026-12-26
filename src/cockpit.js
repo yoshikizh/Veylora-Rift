@@ -92,7 +92,7 @@ export function cabin(ship,pilot){
     const ring=!!guide?.ring
     const observing=!guide?.body&&!ring&&(!!guide||solarGap(sim)<solarWarning)
     const tracking=sim.system&&sim.well.watching
-    const goal=guide?.body?guide.body.centre.toArray():ring?systems[0].planets[1].centre.toArray():observing?systems[sim.system].star.centre.toArray():tracking?nadir.centre.toArray():sim.system?systems[sim.system].gate.centre.toArray():course[sim.checkpoint]
+    const goal=guide?.body?guide.body.centre.toArray():ring?guide.planet.centre.toArray():observing?systems[sim.system].star.centre.toArray():tracking?nadir.centre.toArray():sim.system?systems[sim.system].gate.centre.toArray():course[sim.checkpoint]
     let dx=0,dy=0
     if(goal){
       bearing.fromArray(goal).sub(sim.pos).normalize().applyQuaternion(inverse.copy(sim.renderQ).invert())
@@ -128,7 +128,7 @@ export function cabin(ship,pilot){
       ctx.strokeStyle='#081922';ctx.fillStyle='#9cfbff';ctx.beginPath()
       ctx.arc(373+dx,149+dy,9,0,PI*2);ctx.fill();ctx.stroke()
     }
-    const label=guide?.body?guide.body.name.toUpperCase():ring?'CHIXIA':observing?(sim.system===2?'SOL':'XIHE'):tracking?readout:sim.system?'RETURN':!goal?'FREE':sim.checkpoint===course.length-1?'STATION':'NAV 0'+(sim.checkpoint+1)
+    const label=guide?.body?guide.body.name.toUpperCase():ring?(sim.system===2?'SATURN':'CHIXIA'):observing?(sim.system===2?'SOL':'XIHE'):tracking?readout:sim.system?'RETURN':!goal?'FREE':sim.checkpoint===course.length-1?'STATION':'NAV 0'+(sim.checkpoint+1)
     ctx.fillStyle='#9fecff';ctx.fillText(label,373-ctx.measureText(label).width/2,285)
     tex.needsUpdate=true
  }

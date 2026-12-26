@@ -14,6 +14,7 @@ export const routes=[
  ['earth','Earth','Jiajing'],
  ...['Jupiter','Saturn','Uranus','Neptune'].map((name,i)=>[stormRoutes[i],name,stormNames[i]]),
  ...moonRoutes,
+ ['saturn-rings','saturnRings','bRing'],
  ['tour','tour','wonderSurvey']
 ]
 

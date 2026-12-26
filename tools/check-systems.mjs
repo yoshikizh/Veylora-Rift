@@ -54,6 +54,32 @@ setLanguage('unsupported',false)
 assert.equal(language,'en')
 console.log('English, Japanese and Simplified Chinese UI verified',Object.keys(messages).length,'messages')
 
+// Skipping either cruise must leave a clean lane through a fully resolved
+// ring. A hand-flown ship in the same area should still meet solid debris.
+for(const system of [0,2]){
+ const craft=new FlightDynamics()
+ craft.system=system
+ if(system)craft.pos.copy(exitPoint(systems[system]))
+ const tour=new RingFlight(craft)
+ tour.step(craft,tour.duration)
+ let peak=0,hazards=0
+ for(let i=0;i<125&&!tour.done;i++){
+    tour.step(craft,.25);craft.belt.sample(craft,tour.t)
+    const {detail,near,solids}=craft.belt
+    assert.equal(detail,1,'Flat ring must stay hidden throughout the flyby')
+    assert(!contact(craft.pos,system?solSurfaces:worlds))
+    for(const {p,r} of solids)assert(p.distanceTo(craft.pos)>r+6)
+    peak=Math.max(peak,near.length)
+    hazards=Math.max(hazards,solids.length)
+ }
+ assert(peak>500&&hazards>0&&tour.done&&craft.vel.length()<.01)
+ craft.system=1;craft.belt.sample(craft,tour.t)
+ assert(!craft.belt.active&&!craft.belt.solids.length)
+ craft.reset()
+ assert(!craft.belt.active&&!craft.belt.solids.length&&craft.belt.detail===0)
+}
+if(process.argv.includes('--rings'))process.exit(0)
+
 const sim=new FlightDynamics(obstacles(rocks()))
 // The Solar System has its own arrival geometry and moving, eccentric orbits.
 // The original launch-sky and observation-sphere assertions below apply to the original pair.
@@ -289,22 +315,6 @@ for(const fps of [15,30,60,120]){
    assert(quick.done&&sim.vel.length()===0&&Math.abs(solarGap(sim)-.8)<1e-5)
 }
 console.log('10x orbits, solar tours, 1525 m/s boost, thermal braking, strafing and reverse OK')
-// Skipping the cruise must still leave the flyby intact and clear of contact.
-{
- const sim=new FlightDynamics(),tour=new RingFlight(sim)
- tour.step(sim,tour.duration)
- let peak=0
- for(let i=0;i<100&&!tour.done;i++){
-    tour.step(sim,.25);sim.belt.sample(sim,tour.t)
-    assert.equal(sim.belt.detail,1,'Flat ring must stay hidden throughout the flyby')
-    assert(!contact(sim.pos))
-    for(const {p,r} of sim.belt.solids)assert(p.distanceTo(sim.pos)>r+6)
-    peak=Math.max(peak,sim.belt.near.length)
- }
- assert(peak>500&&tour.done&&sim.vel.length()<.01)
- sim.reset()
- assert(!sim.belt.active&&!sim.belt.solids.length&&sim.belt.detail===0)
-}
 // No impact or bounce, even under sustained boost toward the nearest planet.
 for(const fps of [15,30,60,120]){
  const view=new FlightDynamics(systemSolids(other))

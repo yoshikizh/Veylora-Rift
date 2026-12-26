@@ -34,10 +34,17 @@
 }
 .w-rings {--hue:#ffad83}
 .w-rings i {background:linear-gradient(153deg,#ffc796,#bb6745 38%,#da9464 44%,#311d2a 72%);box-shadow:inset 3px 2px 4px #ffebbe9e}
-.w-rings i:before,.w-blackhole i:before {
+.w-saturn-rings {--hue:#f7e1b4}
+.w-saturn-rings i {
+  background:linear-gradient(161deg,#fff4d0 5%,#c09564 32%,#fee2aa 38%,#e7cd9e 46%,#876644 76%);
+  box-shadow:inset -9px -7px 12px #151627ed,inset 3px 2px 5px #fff9,0 0 13px #f4ca8152
+}
+.w-rings i:before,.w-saturn-rings i:before,.w-blackhole i:before {
   content:"";position:absolute;inset:35% -48%;border:4px solid var(--hue);border-top-color:transparent;
   transform:rotate(-21deg);border-radius:50%;box-shadow:0 2px 1px #efbb9660,0 5px 1px #efbb964d
 }
+.w-saturn-rings i:before {border-width:5px;box-shadow:0 2px 1px #b09c8380,0 4px 1px #fff3d8c9,0 7px 2px #ecdaca62}
+@media(min-width:591px){.w-saturn-rings {grid-column:1/-1;height:88px}.w-saturn-rings i {top:15%;height:66%}}
 .w-landing {--hue:#63dfff}
 .w-landing i {background:radial-gradient(at 25% 20%,#cafaff,#0177ad 46%,#06162c 75%);box-shadow:inset 3px 2px 3px #d3fdff,0 -3px 15px #39b7ff75}
 .w-landing i:after {content:"";position:absolute;inset:0;border-radius:50%;background:repeating-linear-gradient(16deg,#fff2,#def0 12%);transform:rotate(-40deg)}

@@ -146,12 +146,16 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  function seekSun(){startGuide(false)}
  function seekRing(){startGuide(true)}
  function startGuide(ring){
-    if(dive||paused||trip||state!=='flight'||sim.system===1||(ring&&sim.system!==0)||survey.active||survey.choosing||sim.wrecked)return
+    if(dive||paused||trip||state!=='flight'||sim.system===1||survey.active||survey.choosing||sim.wrecked)return
     show.hide();nav.map(false);clear();document.activeElement?.blur()
     if(excursion&&!!excursion.ring===ring){excursion=null;sim.throttle=0;ui.toast('manualOn',1.4);return}
     assisted=false;lookX=lookY=0;zoom=0
     excursion=ring?new RingFlight(sim):new SolarApproach(sim)
-    audio.cue('align');ui.toast(ring?'ringToast':'solarToast',ring?4:2.8)
+    audio.cue('align')
+    if(ring){
+       const target=excursion.planet.name
+       ui.toast('ringToast',4,()=>tr(target))
+    }else ui.toast('solarToast',2.8)
  }
  function seekNadir(action='approach'){
     if(sim.system!==1||trip||well.locked||paused||state!=='flight'||sim.wrecked)return
@@ -252,10 +256,11 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     else if(id==='rings')seekRing()
     else if(id==='wormhole')bridge()
     else if(id==='solar')bridge(false,systems[0].gates[1])
-    else if(stormRoutes.includes(id)){
+    else if(id==='saturn-rings'||stormRoutes.includes(id)){
        sim.system=2;sim.solids=solids[2]
        sim.pos.copy(exitPoint(systems[2]))
-       beginDive(4+stormRoutes.indexOf(id))
+       if(id==='saturn-rings')seekRing()
+       else beginDive(4+stormRoutes.indexOf(id))
     }
     else if(moonLegs.has(id)){
        sim.system=2;sim.solids=solids[2]
@@ -624,7 +629,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
            excursion.step(sim,dt)
            if(excursion.snap){orbit.copy(sim.renderQ);excursion.snap=false}
            if(excursion.done){
-              if(!excursion.body)show.finish(excursion.ring?'rings':'star')
+              if(!excursion.body)show.finish(excursion.ring?(sim.system===2?'saturn-rings':'rings'):'star')
               ui.toast(excursion.body?'cloudFree':excursion.ring?'ringArrival':'',excursion.body||excursion.ring?3:0)
               excursion=null;orbit.copy(sim.renderQ);audio.cue('arrival')
            }
