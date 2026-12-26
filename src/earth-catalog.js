@@ -106,3 +106,17 @@ export const destinations=[
     ["Western Norway","ノルウェー西部","挪威西部"],
     ["Look from the wooden boathouses across the fjord to waterfalls beneath the snowfields.","木造の舟小屋からフィヨルドを挟み、雪原の下に落ちる滝を眺めましょう。","从木船屋向峡湾对岸看，瀑布从高处的积雪下落入海湾。"]]
 ].map(([id,lat,lon,category,title,region,note],index)=>({id,lat,lon,category,title,region,note,index}))
+
+// Paired scans are ordered as colour, OpenGL normal, AO/roughness/metal.
+// Appending to the asset table keeps the legacy orbital resource IDs intact.
+export const paintSets={
+  brick:['brick_wall_08_diff_2k','brick_wall_08_nor_gl_1k','brick_wall_08_arm_1k'],
+  stone:['stone_brick_wall_001_diff_1k','stone_brick_wall_001_nor_gl_1k','stone_brick_wall_001_arm_1k'],
+  paving:['cobblestone_floor_08_diff_2k','cobblestone_floor_08_nor_gl_1k','cobblestone_floor_08_arm_1k'],
+  cut:['concrete_floor_02_diff_1k','concrete_floor_02_nor_gl_1k'],
+  marble:['white_marble_diff_1k'],
+  wood:['rough_wood_diff_1k','rough_wood_nor_gl_1k'],
+  turf:['aerial_grass_rock_diff_1k','leafy_grass_diff_1k'],
+  spray:['tree_small_02_leaves_diff_1k','tree_small_02_leaves_alpha_1k'],
+}
+export const paintFiles=Object.values(paintSets).flat()

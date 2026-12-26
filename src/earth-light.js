@@ -11,7 +11,8 @@ const finishes={
  rock:[.87,0], ashlar:[.85,.01], paving:[.8,0], marble:[.36,.07],
  timber:[.64,.01], tile:[.36,.21], plaster:[.88,0], bronze:[.37,.68],
  glass:[.21,.58], leaf:[.85,0], turf:[.94,0], sand:[.91,0], ice:[.34,.06],
- lava:[.87,.04], linen:[.9,0], steel:[.39,.71], coral:[.71,0], gold:[.27,.74], frontage:[.84,.03]
+ lava:[.87,.04], linen:[.9,0], steel:[.39,.71], coral:[.71,0], gold:[.27,.74], frontage:[.84,.03],
+ brick:[.81,0], slab:[.79,0], bough:[.87,0], forest:[.87,0]
 }
 const stonework=`
  vec3 p=groundPoint;
@@ -19,13 +20,14 @@ const stonework=`
  vec3 w=pow(abs(N),vec3(4.));
  w/=max(dot(w,vec3(1.)),.001);
  vec2 face=abs(N.x)>abs(N.z)?p.zy:p.xy;
- vec2 uv=abs(N.y)>.74?p.xz:face;
+ vec2 uv=projectionMode>0?stoneUV:abs(N.y)>.74?p.xz:face;
  float range=length(vViewPosition);
  vec4 sand=texture2D(detailMap,uv*.293);
- vec4 fleck=texture2D(detailMap,uv*1.74+.061*sand.r);
- vec4 weather=texture2D(detailMap,uv*.0317+.013*sand.r);
- float h=.004*sand.r+.001*fleck.r;
- float tint=.81+.26*sand.r+.13*fleck.b;
+ vec4 fleck=texture2D(detailMap,uv*1.17);
+ vec4 weather=texture2D(detailMap,(p.xz+vec2(.23,.61)*p.y)*.0317);
+ vec2 normalUV=uv,normalSlope=vec2(0.);
+ vec3 mineralSlope=vec3(0.);
+ float tint=.88+.24*sand.r;
  vec3 albedo=diffuseColor.rgb;
  float shine=0.;
  vec3 localGlow=vec3(0.);
@@ -36,54 +38,53 @@ const stonework=`
    float value=clamp(dot(rock,vec3(.64,.94,.51))+.27,.26,1.55);
    float crack=1.-smoothstep(.013,.106,erode.g+.058*sand.g);
    tint=(.61+.47*weather.r+.32*erode.r)*(.53+.78*value)-.16*crack;
-   h+=.078*value+.046*erode.r-.029*crack;
+   vec2 a=texture2D(quarryNormal,X.zy).rg*2.-1.;
+   vec2 b=texture2D(quarryNormal,X.xz).rg*2.-1.;
+   vec2 c=texture2D(quarryNormal,X.xy).rg*2.-1.;
+   mineralSlope=vec3(0.,a.yx)*w.x+vec3(b.x,0.,b.y)*w.y+vec3(c,0.)*w.z;
+   mineralSlope=(mineralSlope-N*dot(N,mineralSlope))*(finish==12?.16:.34);
    if(finish==12){
       albedo=mix(albedo,vec3(.033,.292,.51),.56*crack+.19*(1.-erode.r));
       albedo+=vec3(.4,.52,.58)*smoothstep(.34,.91,weather.r)*max(0.,N.y);
       localGlow=vec3(.012,.118,.23)*(.31+erode.r)*max(0.,-dot(N,dayDir));
-      h*=.55;
    }
    if(finish==13){
       float cut=1.-smoothstep(.012,.079,erode.g+abs(sand.r-.5)*.14);
       float flow=.49+.27*sin(p.z*.86+p.x*.25-1.73*earthTime+5.4*sand.r)+.39*weather.r;
       localGlow=vec3(3.8,.47,.019)*cut*flow*smoothstep(.31,.72,weather.r+.22*sand.r);
    }
- }else if(finish==1||finish==2||finish==3){
-   // Offset courses, chipped bevels and fine calcite. Fade mortar by
-   // footprint in pixels so distant terraces never strobe.
-   vec2 brick=uv*(finish==1?vec2(1.04,2.26):finish==2?vec2(.97,1.31):vec2(.46,.59));
-   brick+=.012*(sand.rg-.5);
-   vec2 aa=fwidth(brick);
-   brick.x+=.5*mod(floor(brick.y),2.);
-   vec2 b=fract(brick);b=min(b,1.-b);
-   float joint=min(b.x*1.67,b.y);
-   float cover=1.-smoothstep(.055,.69,max(aa.x,aa.y));
-   float gap=(1.-smoothstep(.001,.046,joint))*cover;
-   float band=texture2D(detailMap,(floor(brick)+.5)/43.).r;
-   h+=.006*weather.r-.014*gap;
-   float runoff=texture2D(detailMap,uv*vec2(.154,.033)+.035*weather.rb).r;
-   float damp=smoothstep(.42,.78,runoff+.14*weather.r)*(1.-smoothstep(.1,3.6,p.y));
-   float pitting=smoothstep(.49,.81,fleck.b+.28*sand.r)*(1.-smoothstep(8.,55.,range));
-   tint*=.82+.33*band+.39*(weather.r-.5)-.57*gap-.21*damp-.12*pitting;
-   h+=.009*(runoff-pitting)+.014*band*cover;
-   albedo*=mix(vec3(1.),vec3(.81,.86,.77),damp);
-   if(finish==3){
-      float vein=abs(sin(.91*p.y+dot(p.xz,vec2(1.6,.94))+6.1*weather.r+2.28*sand.r));
-      tint=mix(1.,tint,.33)-.117*(1.-smoothstep(.01,.093,vein));
-      h*=.28;
+ }else if(finish==1||finish==2||finish==3||finish==4||finish==6||finish==19||finish==20){
+   // Calibrate the linear reflectance of each scan to the local palette.
+   // Mortar, veins and cavities are in the photo and its filtered maps.
+   vec2 size=vec2(3.48,3.18);
+   float reference=.062,pigment=.83,reliefScale=.38;
+   if(finish==2){size=vec2(3.97,2.69);reference=.268;pigment=.91;reliefScale=.48;}
+   if(finish==3){size=vec2(3.07);reference=.645;pigment=.92;reliefScale=0.;}
+   if(finish==4){size=vec2(1.57,2.83);reference=.134;pigment=.79;reliefScale=.32;}
+   if(finish==6){size=vec2(3.13);reference=.174;pigment=.21;reliefScale=.085;}
+   if(finish==19){size=vec2(2.95,2.43);reference=.139;pigment=.97;reliefScale=.56;}
+   if(finish==20){size=vec2(1.31);reference=.174;pigment=.59;reliefScale=.22;}
+   normalUV=uv/size;
+   vec3 scan=texture2D(surfaceColor,normalUV).rgb;
+   float value=dot(scan,vec3(.23,.67,.1));
+   vec3 pattern=mix(vec3(value),scan,finish==20||finish==19?.26:.42)/reference;
+   albedo*=clamp(mix(vec3(1.),pattern,pigment),vec3(.17),vec3(1.84));
+   tint=.99+.115*(weather.r-.5)+.06*(sand.r-.5);
+   if(finish!=3)normalSlope=(texture2D(surfaceNormal,normalUV).xy*2.-1.)*reliefScale;
+   if(finish==1||finish==2||finish==19){
+      vec2 arm=texture2D(surfaceMask,normalUV).rg;
+      float runoff=texture2D(detailMap,uv*vec2(.12,.041)+.019*weather.rb).r;
+      float damp=smoothstep(.43,.79,runoff+.14*weather.r);
+      tint*=(.62+.38*arm.x)*(1.03-.19*damp);
+      albedo*=mix(vec3(1.),vec3(.89,.95,.82),damp);
+      shine=clamp(.44*(.71-arm.y)+.066*damp,-.14,.21);
    }
- }else if(finish==4){
-   vec4 grain=texture2D(detailMap,uv*vec2(.79,.067)+.027*sand.r);
-   tint*=.62+.68*grain.r+.23*weather.r;
-   h+=.006*grain.r;
  }else if(finish==5){
    vec2 tile=uv*vec2(5.8,3.1);
    float fade=1.-smoothstep(.13,.63,length(fwidth(tile)));
-   float seam=abs(sin(3.14159*tile.x))*(.74+.26*fract(tile.y));
-   tint*=1.+fade*(.44*seam-.32);
-   h=.021*seam*fade;
- }else if(finish==6){
-   tint=1.+.18*(sand.r-.48)+.14*(weather.r-.5)-.21*pow(1.-weather.b,5.);
+   float seam=abs(sin(3.14159*tile.x))*(.89+.11*fract(tile.y));
+   tint*=1.+fade*(.48*seam-.32);
+   normalSlope=vec2(.28*sin(6.28318*tile.x),.08*sin(6.28318*tile.y))*fade;
  }else if(finish==18){
    // Recessed windows, pale surrounds and projecting stone cornices at
    // city-block distances. Keep the distant skyline free of subpixel bars.
@@ -102,7 +103,6 @@ const stonework=`
    albedo=mix(albedo,vec3(.057,.078,.092),opening);
    tint*=.99+scale*side*(.12*trim-.28*line)-.17*side*(1.-scale);
    localGlow=vec3(1.04,.43,.13)*opening*nightLamp*(1.-smoothstep(.01,.33,dayDir.y));
-   h+=.039*scale*(trim-windowMask*2.+.44*line);
  }else if(finish==8){
    vec2 panes=vec2(dot(p.xz,vec2(N.z,-N.x)),p.y)/vec2(1.68,2.98);
    vec2 a=abs(fract(panes)-.5);
@@ -113,30 +113,38 @@ const stonework=`
    tint=(.51+.68*louver)*(.83+.37*office);
    shine=.11*louver;
    localGlow=vec3(1.21,.61,.23)*louver*smoothstep(.615,.755,office)*(1.-smoothstep(.0,.34,dayDir.y));
-   h=.027*louver;
- }else if(finish==9||finish==10){
-   float canopy=smoothstep(.11,.73,weather.r+.16*sand.r);
-   tint=(.34+.93*canopy+.13*fleck.r)*(.55+.84*sand.r);
-   float mottling=texture2D(detailMap,p.xz*.117+.066*p.y).r;
-   albedo*=mix(vec3(.48,.58,.41),vec3(1.21,1.17,1.04),smoothstep(.22,.76,mottling));
-   if(finish==9){
-      float scatter=pow(abs(dot(normalize(p-cameraPosition),dayDir)),3.);
-      localGlow=albedo*(.13+.46*scatter)*smoothstep(-.05,.41,dayDir.y);
-      h=.026*sand.r+.013*fleck.r;
-      tint*=.91+.095*sin(3.2*p.z+5.2*p.x+1.92*earthTime+3.*mottling);
-   }else h=.013*fleck.r+.017*sand.r;
+ }else if(finish==9){
+   float scatter=pow(abs(dot(normalize(p-cameraPosition),dayDir)),3.);
+   localGlow=albedo*(.13+.46*scatter)*smoothstep(-.05,.41,dayDir.y);
+   tint*=.99+.055*sin(3.2*p.z+5.2*p.x+1.92*earthTime+3.*weather.r);
+ }else if(finish==10){
+   // The long view gets an aerial moss/rock sheet. Blend in individual
+   // blades only at ground level. Keep both scales continuous over slopes.
+   vec2 st=p.xz+vec2(.12,.29)*p.y;
+   vec3 lawn=texture2D(surfaceColor,st/24.8).rgb;
+   vec3 blades=texture2D(surfaceNormal,st/1.75).rgb;
+   vec3 luma=vec3(.23,.67,.1);
+   float field=clamp(dot(lawn,luma)/.13,.31,1.85);
+   float grass=clamp(dot(blades,luma)/.24,.14,1.95);
+   float close=1.-smoothstep(11.,48.,range);
+   tint=(.69+.56*weather.r)*(.49+.51*field)*mix(1.,.26+.74*grass,close);
+   albedo*=mix(vec3(.77,.89,.83),vec3(1.26,1.07,.84),smoothstep(.39,.77,sand.r));
+   // Bare strata break through on steep ridges. Project from both sides to
+   // avoid stretching a horizontal grass sheet over a near-vertical face.
+   vec3 crag=p*.033;
+   vec3 bedrock=mix(texture2D(quarry,crag.xy).rgb,texture2D(quarry,crag.zy).rgb,w.x/max(.001,w.x+w.z));
+   float slopeRock=1.-smoothstep(.33,.86,abs(N.y)+.32*(weather.r-.5));
+   albedo=mix(albedo,bedrock*vec3(.73,.78,.69),slopeRock*.78);
  }else if(finish==11){
    float ripple=.5+.5*sin(23.*p.x+5.03*p.z+7.04*weather.r+2.9*sand.r);
    float wash=smoothstep(.25,.74,sand.r)*(1.-smoothstep(15.,82.,range));
    tint=.75+.41*weather.r+.15*fleck.b+.15*(ripple-.51)*wash;
-   h=.003*fleck.r+.009*ripple*wash;
+   normalSlope=vec2(.042,.009)*(ripple-.5)*wash;
  }else if(finish==16){
    float spots=1.-smoothstep(.03,.32,sand.g);
-   h+=.005*spots;
    tint*=.72+.54*fleck.r+.14*spots;
  }else{
    tint=.856+.22*weather.r+.14*sand.b;
-   h=.0013*fleck.r;
  }
  float shade=0.;
  vec3 deltaPos=p-contactArea.xyz;
@@ -159,7 +167,7 @@ const stonework=`
        relief+=smoothstep(.14*d+texel*.55,1.42*d+texel,obstacle+clamp(slope,-d,d));
     }
     shade=relief*.125*interior;
-    tint*=1.-shade*.46;
+    tint*=1.-shade*(.16+.29*max(0.,geomN.y));
  }
  float cloud=texture2D(detailMap,p.xz*.00138+vec2(earthTime*.0016,-earthTime*.00054)).r;
  tint*=1.-.17*smoothstep(.51,.72,cloud);
@@ -174,30 +182,74 @@ const stonework=`
  diffuseColor.rgb=albedo*clamp(tint,.13,1.61);
 `
 const relief=`
+ // Build a tangent frame from metric texture coordinates. Never take a
+ // derivative of a noise channel: one pixel of grain is not a height step.
  vec3 dpdx=dFdx(-vViewPosition),dpdy=dFdy(-vViewPosition);
- vec3 X1=cross(dpdy,normal),X2=cross(normal,dpdx);
- float dvol=dot(dpdx,X1);
- vec3 bevel=sign(dvol)*(dFdx(h)*X1+dFdy(h)*X2);
- normal=normalize(normal*max(1.e-9,abs(dvol))-bevel*.76);
+ vec2 texDx=dFdx(normalUV),texDy=dFdy(normalUV);
+ vec3 across=cross(dpdy,normal),along=cross(normal,dpdx);
+ vec3 tU=across*texDx.x+along*texDy.x;
+ vec3 tV=across*texDx.y+along*texDy.y;
+ tU*=inversesqrt(max(1.e-18,dot(tU,tU)));
+ tV*=inversesqrt(max(1.e-18,dot(tV,tV)));
+ vec2 slope=clamp(normalSlope,vec2(-.37),vec2(.37));
+ normal=normalize(normal+tU*slope.x+tV*slope.y+mat3(viewMatrix)*mineralSlope);
 `
-export function materials(u){
+export function materials(u,paint){
  const library=new Map()
- return (name,painted)=>{
-   const id=name+Number(painted)
+ return (name,painted,projection=0)=>{
+   const id=name+Number(painted)+projection
    if(library.has(id))return library.get(id)
    if(!Object.hasOwn(finishes,name))throw new Error('Unknown Earth material '+name)
    const [roughness,metalness]=finishes[name]
    const mat=new T.MeshStandardMaterial({vertexColors:painted,roughness,metalness,side:T.DoubleSide})
    mat.name='Earth / '+name
-   mat.customProgramCacheKey=()=>'local-material-1'
+   const [photo,gl,arm]=paint.get(name)
+   if(name==='bough'||name==='forest'){
+      // A two-sided leaf reflects a little light even when backlit. Bent
+      // crown normals are shared across the overlapping planes.
+      mat.map=photo??null
+      mat.alphaTest=.34
+      mat.alphaToCoverage=true
+      mat.customProgramCacheKey=()=>'earth-foliage'
+      mat.onBeforeCompile=shader=>{
+         shader.uniforms.earthTime=u.earthTime
+         shader.vertexShader='uniform float earthTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+           #include <begin_vertex>
+           #ifdef USE_INSTANCING
+              vec3 origin=instanceMatrix[3].xyz;
+              float gust=sin(1.39*earthTime+.18*origin.x+.23*origin.z);
+              transformed.x+=uv.y*uv.y*.018*(gust+.39*sin(2.71*earthTime+origin.x));
+           #endif
+         `)
+         shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+           #include <normal_fragment_begin>
+           normal*=faceDirection;
+         `).replace('#include <emissivemap_fragment>',`
+           #include <emissivemap_fragment>
+           totalEmissiveRadiance+=diffuseColor.rgb*.055;
+         `)
+      }
+      library.set(id,mat)
+      return mat
+   }
+   mat.customProgramCacheKey=()=>'earth-surface-2'
    const kind=Object.keys(finishes).indexOf(name)
    mat.onBeforeCompile=shader=>{
-     Object.assign(shader.uniforms,u,{finish:{value:kind}})
-     const vars='varying vec3 groundPoint,groundNormal;\n'
+     const fallback=u.detailMap.value
+     Object.assign(shader.uniforms,u,{finish:{value:kind},projectionMode:{value:projection},
+       surfaceColor:{value:photo||fallback},surfaceNormal:{value:gl||fallback},surfaceMask:{value:arm||fallback}})
+     const vars='varying vec3 groundPoint,groundNormal; varying vec2 stoneUV; uniform int projectionMode;\n'
      shader.vertexShader=vars+'uniform float earthTime;uniform int finish;\n'+shader.vertexShader.replace('#include <project_vertex>',`
        vec4 absolutePoint=vec4(transformed,1.);
+       stoneUV=projectionMode==1?uv:vec2(0.);
        #ifdef USE_INSTANCING
          absolutePoint=instanceMatrix*absolutePoint;
+         if(projectionMode==2){
+            // Work in the block's unrotated metric frame even on a bend.
+            vec3 q=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+            stoneUV=abs(normal.y)>.74?q.xz:abs(normal.x)>abs(normal.z)?q.zy:q.xy;
+            stoneUV+=vec2(dot(instanceMatrix[3].xz,vec2(.87,.54)),instanceMatrix[3].y);
+         }
        #endif
        groundPoint=(modelMatrix*absolutePoint).xyz;
        groundNormal=inverseTransformDirection(transformedNormal,viewMatrix);
@@ -209,14 +261,15 @@ export function materials(u){
        gl_Position=projectionMatrix*mvPosition;
      `)
      shader.fragmentShader=vars+`
-       uniform sampler2D detailMap,quarry,contactMap;
+       uniform sampler2D detailMap,quarry,quarryNormal,contactMap;
+       uniform sampler2D surfaceColor,surfaceNormal,surfaceMask;
        uniform vec4 contactArea;
        uniform vec3 dayDir,skyFog;
        uniform float earthTime,immersed;
        uniform int finish;
      `+shader.fragmentShader
        .replace('#include <color_fragment>','#include <color_fragment>\n'+stonework)
-       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor-shine+.126*(sand.b-.5),.094,.99);')
+       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor-shine+.064*(sand.r-.5),.094,.99);')
        .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+relief)
        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=localGlow;')
    }
@@ -279,7 +332,7 @@ export function captureRelief(g,renderer){
  g.cleanup(()=>target.dispose())
  const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.enabled
  const mask=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
- const hidden=g.scene.children.filter(o=>o.visible&&!o.isLight&&!o.castShadow)
+ const hidden=g.scene.children.filter(o=>o.visible&&!o.isLight&&(!o.castShadow||o.material?.alphaTest>0))
  const prior=g.scene.overrideMaterial
  try{
     for(const item of hidden)item.visible=false
@@ -307,6 +360,7 @@ export function daylightRig(scene,options){
  const u={earthTime:{value:0},dayDir:{value:dir},skyFog:{value:air},zenith:{value:blue},
     contactMap:{value:rockMap()},contactArea:{value:new T.Vector4(0,0,0,0)},
     detailMap:{value:rockMap()},quarry:{value:mineralImages()?.[0]||rockMap()},
+    quarryNormal:{value:mineralImages()?.[1]||rockMap()},
     cloudCover:{value:clouds},immersed:{value:sea?1:0}}
  scene.environment=bounce({sky,mist:haze,soil:[soil,soil]})
  scene.fog=new T.FogExp2(haze,fog)

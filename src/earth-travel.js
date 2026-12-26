@@ -212,6 +212,8 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
        recipe.build(g)
        progress(2);await frame()
        if(ticket!==generation)return
+       await g.prepare()
+       if(ticket!==generation)return
        g.flush()
        const eye=observation(g,cam,on,stick,refresh,audio)
        cam.aspect=innerWidth/innerHeight;eye.tick(0)

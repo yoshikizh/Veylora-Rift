@@ -1,9 +1,11 @@
 import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {quality} from './quality.js'
 import {seeded} from './dynamics.js'
 import {noise,fractal} from './relief.js'
 import {daylightRig,materials,captureRelief} from './earth-light.js'
+import {sitePaint} from './earth-paint.js'
 import {wildlife} from './earth-garden.js'
 import {hydrology} from './earth-water.js'
 import {builders} from './earth-craft.js'
@@ -11,6 +13,7 @@ import {builders} from './earth-craft.js'
 // Only expose the constructors and flags that site recipes actually use.
 // Passing the entire namespace here would bundle every Three.js export.
 const graphics={
+   RoundedBoxGeometry,
    AdditiveBlending:T.AdditiveBlending,BufferGeometry:T.BufferGeometry,Color:T.Color,
    CylinderGeometry:T.CylinderGeometry,DoubleSide:T.DoubleSide,Float32BufferAttribute:T.Float32BufferAttribute,
    InstancedMesh:T.InstancedMesh,Mesh:T.Mesh,MeshBasicMaterial:T.MeshBasicMaterial,
@@ -35,7 +38,7 @@ export function studio(site,opt){
  const rnd=seeded(42971+site.index*313)
  const scene=new T.Scene()
  scene.name='Earth / '+site.id
- const rig=daylightRig(scene,opt),{u}=rig,material=materials(u)
+ const rig=daylightRig(scene,opt),{u}=rig,paint=sitePaint(),material=materials(u,paint)
  const templates=new Map(),batches=new Map(),callbacks=[],release=[]
  const mobile=quality.mobile,low=quality.modest
  const object=new T.Object3D(),white=new C(0xffffff)
@@ -67,6 +70,8 @@ export function studio(site,opt){
     base=prev
  }
  function box(x,y,z,w,h,d,c,k='ashlar',yaw=0,rx=0,rz=0){
+    // A coping, lintel or narrow trim is a single dressed piece of stone.
+    if((k==='ashlar'||k==='paving')&&Math.min(w,h,d)<.31&&Math.max(w,h,d)<4.2)k='slab'
     stamp(shape('box',()=>new T.BoxGeometry()),x,y,z,w,h,d,c,k,yaw,rx,rz)
  }
  function ball(x,y,z,w,h,d,c,k='rock',yaw=0,rx=0,rz=0){
@@ -96,12 +101,17 @@ export function studio(site,opt){
     const stride=wrap?nx:nx+1,n=stride*(ny+1)
     const XYZ=new Float32Array(3*n),RGB=new Float32Array(3*n)
     const index=n>65535?new Uint32Array(nx*ny*6):new Uint16Array(nx*ny*6)
-    const paint=new C()
+    let UV
+    const vertexColor=new C()
     for(let j=0,m=0;j<=ny;j++)for(let i=0;i<stride;i++){
-       const [x,y,z,c=white]=fn(i/nx,j/ny,i,j)
+       const [x,y,z,c=white,u,v]=fn(i/nx,j/ny,i,j)
        const a=j*stride+i
        XYZ[a*3]=x;XYZ[a*3+1]=y;XYZ[a*3+2]=z
-       paint.set(c).toArray(RGB,3*a)
+       vertexColor.set(c).toArray(RGB,3*a)
+       if(u!==undefined){
+          UV??=new Float32Array(2*n)
+          UV[2*a]=u;UV[2*a+1]=v
+       }
        if(j>=ny||i>=nx)continue
        const b=j*stride+(i+1)%stride,d=a+stride,e=b+stride
        if(reverse){index[m++]=a;index[m++]=b;index[m++]=d;index[m++]=b;index[m++]=e;index[m++]=d}
@@ -110,6 +120,10 @@ export function studio(site,opt){
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.BufferAttribute(XYZ,3))
     geo.setAttribute('color',new T.BufferAttribute(RGB,3))
+    if(UV){
+       geo.setAttribute('uv',new T.BufferAttribute(UV,2))
+       geo.userData.metric=true
+    }
     geo.setIndex(new T.BufferAttribute(index,1));geo.computeVertexNormals()
     return geo
  }
@@ -154,34 +168,42 @@ export function studio(site,opt){
     stamp(geo,x,y,z,w,h,d,c,k,yaw)
  }
 
+ function prepare(){
+    return paint.load(new Set(Array.from(batches.values(),b=>b.finish)))
+ }
  function flush(){
     // Keep repeated shapes instanced. Bake unique curved pieces and terrain
     // into one coloured mesh per finish instead of a draw call per carving.
     const pieces=new Map()
+    // A hand-unwrapped strip keeps the metre scale it had before merging.
+    // Projected curves share a separate batch with no UV attribute.
     for(const {geom,finish,list} of batches.values()){
-       if(list.length<4){
-          if(!pieces.has(finish))pieces.set(finish,[])
+       const mode=geom.userData.metric?1:geom.type==='BoxGeometry'||geom.type==='RoundedBoxGeometry'?2:0
+       if(list.length<4&&mode!==2&&finish!=='bough'&&finish!=='forest'){
+          const key=finish+'/'+mode
+          if(!pieces.has(key))pieces.set(key,{name:finish,mode,parts:[]})
+          const {parts}=pieces.get(key)
           for(const [m,c] of list){
              const part=geom.clone().applyMatrix4(m)
-             part.deleteAttribute('uv')
+             if(!mode)part.deleteAttribute('uv')
              const n=part.attributes.position.count
              if(!part.index)part.setIndex(Array.from({length:n},(_,i)=>i))
              if(!part.attributes.color)part.setAttribute('color',new T.BufferAttribute(new Float32Array(n*3).fill(1),3))
              const data=part.attributes.color.array
              for(let j=0;j<data.length;j+=3){data[j]*=c.r;data[j+1]*=c.g;data[j+2]*=c.b}
-             pieces.get(finish).push(part)
+             parts.push(part)
           }
           continue
        }
-       const mesh=new T.InstancedMesh(geom,material(finish,!!geom.attributes.color),list.length)
+       const mesh=new T.InstancedMesh(geom,material(finish,!!geom.attributes.color,mode),list.length)
        list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
        mesh.name=finish+' / '+label(geom)
-       mesh.castShadow=!low||finish!=='leaf';mesh.receiveShadow=true
+       mesh.castShadow=!low||!['leaf','forest','bough'].includes(finish);mesh.receiveShadow=true
        scene.add(mesh)
     }
-    for(const [name,list] of pieces){
-       const joined=list.length>1?mergeGeometries(list):list[0]
-       const mesh=new T.Mesh(joined,material(name,true))
+    for(const {name,mode,parts} of pieces.values()){
+       const joined=parts.length>1?mergeGeometries(parts):parts[0]
+       const mesh=new T.Mesh(joined,material(name,true,mode))
        mesh.name=site.id+' / '+name
        mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)
     }
@@ -193,6 +215,7 @@ export function studio(site,opt){
     for(const fn of callbacks)fn(time,camera)
  }
  function dispose(){
+    paint.dispose()
     const owned=new Set([scene.environment])
     scene.traverse(o=>{
        if(o.isInstancedMesh)owned.add(o)
@@ -208,7 +231,7 @@ export function studio(site,opt){
  }
  const g={T:graphics,V,C,PI,TAU,s,clamp,lerp,noise,fractal,cos,sin,hypot,abs,max,min,rnd,tint,blend,each,
    mobile,low,scene,u,opt,shape,stamp,loc,box,ball,cyl,line,beam,grid,patch,surface,lathe,ring,rock,
-   material,flush,update,dispose,capture:renderer=>captureRelief(g,renderer),animate:fn=>callbacks.push(fn),cleanup:fn=>release.push(fn)}
+   material,prepare,flush,update,dispose,capture:renderer=>captureRelief(g,renderer),animate:fn=>callbacks.push(fn),cleanup:fn=>release.push(fn)}
  wildlife(g);hydrology(g);builders(g)
  return g
 }

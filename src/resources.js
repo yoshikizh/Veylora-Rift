@@ -1,33 +1,46 @@
 import * as T from 'three'
 import {mapFiles} from './map-catalog.js'
+import {paintFiles} from './earth-catalog.js'
 import {quality} from './quality.js'
 
 // Both builds use the same ids. Keep bytes encoded until the route needs them.
-export function readResources() {
-  function read(id) {
-    const element = document.getElementById('vr-' + id)
-    if (!element) throw new Error('Missing embedded resource ' + id)
-    const url=(quality.mobile&&element.dataset.mobile)||element.dataset.url
-    let data = url?null:element.textContent
-    element.remove()
-    return async ()=>{
-       if(url){
-          const res=await fetch(url)
-          if(!res.ok)throw Error('Asset '+id+' HTTP '+res.status)
-          return res.arrayBuffer()
-       }
-       if(Uint8Array.fromBase64)return Uint8Array.fromBase64(data).buffer
-       const raw=atob(data),bytes=new Uint8Array(raw.length)
-       for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
-       return bytes.buffer
-    }
+function read(id) {
+  const element = document.getElementById('vr-' + id)
+  if (!element) throw new Error('Missing embedded resource ' + id)
+  const url=(quality.mobile&&element.dataset.mobile)||element.dataset.url
+  const data = url?null:element.textContent
+  element.remove()
+  return async ()=>{
+     if(url){
+        const res=await fetch(url)
+        if(!res.ok)throw Error('Asset '+id+' HTTP '+res.status)
+        return res.arrayBuffer()
+     }
+     if(Uint8Array.fromBase64)return Uint8Array.fromBase64(data).buffer
+     const raw=atob(data),bytes=new Uint8Array(raw.length)
+     for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+     return bytes.buffer
   }
+}
+
+// Do not read, decode or fetch atlas pictures during startup. The small
+// reader keeps the original compressed bytes available for a return visit.
+const firstSolarMap=13
+const paintReaders=new Map()
+export function readPaint(name){
+ const index=paintFiles.indexOf(name)
+ if(index<0)throw Error('Unknown Earth texture '+name)
+ if(!paintReaders.has(name))paintReaders.set(name,read(firstSolarMap+mapFiles.length+index))
+ return paintReaders.get(name)()
+}
+
+export function readResources() {
   return {
     models: [0, 1].map(read),
     rocks: [2, 3, 4].map(read),
     cabin: [5, 6, 7].map(read),
     infallSound: read(8), earth: [9,10,11,12].map(read),
-    solarMaps: mapFiles.map((_,i)=>read(i+13))
+    solarMaps: mapFiles.map((_,i)=>read(i+firstSolarMap))
   }
 }
 

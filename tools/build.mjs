@@ -27,6 +27,14 @@ function credits(version) {
     'https://creativecommons.org/licenses/by/4.0/',
     'Rock Face 03, photography Dario Barresi, processing Rico Cilliers. CC0.',
     'https://polyhaven.com/a/rock_face_03',
+    'Earth atlas scans and leaf masks, Poly Haven, CC0. https://polyhaven.com/license',
+    'Amal Kumar: https://polyhaven.com/a/brick_wall_08',
+    'Dimitrios Savva, Rico Cilliers: https://polyhaven.com/a/stone_brick_wall_001',
+    'Rob Tuytel: https://polyhaven.com/a/cobblestone_floor_08 https://polyhaven.com/a/aerial_grass_rock',
+    'Rob Tuytel: https://polyhaven.com/a/concrete_floor_02 https://polyhaven.com/a/rough_wood',
+    'Dario Barresi: https://polyhaven.com/a/white_marble',
+    'Charlotte Baglioni: https://polyhaven.com/a/leafy_grass',
+    'Rico Cilliers: https://polyhaven.com/a/tree_small_02',
     'Earth day: Blue Marble Next Generation, July 2004, Reto Stockli, NASA GSFC. Night: NASA Earth Observatory, Black Marble 2016.',
     'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/',
     'https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/',
@@ -140,7 +148,10 @@ async function webPage(source) {
       }
       small=gzipSync(await packModel(model),{level:9})
       initial+=small.length
-    }else if(name.endsWith('.jpg'))small=reduce(data,'jpeg',name.startsWith('planets/')?2048:1024)
+    }else if(name.endsWith('.jpg')){
+      const side=name.startsWith('planets/')?2048:name.startsWith('earth/')&&!name.endsWith('_2k.jpg')?640:1024
+      small=reduce(data,'jpeg',side)
+    }
     const url=save(data),mobile=small===data?url:save(small)
     html=html.slice(0,start)+tag+' data-url="'+url+'" data-mobile="'+mobile+'">'+html.slice(end)
   }

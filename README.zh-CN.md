@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.46**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
+**开发版 v0.1.47**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
 
 从地球附近驾驶星鸢号出发。近看太阳边缘升起的日珥，穿行土星环的冰岩，再穿过球形虫洞，飞向蓝白色的天狼星。在这个虚构的天狼星系中，你可以探索六处地表，潜入两颗气态行星的风暴，或挑战黑洞「寂渊」。
 
@@ -84,6 +84,8 @@
 - **自然奇观 10 处**　富士山、珠穆朗玛峰、撒哈拉沙漠、亚马孙雨林、尼亚加拉瀑布、大堡礁、南极冰川、冰岛火山地热、科罗拉多大峡谷、盖朗厄尔峡湾。
 
 按 **1～3** 或 **N** 切换机位，拖动环视，滚轮缩放。按 **C** 切换第一人称，用 **WASD** 或触屏摇杆步行，在大堡礁则可以潜游。陆地上按 **H** 加速日照，按 **B** 保存隐藏界面的 PNG 照片。按 **V** 可直接切换下一站，按 **R** 回到加井岛原来的位置。各地点为艺术化复原，设有可活动的观测区。
+
+在**慕田峪长城**，沿石阶走进敌楼，穿过拱顶门洞。靠近垛口的射孔看山景，按 **H** 加快日照变化，观察砖墙上的光影。
 
 **穿行星环**　按 **V** 打开星图，点木星、土星、天王星或海王星旁的「穿环」。**I** 优先选择附近的星环，远处默认前往土星。**Enter** 跳过接近。土星的 28 秒航线从外缘下降到 B 环，按 **C** 可从驾驶舱观察冰岩。再按 **I** 或转向即可接管，撞上大块碎片会损耗护盾。
 
@@ -184,6 +186,8 @@ npm run build
 
 离线版将 26 份建模脚本以未执行的文本内嵌在 HTML 里。网页版把每份脚本拆到 `assets/`，服务器需用 JavaScript 的 MIME 类型提供这些文件。前往目的地时才生成对应的三维场景，离开时释放几何体、阴影和反射缓冲。执行 `node tools/check-exploration.mjs --atlas` 可单独检查各地点模型与机位。
 
+地球漫游只解码目的地用到的贴图，离开时释放对应的显存。手机使用较小的贴图。桌面版长城的砖墙和步道使用 2K 颜色贴图，并分别读取法线与粗糙度。
+
 使用仓库自带素材时，执行 `npm ci` 后即可用 `npm run build` 重新打包。要压缩新贴图，构建前把 `MAGICK_BIN` 设为 ImageMagick 的 `magick` 可执行文件路径，把 `LITEPNG_BIN` 设为 LitePNG 可执行文件路径。发布版 JPEG 颜色贴图使用质量 86，法线和材质参数贴图使用 90，PNG 使用 LitePNG 的 `medium` 档。构建时保留原分辨率，缓存压缩结果，跳过已处理的图片，`public/` 中的原始文件保持不变。
 
 `npm test` 和 `npm run build` 会在需要时从仓库自带的 `index.html` 还原模型、贴图和音效。也可以运行 `npm run assets` 单独还原。这一步只补齐 `public/` 中缺失的文件，已有文件会保留。首次还原前，请保留下载的 `index.html`。构建完成后直接打开新的 `index.html`。
@@ -200,11 +204,11 @@ npm run build
 | 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
 | 海岸地形与潮间带生物 | [src/coasts.js](src/coasts.js) · [src/island.js](src/island.js) · [src/outer-shore.js](src/outer-shore.js) · [src/strand.js](src/strand.js) |
-| 地球漫游、场景模型与光照 | [src/earth-travel.js](src/earth-travel.js) · [src/earth-catalog.js](src/earth-catalog.js) · [src/earth-studio.js](src/earth-studio.js) · [src/earth-light.js](src/earth-light.js) · `src/site-*.js` |
+| 地球漫游、场景模型与光照 | [src/earth-travel.js](src/earth-travel.js) · [src/earth-catalog.js](src/earth-catalog.js) · [src/earth-studio.js](src/earth-studio.js) · [src/earth-light.js](src/earth-light.js) · [src/earth-paint.js](src/earth-paint.js) · `src/site-*.js` |
 | 海浪、倒影与脚印 | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
 | 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
-构建工具把游戏主程序和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。53 份运行素材只在 HTML 中存储一次。打包时用 Meshoptimizer 压缩三角形索引，量化顶点位置、法线和 UV，再对 GLB 做 gzip 压缩。骨骼权重和动画轨道保留原始数值。网页自带 `EXT_meshopt_compression` 解码器，离线可用。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。
+构建工具把游戏主程序和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。71 份运行素材只在 HTML 中存储一次。打包时用 Meshoptimizer 压缩三角形索引，量化顶点位置、法线和 UV，再对 GLB 做 gzip 压缩。骨骼权重和动画轨道保留原始数值。网页自带 `EXT_meshopt_compression` 解码器，离线可用。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。
 
 ## 使用许可
 
@@ -218,3 +222,4 @@ npm run build
 - **自有美术资产** 包括模型、角色动画和原创贴图，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。复用时请标注作者、作品和许可链接，说明做过的修改。署名可写为 [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
 - **寂渊航段的船体音效** 使用 OpenAI Sound 制作，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
 - **第三方素材与组件** 保留原许可。[Three.js](https://github.com/mrdoob/three.js) 和 [meshoptimizer](https://github.com/zeux/meshoptimizer) 均采用 MIT 许可，完整声明已内嵌于网页。[Rock Face 03](https://polyhaven.com/a/rock_face_03) 来自 Poly Haven，摄影 Dario Barresi，处理 Rico Cilliers，采用 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)。
+- **地球漫游材质**采用 Poly Haven 的 [CC0](https://polyhaven.com/license) 扫描素材。 [Brick Wall 08](https://polyhaven.com/a/brick_wall_08) (Amal Kumar) · [Stone Brick Wall 001](https://polyhaven.com/a/stone_brick_wall_001) (Dimitrios Savva, Rico Cilliers) · [Cobblestone Floor 08](https://polyhaven.com/a/cobblestone_floor_08), [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02), [Rough Wood](https://polyhaven.com/a/rough_wood), [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) (Rob Tuytel) · [White Marble](https://polyhaven.com/a/white_marble) (Dario Barresi) · [Leafy Grass](https://polyhaven.com/a/leafy_grass) (Charlotte Baglioni) · [Tree Small 02](https://polyhaven.com/a/tree_small_02) (Rico Cilliers)

@@ -1,40 +1,46 @@
-// Branching silhouettes in the foreground, rough crown volumes at distance.
+// Wood and layered, photo-cut foliage. The same few meshes dress the whole grove.
 export function wildlife(g){
- const {T,C,s,PI,TAU,noise,fractal,rnd,sin,cos,blend,tint,each,stamp,shape,grid,low,mobile,scene,u,animate,line,cyl,ball}=g
+ const {T,C,PI,TAU,noise,rnd,sin,cos,blend,tint,each,stamp,shape,grid,low,mobile,scene,u,animate,line,cyl,ball}=g
 
- // Each spray is a set of folded, pointed leaves oriented around the
- // crown. Reuse a few silhouettes instead of spawning a mesh per leaf.
- function spray(i){
-    const n=mobile?16:28,xyz=[],rgb=[],idx=[]
-    for(let k=0;k<n;k++){
-       const a=k*2.39996+i*1.82,b=Math.asin(1-2*(k+.5)/n)
-       const dx=cos(a),dz=sin(a),dy=sin(b),r=cos(b)*(.78+.27*noise(i,k))
-       const x=dx*r,z=dz*r,t=.063+.102*noise(k*.79,73)
-       const seed=.75+.32*noise(i*71,k*18)+.15*dy
-       xyz.push(x-.15*dx,dy-.03,z-.15*dz,x+dz*t,dy+t*.35,z-dx*t,
-          x+.63*t*dx,dy+.91*t,z+.63*t*dz,x-dz*t,dy+.23*t,z+dx*t,
-          x+1.65*t*dx,dy+t*(.36+.58*sin(a)),z+1.65*t*dz)
-       for(const f of [.5,.74,1.18,.96,1.42])rgb.push(f*seed,f*seed,f*seed)
-       const m=k*5
-       idx.push(m,m+1,m+2,m+2,m+1,m+4,m+2,m+4,m+3,m,m+2,m+3)
-    }
-    const geo=new T.BufferGeometry()
-    geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
-    geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
-    geo.setIndex(idx);geo.computeVertexNormals()
-    return geo
+ // Stagger and cant the sprays so an overhead observer can still see
+ // foliage. Shared round normals keep illumination continuous across folds.
+ function canopy(tree,full){
+    const key=tree?'forest':full?'bough':'twig'
+    return shape(key,()=>{
+       const xyz=[],rgb=[],normals=[],uv=[],ix=[]
+       const n=tree?(mobile?2:3):(full?4:2)
+       const overhead=full||!mobile
+       for(let j=0;j<n+Number(overhead);j++){
+          const top=j===n,a=PI*j/n+.07*sin(j*37)
+          const dx=cos(a),dz=sin(a),r=top?(tree?.34:.15):0
+          const start=xyz.length/3
+          for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+             const t=col-1,f=row-1
+             const w=t*(top?.91:1.09+.108*cos(j*53))
+             const b=top?f*(tree?.89:1.04):(.17*f+.14*(1-t*t))*(j%2?1:-1)
+             const x=w*dx-b*dz,z=w*dz+b*dx
+             const y=top?r+.27*(.71-w*w-b*b):f*(1-.036*j)
+             const normal=new g.V(x,.56+.79*y,z).normalize()
+             xyz.push(x,y,z);normals.push(normal.x,normal.y,normal.z)
+             uv.push(j%2?1-col*.5:col*.5,row*.5)
+             const gain=(.92+.38*y)*(.93+.13*noise(j+col,row*1.71))
+             rgb.push(gain,gain,gain*.96)
+             if(row&&col){
+                const l=start+3*row+col
+                ix.push(l-4,l-3,l,l,l-1,l-4)
+             }
+          }
+       }
+       const geo=new T.BufferGeometry()
+       for(const [id,data,k] of [['position',xyz,3],['normal',normals,3],['color',rgb,3],['uv',uv,2]]){
+          geo.setAttribute(id,new T.Float32BufferAttribute(data,k))
+       }
+       geo.setIndex(ix)
+       return geo
+    })
  }
  function crown(x,y,z,w,h,d,c,az=rnd()*TAU,rough=true){
-    const i=Math.floor(rnd()*4),n=rough&&!low?(mobile?9:12):(mobile?6:8)
-    const geo=shape('crown/'+n+'/'+i,()=>grid(n,n-3,(u,v,j,k)=>{
-       const a=TAU*u,b=PI*(v-.5)
-       const dx=cos(a)*cos(b),dz=sin(a)*cos(b),dy=sin(b)
-       const tuft=noise(4*dx+dy*5+i*13,4*dz+dy),r=.63+.54*tuft
-       const gain=.145+.57*v+.62*tuft
-       return [dx*r,dy*r,dz*r,new C().setScalar(gain)]
-    },false,true))
-    stamp(geo,x,y,z,w,h,d,c,'leaf',az)
-    if(rough&&!low)stamp(shape('sprig/'+i,()=>spray(i)),x,y,z,w,h,d,tint(c,1.18),'leaf',az)
+    stamp(canopy(false,rough&&!low),x,y,z,w*1.16,h*1.22,d*1.16,c,'bough',az)
  }
  function palm(x,y,z,h,c=0x4a781e){
    const a=TAU*rnd(),r=.152*h
@@ -59,7 +65,7 @@ export function wildlife(g){
    const c=leaf??(pine?blend(0x1a3c2e,0x4f6735,rnd()):pink?blend(0xdb7186,0xffdbdc,rnd()):cypress?0x26492b:blend(0x254425,0x76953e,rnd()))
    const w=(cypress?.104:pine?.214:kind==='jungle'?.386:.32)*h
    if(kind==='forest'){
-      crown(x,y+h*.56,z,.489*h,h*.56,h*.47,c,rnd()*TAU,false);return
+      stamp(canopy(true,false),x,y+h*.47,z,.542*h,.577*h,.5*h,c,'forest',rnd()*TAU);return
    }
    cyl(x,y+.34*h,z,.017*h,.047*h,.712*h,bark,'timber',9)
    if(pine||cypress){
@@ -67,11 +73,15 @@ export function wildlife(g){
          const q=1-i*(cypress?.137:.144),a=cypress?.321+i*.158:.28+i*.115
          if(cypress)crown(x,y+h*a,z,w*q,.245*h,w*q,tint(c,.72+.094*i))
          else{
-            const geom=shape('pine/'+i,()=>grid(15,5,(u,v,j,k)=>{
-               const a=u*TAU,r=(1-v)*(.56+.42*noise(i+j,5*k))*(j%2?.79:1.14)
-               return [r*cos(a),v+.086*sin(j*8+i)*(1-v),r*sin(a),new C().setScalar(.37+v*.77+.28*noise(j,k))]
-            },false,true))
-            stamp(geom,x,y+h*(a-.091),z,q*w,.28*h,q*w,tint(c,.75+.097*i),'leaf',TAU*rnd())
+            // Successively narrower, drooping whorls around a solid trunk.
+            const b=i*2.39996+1.3*rnd()
+            const cloud=canopy(false,!low)
+            stamp(cloud,x,y+h*a,z,w*q*1.13,.124*h,w*q*1.12,tint(c,.78+.091*i),'bough',b)
+            if(!low)for(let j=0;j<4;j++){
+               const t=b+j*PI*.5,reach=w*q*.65
+               stamp(canopy(false,false),x+reach*sin(t),y+h*(a-.038),z+reach*cos(t),
+                  w*q*.41,.061*h,w*q*.64,tint(c,.83+.075*i),'bough',t,.48)
+            }
          }
       }
       return
