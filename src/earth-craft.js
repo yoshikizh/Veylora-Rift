@@ -2,7 +2,7 @@
 export function builders(g){
  const {PI,TAU,cos,sin,abs,max,min,s,lerp,rnd,box,cyl,line,beam,ring,lathe,each,grid,patch,stamp,shape,loc,blend,tint,mobile,low}=g
 
- function arch(x,y,z,r,spring,t,d,c,k='ashlar',point=0,closed=false){
+ function arch(x,y,z,r,spring,t,d,c,k='ashlar',point=0,closed=false,wallZ=-Infinity){
    if(spring>0)for(const sign of [-1,1]){
       box(x+sign*(r+t*.5),y+spring*.5,z,t,spring,d,c,k)
       box(x+sign*(r+t*.5),y+spring,z,t*1.18,.39*t,d+.19*t,c,k)
@@ -20,7 +20,10 @@ export function builders(g){
          const [a,b]=curve(PI*u,r+.012)
          return [a,(b+spring)*v,0]
       }))
-      stamp(inner,x,y,z-.37*d,1,1,1,closed===true?0x261e19:closed,'timber')
+      // On a solid facade the recess cannot be deeper than the clearance
+      // to its supporting wall. Leave room for the glazing in front.
+      const reveal=max(z-.37*d,wallZ+.116)
+      stamp(inner,x,y,reveal,1,1,1,closed===true?0x261e19:closed,'timber')
    }
  }
  function steps(x,y,z,w,run,height,n,c,k='ashlar',edge=0){

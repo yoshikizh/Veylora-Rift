@@ -109,6 +109,20 @@ export function ornament(name){
     ctx.fillStyle=gold;ctx.textAlign='center';ctx.textBaseline='middle'
     ctx.font='bold 132px "KaiTi","Yu Mincho","Songti SC","Noto Serif CJK SC",serif'
     for(let i=0;i<label.length;i++)ctx.fillText(label[i],256,256+(i-(label.length-1)*.5)*137)
+ }else if(name==='rosette'){
+    // Carved stone medallions with carnelian buds and branching jade leaves.
+    // Transparent spaces between the leaves reveal the wall beneath.
+    disk(256,256,161,'#dcb580','#614337',8)
+    disk(256,256,142,'#f4ead5','#507467',7)
+    for(let i=0;i<12;i++)at(256,256,i*PI/6,1,()=>{
+       path('M0 -141 Q-19 -188 0 -246 Q24 -194 0 -141','#335649',paper,3)
+       path('M0 -152 L0 -221',null,'#c09a54',4)
+       path('M8 -167 Q33 -180 41 -209 Q8 -198 8 -167','#a1422e',paper,3)
+       disk(18,-149,6,'#915437')
+    })
+    bloom(256,256,134,12,'#b9643d','#803422',gold)
+    bloom(256,256,91,9,'#f7e1c7','#b04f37',gold)
+    bloom(256,256,56,7,'#457273','#203d36',gold)
  }else if(name==='tiles'||name==='inlay'||name==='screen'){
     const tile=name==='tiles',grille=name==='screen'
     const leaf=tile?'#118389':'#21554b',flower=tile?'#06558e':'#9d3e33'

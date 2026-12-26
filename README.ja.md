@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.48** · Three.js / WebGL 2 · 2 つの恒星系と 466 か所の着陸地点
+**開発版 v0.1.49** · Three.js / WebGL 2 · 2 つの恒星系と 466 か所の着陸地点
 
 地球の近くから KITE-07 で出発します。太陽の縁に立ち上るプロミネンスを観察し、土星の環で氷塊の間を抜けたら、球状のワームホールを通って青白いシリウスへ。架空のシリウス星系では、6 つの天体に着陸し、2 つの巨大ガス惑星の嵐やブラックホール「寂淵」に飛び込めます。
 
@@ -84,6 +84,8 @@ WebGL 2 対応ブラウザでゲームを開き、**「エンジン始動」** �
 - **自然の絶景 10 か所**　富士山、エベレスト、サハラ砂漠、アマゾン熱帯雨林、ナイアガラの滝、グレートバリアリーフ、南極の氷河、アイスランドの火山帯、グランドキャニオン、ガイランゲルフィヨルド。
 
 **1～3** または **N** で視点を切り替え、ドラッグで回転、ホイールで拡大します。**C** で一人称視点に切り替え、**WASD** や画面のスティックで歩けます。サンゴ礁では水中を泳ぎます。陸上では **H** で日照の変化を速められます。**B** で操作表示のない写真を PNG で保存し、**V** で次の目的地を選ぶか、**R** で加井島の元の位置に戻ります。各地の景観には創作を加え、散策できる範囲を設けています。
+
+サハラ砂漠と南極の氷河では、**視点 2** でラクダの隊列や海岸を歩くジェンツーペンギンを追えます。追跡中もドラッグで角度を変え、ホイールで拡大できます。
 
 **慕田峪の万里の長城**では石段を上り、望楼のアーチをくぐれます。狭間から山並みを眺めたり、**H** で日を早送りして、れんがの壁を移る影を観察したりできます。
 
@@ -190,7 +192,7 @@ Web 配信用には ImageMagick を用意し、単体版のビルド後に `node
 
 地球マップでは訪問先で使うテクスチャだけをデコードし、移動時に GPU 上のテクスチャを解放します。スマートフォンでは小さい画像を使います。PC 版の長城のれんがと石畳には、2K のカラー画像と法線、粗さのマップを使っています。
 
-石材、木材、金属、雪、植生のテクスチャは各地で共有します。釉薬をかけた瓦、格子、ステンドグラスの模様は訪問時に描画します。銅像のメッシュをデコードするのはニューヨークだけです。水辺では到着時に岸の水深と水底の色を記録します。海南島と同じ波のモデルを使い、水流、泡、映り込みを場所に合わせて調整しています。
+石材、木材、金属、雪、植生のテクスチャは各地で共有します。釉薬をかけた瓦、格子、ステンドグラスの模様は訪問時に描画します。銅像のメッシュをデコードするのはニューヨークだけです。水辺では到着時に岸の水深と水底の色を記録します。海南島と同じ波のモデルを使い、水流、泡、映り込みを場所に合わせて調整しています。ラクダの毛とペンギンの羽毛のテクスチャは、それぞれの観測地で読み込みます。動物の足元は地面の起伏に合わせて動きます。
 
 同梱素材は `npm ci` の後に `npm run build` だけで再ビルドできます。新しいテクスチャを圧縮するには、ビルド前に `MAGICK_BIN` に ImageMagick の `magick` 実行ファイルのパスを、`LITEPNG_BIN` に LitePNG の実行ファイルのパスを設定します。配布版の JPEG 品質はカラーが 86、法線と材質のマップが 90 です。PNG には LitePNG の `medium` を使います。解像度は維持され、圧縮結果はキャッシュされます。処理済みの画像を再圧縮せず、`public/` 内の元ファイルも変更しません。
 
@@ -209,11 +211,11 @@ Web 配信用には ImageMagick を用意し、単体版のビルド後に `node
 | 重力、光源、地形 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
 | 海岸の地形と潮間帯の生き物 | [src/coasts.js](src/coasts.js) · [src/island.js](src/island.js) · [src/outer-shore.js](src/outer-shore.js) · [src/strand.js](src/strand.js) |
 | 地球マップ、各地のモデルと光源 | [src/earth-travel.js](src/earth-travel.js) · [src/earth-catalog.js](src/earth-catalog.js) · [src/earth-studio.js](src/earth-studio.js) · [src/earth-light.js](src/earth-light.js) · [src/earth-paint.js](src/earth-paint.js) · `src/site-*.js` |
-| 各地の造形、質感と水面 | [src/earth-details.js](src/earth-details.js) · [src/earth-craft.js](src/earth-craft.js) · [src/earth-ornament.js](src/earth-ornament.js) · [src/earth-surfaces.js](src/earth-surfaces.js) · [src/earth-water.js](src/earth-water.js) · [src/earth-garden.js](src/earth-garden.js) |
+| 各地の造形、質感と水面 | [src/earth-details.js](src/earth-details.js) · [src/earth-craft.js](src/earth-craft.js) · [src/earth-ornament.js](src/earth-ornament.js) · [src/earth-surfaces.js](src/earth-surfaces.js) · [src/earth-water.js](src/earth-water.js) · [src/earth-garden.js](src/earth-garden.js) · [src/earth-fauna.js](src/earth-fauna.js) · [src/earth-coats.js](src/earth-coats.js) |
 | 波、水面の反射と足跡 | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
 | 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
-ビルド時にゲーム本体と Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。99 点の素材は HTML に各 1 回だけ格納します。Meshoptimizer で三角形のインデックスを圧縮し、頂点座標、法線、UV を量子化してから GLB を gzip で圧縮します。ボーンのウェイトとアニメーションの値は保持されます。`EXT_meshopt_compression` のデコーダーを内蔵しているため、オフラインでも動作します。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。
+ビルド時にゲーム本体と Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。101 点の素材は HTML に各 1 回だけ格納します。Meshoptimizer で三角形のインデックスを圧縮し、頂点座標、法線、UV を量子化してから GLB を gzip で圧縮します。ボーンのウェイトとアニメーションの値は保持されます。`EXT_meshopt_compression` のデコーダーを内蔵しているため、オフラインでも動作します。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。
 
 ## ライセンス
 
@@ -226,6 +228,7 @@ Web 配信用には ImageMagick を用意し、単体版のビルド後に `node
 - **独自のプログラムコード** © 2026 yoshikizh。[MIT ライセンス](LICENSE) で公開しています。
 - **オリジナルの美術素材**（モデル、キャラクターアニメーション、自作テクスチャ）は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開しています。再利用の際は作者名、作品名、ライセンスへのリンクを記載し、変更した場合はその旨を明記してください。クレジット表記例は「[Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)」です。
 - **寂淵での船体の効果音** は OpenAI Sound で制作し、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開しています。
+- **ラクダの毛とペンギンの羽毛のテクスチャ** は OpenAI ImageGen で制作し、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開しています。
 - **第三者のライブラリと素材** にはそれぞれのライセンスが適用されます。[Three.js](https://github.com/mrdoob/three.js) と [meshoptimizer](https://github.com/zeux/meshoptimizer) は MIT ライセンスで、両方の許諾文を HTML に収録しています。Poly Haven の [Rock Face 03](https://polyhaven.com/a/rock_face_03) は [CC0](https://creativecommons.org/publicdomain/zero/1.0/) です。撮影は Dario Barresi、画像処理は Rico Cilliers が担当しています。
 - **地球マップの素材**には Poly Haven の [CC0](https://polyhaven.com/license) スキャンを使っています。 [Brick Wall 08](https://polyhaven.com/a/brick_wall_08) (Amal Kumar) · [Stone Brick Wall 001](https://polyhaven.com/a/stone_brick_wall_001) (Dimitrios Savva, Rico Cilliers) · [Cobblestone Floor 08](https://polyhaven.com/a/cobblestone_floor_08), [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02), [Rough Wood](https://polyhaven.com/a/rough_wood), [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) (Rob Tuytel) · [White Marble](https://polyhaven.com/a/white_marble) (Dario Barresi) · [Leafy Grass](https://polyhaven.com/a/leafy_grass) (Charlotte Baglioni) · [Tree Small 02](https://polyhaven.com/a/tree_small_02) (Rico Cilliers)
 - **地形と水中の描画に使った [Poly Haven](https://polyhaven.com/license) の追加 CC0 素材** · [Snow 02](https://polyhaven.com/a/snow_02), [Sandstone Cracks](https://polyhaven.com/a/sandstone_cracks), [Mossy Rock](https://polyhaven.com/a/mossy_rock), [Coral Ground 02](https://polyhaven.com/a/coral_ground_02), [Rock 06](https://polyhaven.com/a/rock_06) (Rob Tuytel) · [Dark Rock 02](https://polyhaven.com/a/dark_rock_02) (Amal Kumar) · [Sand 03](https://polyhaven.com/a/sand_03) (Charlotte Baglioni) · [Leaves Forest Ground](https://polyhaven.com/a/leaves_forest_ground) (Dario Barresi, Dimitrios Savva)

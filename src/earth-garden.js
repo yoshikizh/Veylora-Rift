@@ -180,20 +180,56 @@ export function wildlife(g){
     scene.add(particles)
  }
  function birds(x,y,z,span,n=10,c=0x232326){
-    const geo=new T.BufferGeometry(),points=[0,0,.27,.19,.105,-.16,.82,.29,.19,0,0,.27,0,0,-.2,.19,.105,-.16]
-    geo.setAttribute('position',new T.Float32BufferAttribute([...points,...points.map((v,i)=>i%3?v:-v)],3))
-    const mesh=new T.InstancedMesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,color:c}),n),o=new T.Object3D()
-    mesh.frustumCulled=false;mesh.name='Soaring flock';scene.add(mesh)
+    // Body, flight feathers and the two shoulder pivots are shared by
+    // the flock. The bill points down the tangent of its elliptical path.
+    const plumage=g.animalMaterial('primaries'),parrot=c===0x9d2521
+    const flock=new T.Object3D(),o=new T.Object3D(),turn=new T.Matrix4()
+    flock.name='Soaring flock';scene.add(flock)
+    function batch(geo,label){
+       const m=new T.InstancedMesh(geo,plumage,n)
+       m.name=label;m.frustumCulled=false;m.receiveShadow=m.castShadow=true
+       flock.add(m)
+       return m
+    }
+    const rows=[
+       [parrot?-.572:-.418,.022,.099,.001],[-.327,.012,.093,.014],[-.176,-.015,.047,.032],
+       [-.066,-.021,.079,.086],[.073,-.021,.083,.092],[.167,.018,.053,.058],
+       [.211,.065,.062,.065],[.26,.068,.046,.043],[.274,.057,.028,.019],
+       [.336,.05,.015,.012],[.359,.038,.001,.001]]
+    const body=batch(grid(12,30,(u,v)=>{
+       const [Z,h,w,r]=g.section(rows,v),a=u*TAU,Y=h+r*cos(a)
+       let color=blend(c,parrot?0xff9829:0xbfbdb5,(1-cos(a))*.43)
+       if(Z>.264)color=new C(parrot?0x2b2117:0xd59241)
+       if(Math.hypot(Z-.235,Y-.077)<.017)color=new C(0x110d0d)
+       if(Z<-.18)color=new C(parrot?0x274e88:0x35333b)
+       return [w*sin(a),Y,Z,color,v,.5+.45*cos(a)]
+    },false,true),'Flight / body')
+    const wings=[-1,1].map(sign=>batch(grid(mobile?24:40,10,(u,v)=>{
+       const spread=.56+.29*sin(PI*u*.76)+.058*u
+       const quill=sin(10*PI*u)**2
+       const r=v*(spread-.039*(1-quill)*v**5)
+       const Z=(u-.5)*(.248+.077*sin(PI*v)-.14*v*v)+.016+.076*sin(v*PI)-.163*v*v
+       const Y=.023+.119*sin(PI*v*.79)+.037*sin(PI*u)*(1-v*.69)-.08*v**3+.006*v*quill
+       const inner=blend(c,parrot?0xffbd33:0x95999f,.31+.41*sin(u*PI))
+       const color=inner.lerp(new C(parrot?0x24508f:0x181b25),g.s(v,.47,.92))
+       return [r*sign,Y,Z,tint(color,.88+.15*quill),v,u*.625]
+    },sign>0),'Flight / wing'))
     animate(t=>{
        for(let i=0;i<n;i++){
-          const a=t*(.057+i*.0017)+i*1.737
-          const r=span*(.71+.26*sin(i*43))
+          const a=t*(.057+i*.0017)+i*1.737,r=span*(.71+.26*sin(i*43))
+          const glide=g.s(sin(t*.91+i*2),-.6,.2)
+          const beat=.121+.106*sin(1.3*t+i)+glide*.772*sin(7.81*t+i)
           o.position.set(x+r*sin(a),y+span*.17*cos(i*3.87-a*.55)+.44*sin(1.2*t+i),z+.67*r*cos(a))
-          o.rotation.set(0,a+PI*.5,.24*sin(a+i*2.3),'YXZ')
-          o.scale.setScalar(.69+span*.009);o.scale.y*=.27+.74*sin(5.4*t+i)
-          o.updateMatrix();mesh.setMatrixAt(i,o.matrix)
+          o.rotation.set(-.076*cos(t*1.2+i),Math.atan2(cos(a),-.67*sin(a)),.24*sin(a+i*2.3)-.18,'YXZ')
+          o.scale.setScalar((.69+span*.009)*(.973+.088*cos(i*34)))
+          o.updateMatrix();body.setMatrixAt(i,o.matrix)
+          for(let j=0;j<2;j++){
+             turn.makeRotationZ(j?beat:-beat).premultiply(o.matrix)
+             wings[j].setMatrixAt(i,turn)
+          }
        }
-       mesh.instanceMatrix.needsUpdate=true
+       body.instanceMatrix.needsUpdate=true
+       for(const wing of wings)wing.instanceMatrix.needsUpdate=true
     })
  }
  Object.assign(g,{tree,grove,blades,palm,crown,plume,birds})

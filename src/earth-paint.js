@@ -15,7 +15,7 @@ const canvas=(w,h=w)=>{
  return el
 }
 
-async function picture(name){
+export async function picture(name){
  const image=new Image()
  const url=URL.createObjectURL(new Blob([await readPaint(name)],{type:'image/jpeg'}))
  try{

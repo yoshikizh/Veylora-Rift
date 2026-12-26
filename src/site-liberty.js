@@ -20,7 +20,7 @@ export function build(g){
     [43.73,2.67,10.78],[46.14,2.37,8.21]])box(0,y,0,r*2,h,r*2,tint(stone,.81+.017*y),'limestone')
  each(4,a=>loc(0,0,0,a,()=>{
     for(let j=-2;j<=2;j++)box(j*2.96,39.74,8.299,1.14,3.89,.161,0x4e4334)
-    g.arch(0,11.9,14.73,1.61,2.41,.59,1.19,stone,'ashlar',0,true)
+    g.arch(0,11.9,14.73,1.61,2.41,.59,1.19,stone,'ashlar',0,true,14.56)
     rail([-10.5,44.93,10.44],[10.5,44.93,10.44],1.04,stone)
  }))
  // The cropped Metron3D sculpture seats directly on the observation deck.

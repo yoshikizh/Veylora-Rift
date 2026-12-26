@@ -4,6 +4,7 @@ import {seeded} from './dynamics.js'
 import {fractal} from './relief.js'
 import {islandFloor,islandShore} from './island.js'
 import {quality} from './quality.js'
+import {fishScales} from './fish-scales.js'
 const {cos,sin,abs,hypot,PI}=Math,{smoothstep:s}=T.MathUtils
 
 // Ribbed shell valves. Group them in small drifts, just above the swash line.
@@ -79,14 +80,32 @@ export function breeze(scene,seconds,gale=false){
 function shoals(scene,u,rnd){
  if(quality.modest)return ()=>{}
  const n=quality.mobile?18:36
- const fish=lattice(8,10,(u,v)=>{
-    const a=u*PI*2,w=Math.pow(sin(v*PI),.62)*(1.21-.47*v)
+ const uv=[]
+ const fish=lattice(12,22,(u,v)=>{
+    const a=u*PI*2,w=Math.pow(sin(v*PI),.65)*(.73+.39*v)*(.21+.79*s(v,.08,.42))
     const tint=new T.Color(0x3e8786).lerp(new T.Color(0xd4e8dd),s(-sin(a),-.19,.67))
+    const y=sin(a),tail=1-s(v,.02,.194)
     tint.multiplyScalar(1-.52*(1-s(abs(v-.32),.036,.081)))
-    const tail=1-s(v,0,.23)
-    return [cos(a)*w*.091,sin(a)*(.163*w+.226*tail),v-.5,tint]
+    if(hypot((v-.865)*6.8,y-.009)<.137)tint.setHex(0x11212a)
+    uv.push(1.46*v,.5+.45*y)
+    return [cos(a)*w*.107,y*(.168*w+.187*tail),v-.5+.082*tail*(1-abs(y)),tint]
  })
- const mesh=new T.InstancedMesh(fish,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.29,metalness:.22}),n)
+ fish.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.29,metalness:.22})
+ if(globalThis.document){
+    const map=mat.map=new T.CanvasTexture(fishScales(quality.mobile?128:256))
+    map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping
+    mat.addEventListener('dispose',()=>map.dispose())
+ }
+ mat.onBeforeCompile=shader=>{
+    shader.uniforms.shoalTime=u.seconds
+    shader.vertexShader='uniform float shoalTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+       #include <begin_vertex>
+       float wave=shoalTime*12.8+instanceMatrix[3].x+position.z*6.3;
+       transformed.x+=.139*(1.-smoothstep(-.49,.03,position.z))*sin(wave);
+    `)
+ }
+ const mesh=new T.InstancedMesh(fish,mat,n)
  mesh.name='Lagoon shoals';mesh.frustumCulled=false;scene.add(mesh)
  const obj=new T.Object3D(),coords=Array.from({length:n},()=>[rnd()*4-2,rnd()*3-1.5,.137+rnd()*.174,rnd()*6.28,0,0])
  return (t,dt,focus)=>{

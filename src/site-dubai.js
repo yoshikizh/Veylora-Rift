@@ -57,7 +57,7 @@ export function build(g){
     box(x,6.63,z,24.01,14.7,25,0xc0a788,'limestone')
     box(x,14.34,z,24.62,.82,26,0xe6caa8,'sandstone')
     box(x,16.32,z,22.64,3.41,22,0x729398,'glass')
-    for(let k=-2;k<=2;k++)g.arch(x+4.79*k,1.36,z+12.88,1.77,7.86,.41,.943,0xf3e0bd,'limestone',.21,0x384957)
+    for(let k=-2;k<=2;k++)g.arch(x+4.79*k,1.36,z+12.88,1.77,7.86,.41,.943,0xf3e0bd,'limestone',.21,0x384957,z+12.5)
     tree(x+5,2.07,z+16.291,11+rnd()*4,'palm')
     g.lamp(x-5.12,2.07,z+14.32,5.96,0x484959)
     box(x,1,z+15.85,25,2.31,11.4,0xd1bf9f,'limestone')

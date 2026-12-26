@@ -23,6 +23,7 @@ function credits(version) {
   return [
     'Veylora Rift v' + version + ' (development) | ' + project,
     'Original artwork, models, textures and animation by yoshikizh. CC BY 4.0',
+    'Dromedary coat and penguin plumage textures by yoshikizh with OpenAI ImageGen. CC BY 4.0',
     'Nadir spacecraft sound effects by yoshikizh with OpenAI Sound. CC BY 4.0',
     'https://creativecommons.org/licenses/by/4.0/',
     'Rock Face 03, photography Dario Barresi, processing Rico Cilliers. CC0.',

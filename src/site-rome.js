@@ -77,7 +77,7 @@ export function build(g){
     loc(a1,0,b1,turn,()=>{
        const high=keep?31:14+7*g.noise(i*.43,29)
        box(0,high*.5,-2.75,w*.98,high,6.81,tint(earth,.75+.33*rnd()))
-       for(let j=0;j<(keep?3:2);j++)arch(0,j*9.16,1.21,1.86,5.72,.81,2.12,stone,'ashlar',0,true)
+       for(let j=0;j<(keep?3:2);j++)arch(0,j*9.16,1.21,1.86,5.72,.81,2.12,stone,'ashlar',0,true,.655)
        box(0,high-.177,-1,w*1.19,1.21,9,stone)
     })
  })

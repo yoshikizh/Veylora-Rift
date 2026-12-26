@@ -8,6 +8,7 @@ import {daylightRig,materials,captureRelief} from './earth-light.js'
 import {details} from './earth-details.js'
 import {sitePaint} from './earth-paint.js'
 import {wildlife} from './earth-garden.js'
+import {fauna} from './earth-fauna.js'
 import {hydrology} from './earth-water.js'
 import {builders} from './earth-craft.js'
 
@@ -135,7 +136,7 @@ export function studio(site,opt){
  }
  function surface(n,size,fn,k='rock',x=0,z=0,d=size){
     const cols=max(4,Math.round(n*(low?.49:mobile?.74:1)))
-    patch(cols,max(5,Math.round(cols*clamp(d/size,.38,1.7))),(a,b)=>{
+    return patch(cols,max(5,Math.round(cols*clamp(d/size,.38,1.7))),(a,b)=>{
        const px=(a-.5)*size+x,pz=(b-.5)*d+z
        const [y,c]=fn(px,pz,a,b)
        return [px,y,pz,c]
@@ -215,8 +216,8 @@ export function studio(site,opt){
     templates.clear();batches.clear()
     scene.updateMatrixWorld()
  }
- function update(time,solar,camera,walking=false){
-    rig.update(time,solar,camera,walking)
+ function update(time,solar,camera,walking=false,subject=null){
+    rig.update(time,solar,camera,walking,subject)
     for(const fn of callbacks)fn(time,camera)
  }
  function dispose(){
@@ -237,6 +238,7 @@ export function studio(site,opt){
  const g={T:graphics,V,C,PI,TAU,s,clamp,lerp,noise,fractal,cos,sin,hypot,abs,max,min,rnd,tint,blend,each,
    mobile,low,scene,u,opt,shape,stamp,loc,box,ball,cyl,line,beam,grid,patch,surface,lathe,ring,rock,
    material,prepare,flush,update,dispose,capture:renderer=>{captureRelief(g,renderer);g.captureBanks?.(renderer)},animate:fn=>callbacks.push(fn),cleanup:fn=>release.push(fn)}
- wildlife(g);hydrology(g);builders(g);details(g,fn=>deferred.push(fn))
+ const defer=fn=>deferred.push(fn)
+ fauna(g,defer);wildlife(g);hydrology(g);builders(g);details(g,defer)
  return g
 }

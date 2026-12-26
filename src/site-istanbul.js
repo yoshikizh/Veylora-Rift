@@ -32,10 +32,11 @@ export function build(g){
  each(4,a=>loc(0,0,-17,a,()=>{
     dome(0,21,16,11.88)
     for(const j of [-1,0,1])dome(j*8.9,16.62,25.51,5.64)
+    const face=29.5+Math.abs(sin(a))
     for(let i=-6;i<=6;i++){
-       for(const y of [1.18,9.31])arch(i*4.39,y,29.87,1.13,3.51,.48,.971,limestone,'marble',.51,true)
-       for(const h of [1.18,9.31])g.panel('screen',i*4.39,h+1.76,29.749,2.211,3.492,0,0,0,1,2)
-       box(2.162+i*4.39,8.317,29.78,.81,16,1.41,stone)
+       for(const y of [1.18,9.31])arch(i*4.39,y,face+.458,1.13,3.51,.48,.971,limestone,'marble',.51,true,face)
+       for(const h of [1.18,9.31])g.panel('screen',i*4.39,h+1.76,face+.277,2.211,3.492,0,0,0,1,2)
+       box(2.162+i*4.39,8.317,face+.28,.81,16,1.41,stone)
     }
  }))
  for(const a of [-1,1]){
@@ -78,10 +79,10 @@ export function build(g){
  for(let j=-3;j<=3;j++)for(const q of [-1,1])g.lamp(28.27*q,.33,38+j*5.27,2.84,0x9b743f)
  for(let i=0;i<4;i++)loc(0,0,-17,i*PI/2,()=>{
     box(0,6.32,30.948,8.98,12.07,1.76,stone,'limestone')
-    arch(0,.4,31.92,2.91,6.12,.63,1.01,stone,'marble',.45,true)
+    arch(0,.4,31.92,2.91,6.12,.63,1.01,stone,'marble',.45,true,31.828)
     g.archStones(0,6.52,32.47,2.904,.63,.248,limestone,'marble',15,.45)
-    g.panel('screen',0,3.389,31.912,5.73,6.096,0,0,0,2,2)
-    for(const a of [-1,1])g.panel('tiles',4.02*a,6.341,31.87,.738,11.73,0,0,0,1,12)
+    g.panel('screen',0,3.389,32.119,5.73,6.096,0,0,0,2,2)
+    for(const a of [-1,1])g.panel('tiles',4.02*a,6.341,31.953,.738,11.73,0,0,0,1,12)
  })
  g.constrain=(x,z)=>{
     const r=Math.max(.001,Math.hypot(x,z-39))

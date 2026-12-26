@@ -432,7 +432,7 @@ export function daylightRig(scene,options){
  const horizon=new T.DirectionalLight(0xb0d4ff,.3)
  horizon.target=key.target
  scene.add(horizon)
- function update(time,hour,camera,walking=false){
+ function update(time,hour,camera,walking=false,subject=null){
    u.earthTime.value=time
    const el=sea?pitch:.56+.695*Math.sin(Math.asin(T.MathUtils.clamp((pitch-.56)/.695,-1,1))+hour*.0121)
    const az=angle+hour*.0098
@@ -444,16 +444,19 @@ export function daylightRig(scene,options){
    key.intensity=sea?2.32:(.21+3.59*rise)*(1-.23*clouds)
    // Use the shadow resolution on the visitor's stretch of ground. Move
    // in texel steps, retaining the full light depth for tall occluders.
-   const extent=walking?radiusWalk:radius
+   const extent=subject?Math.min(14,radius):walking?radiusWalk:radius
    if(shadow.camera.right!==extent){
       Object.assign(shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent})
       shadow.camera.updateProjectionMatrix()
    }
    shadow.normalBias=extent*.00032
    shadow.bias=-.000047*extent/radius
-   if(camera&&walking){
-      camera.getWorldDirection(front)
-      local.copy(camera.position).addScaledVector(front,extent*.41)
+   if(camera&&(walking||subject)){
+      if(subject)local.copy(subject)
+      else{
+         camera.getWorldDirection(front)
+         local.copy(camera.position).addScaledVector(front,extent*.41)
+      }
       const grid=shadow.mapSize.x/(2*extent)
       key.target.position.copy(local).multiplyScalar(grid).round().multiplyScalar(1/grid)
    }else key.target.position.copy(initialCenter)

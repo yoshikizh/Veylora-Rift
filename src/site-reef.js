@@ -78,44 +78,67 @@ export function build(g){
        })
     }
  }
- // One tapering body, separate fins and a hinged forked tail per fish.
- const n=g.mobile?71:153,ob=new T.Object3D(),mat=new T.MeshStandardMaterial({roughness:.38,metalness:.23,side:T.DoubleSide,vertexColors:true})
+ // The school shares scales, a forked tail, dorsal and paired rowing fins.
+ const n=g.mobile?71:153,ob=new T.Object3D()
+ const mat=g.animalMaterial('scales'),fin=g.animalMaterial('fin')
  const skin=g.grid(g.mobile?12:18,g.mobile?22:34,(u,v)=>{
     const a=u*TAU,z=v*1.92-1,r=Math.sin(v*PI)**.63*(1.23-.54*v)+.145*s(v,.78,1)
     const y=cos(a)*r+(v-.55)*.17,band=.5+.5*cos(5.5*PI*v+.62*cos(a))
     const pigment=blend(0x181826,0xfff5db,s(band,.09,.239))
     const eye=Math.hypot((v-.181)*3.92,y-.14)
     const c=eye<.139?0x060d17:eye<.203?0xffedd4:tint(pigment,1.14-.34*y)
-    return [sin(a)*r,y,z,c]
+    return [sin(a)*r,y,z,c,v*1.63,.49+.464*cos(a)]
  },false,true)
  const body=new T.InstancedMesh(skin,mat,n)
- function fins(vertices){
-    const geom=new T.BufferGeometry()
-    geom.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
-    geom.setAttribute('color',new T.Float32BufferAttribute(vertices.map((v,i)=>Math.floor(i/3)%3===1?.38:1),3))
-    geom.computeVertexNormals()
-    const mesh=new T.InstancedMesh(geom,mat,n)
-    mesh.frustumCulled=false;g.scene.add(mesh)
+ function fins(label,w,h,shape){
+    const mesh=new T.InstancedMesh(g.grid(w,h,shape),fin,n)
+    mesh.name='Reef / '+label;mesh.frustumCulled=false;g.scene.add(mesh)
     return mesh
  }
- const tail=fins([0,0,.77,0,.82,1.61,0,0,1.28,0,0,.77,0,-.79,1.62,0,0,1.28])
- const finsMesh=fins([0,.79,-.47,0,1.37,.112,0,.45,.59, 0,-.57,-.32,0,-1.24,.52,0,-.42,.72,
-    1,0,-.41,1.78,-.42,.241,.73,-.29,.32, -1,0,-.41,-1.78,-.42,.241,-.73,-.29,.32])
+ const tail=fins('caudal fin',5,12,(u,v)=>{
+    const k=2*v-1
+    const z=.767+u*(.459+.382*k*k)
+    const edge=1-.64*s(u,.79,1)
+    return [.048*sin(u*PI)*k,k*(.14+.676*u),z,tint(0xffeccb,edge),u,.76*v]
+ })
+ const finsMesh=fins('dorsal and anal fins',5,10,(u,v)=>{
+    const k=2*v-1,t=Math.abs(k),tip=t**1.44
+    const y=k*((.81+.58*sin(PI*(u**.62)))*(k>0?1:.862))
+    const z=-.57+1.26*u+.293*tip+(k>0?0:.13)
+    return [0,y,z,tint(0xfff6dd,1-.65*s(t,.87,1)),t,u]
+ })
+ const pectorals=fins('pectoral fins',14,6,(u,v)=>{
+    const k=2*u-1,a=Math.abs(k),w=.062+.34*sin(PI*a)**.61
+    return [1.843*k,-.32*a+w*(v-.5),.91*a+.73*w*(v-.5),tint(0xffe5bd,1-.48*a),a,v*.34]
+ })
+ body.name='Reef / shoal'
  body.frustumCulled=false;g.scene.add(body)
  const school=Array.from({length:n},(_,i)=>{
     const c=new T.Color([0xf3c340,0x36bbdc,0xe17c28][i%3])
     body.setColorAt(i,c);tail.setColorAt(i,c.clone().multiplyScalar(.92));finsMesh.setColorAt(i,c)
+    pectorals.setColorAt(i,c)
     return [rnd()*TAU,1.51+6.12*rnd(),1+14*rnd(),.13+rnd()*.218]
  })
  animate(t=>{
     for(let i=0;i<n;i++){
        const [a,y,z,r]=school[i],u=a+t*.086,i3=i%3
-       ob.position.set((4+z*.44)*cos(u)+.61*i3,y+.46*sin(2*u+t),z*sin(u)*.54-5.7+3.16*i3)
-       ob.rotation.set(.12*cos(2*u+t),Math.atan2((4+z*.44)*sin(u),-z*.54*cos(u))+.082*sin(7.31*t+i),.116*sin(7*t+i))
+       const x=(4+z*.44)*cos(u)+.61*i3,Z=z*sin(u)*.54-5.7+3.16*i3
+       const height=Math.max(ground(x,Z)+.37+.95*r,y+.46*sin(2*u+t))
+       ob.position.set(x,height,Z)
+       const yaw=Math.atan2((4+z*.44)*sin(u),-z*.54*cos(u))+.079*sin(7.31*t+i)
+       const pitch=.12*cos(2*u+t),roll=.091*sin(7*t+i)
+       ob.rotation.set(pitch,yaw,roll,'YXZ')
        ob.scale.set(.264*r,.494*r,r);ob.updateMatrix();body.setMatrixAt(i,ob.matrix);finsMesh.setMatrixAt(i,ob.matrix)
        ob.translateZ(.77*r);ob.rotation.y+=.437*sin(9.1*t+i);ob.translateZ(-.77*r)
        ob.updateMatrix();tail.setMatrixAt(i,ob.matrix)
+       const stroke=sin(5.6*t+i)
+       ob.rotation.set(pitch,yaw,roll,'YXZ')
+       ob.position.set(x,height,Z);ob.translateZ(-.462*r)
+       ob.scale.set((.246+.044*stroke)*r,.62*r,(.641-.173*stroke)*r)
+       ob.rotateX(.283*cos(5.6*t+i))
+       ob.updateMatrix();pectorals.setMatrixAt(i,ob.matrix)
     }
+    pectorals.instanceMatrix.needsUpdate=true
     body.instanceMatrix.needsUpdate=finsMesh.instanceMatrix.needsUpdate=tail.instanceMatrix.needsUpdate=true
  })
  g.plume(()=>[rnd()*46-23,.45,21-rnd()*48],{count:1627,size:.035,flow:[.21,.89,-.06],alpha:.61,span:16,spread:.39,soft:false,color:0xbeffee})

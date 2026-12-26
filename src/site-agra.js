@@ -1,6 +1,6 @@
 export const config={
  sky:0x3174b5,haze:0xf6ddbf,fog:.00181,soil:0xb9a687,clouds:.21,sun:[.43,.51,.78],radius:119,focus:[0,25,10],
- views:[[.4,9.6,164,0,26,2,39],[-18,13,53,-3,20,25,48],[34,65,48,0,41,0,48]],
+ views:[[.4,9.6,164,0,26,2,39],[-13.9,18.7,57,-.48,20.18,25.45,57],[34,65,48,0,41,0,48]],
  walk:[7.83,111,.1,29,6,5.9,11.8,57,186,.14]
 }
 export function build(g){
@@ -26,49 +26,186 @@ export function build(g){
     for(const j of [-1,1])minaret(43*side,5.86,j*43,43,2.01,pearl)
     steps(side*19,0,55,11,7.73,5.87,24,pearl,'marble',.55)
     for(let j=0;j<13;j++)box(side*31,.44,55+j*10,27,.96,1.38,0x416125,'leaf')
-    loc(side*102,0,-1,-side*PI/2,()=>{
-       box(0,1.84,0,72,4.19,51,red)
-       box(0,10,0,53,16,29,red)
-       for(const x of [-16,0,16]){
-          cupola(x,18,0,x?6:8,x?7:10,pearl,'marble',true)
-          arch(x,4,14.71,4.46,5,.76,1.3,pearl,'marble',.38,true)
-       }
-    })
  }
  water(0,.084,117,10.45,138,0x197d83,.183,.026)
  for(let i=1;i<9;i++)g.splash(0,53+12.24*i,1.48,1.14)
- box(0,21.19,0,48.82,30.72,48.82,pearl,'marble')
- function inset(x,y,z,r,h){
-    arch(x,y,z,r,h,.31,r*.18,0x918574,'marble',.394,0x3b322e)
-    arch(x,y,z+.06,r*1.028,h,.54,r*.176,pearl,'marble',.394)
-    box(x,y+h*.497,z+.078,r*1.39,h,.46,inlay,'marble')
-    arch(x,y,z+.41,r*.486,h*.584,.226,.32,pearl,'marble',.319,0x332d2a)
-    for(const a of [-1,1]){
-       box(x+a*(r+.94),y+.5*(h+1.688*r),z,.133,h+1.688*r,.18,charcoal,'marble')
-       for(let j=0;j<6;j++)ball(x+a*r*.8,y+h+(1+j*.113)*r,z+.09,.193,.205,.076,charcoal,'bronze')
+ // One piece of wall per bay, with a real opening. The spandrels stop at
+ // the arch. The jambs and soffit reach the back wall without a face
+ // hidden immediately behind the grille, even on the small upper arches.
+ const span=19.53,side=25.36,port=10.19,story=15.31,point=.394
+ const warm=0xd7cab2,smoke=0x796c5c
+ function niche(x,y,z,w,height,r,h,depth,kind){
+    const grand=kind==='gate',inner=kind==='door',n=grand?48:32
+    const rim=grand?.512:inner?.277:.243
+    const sandstone=kind==='sandstone'
+    const face=sandstone?red:pearl,finish=sandstone?'limestone':'marble'
+    const key='agra/'+[w,height,r,h,depth,kind].join('/')
+    function contour(u){
+       const a=u*PI,t=-Math.cos(a)
+       return [r*t,h+r*(Math.sin(a)+point*(1-Math.abs(t)))]
     }
-    box(x,y+h+1.688*r,z,r*2.2+1.68,.138,.18,charcoal,'marble')
-    g.panel('screen',x,y+h*.293,z+.376,r*.936,h*.573,0,0,0,2,2)
-    g.archStones(x,y+h,z+.108*r,r*1.027,.536,.131,pearl,'marble',21,.394)
-    for(const q of [-1,1]){
-       const X=x+q*(r+.945)
-       g.panel('inlay',X,y+.5*(h+1.69*r),z+.143,.72,h+r*1.69,0,0,0,1,Math.round(h*.91))
-       for(let i=1;i<=3;i++)g.panel('inlay',x+q*r*.57,y+.196*h*i,z+.33,.174*r,.172*h)
-       for(const sign of [-1,1])box(X+sign*.419,y+.5*(h+1.69*r),z+.113,.069,h+1.69*r,.053,charcoal,'marble')
-    }
-    g.panel('inlay',x,y+h+1.69*r,z+.145,2*r+2.65,.88,0,0,0,Math.round(r*1.93))
+    loc(x,y,z,0,()=>{
+       const part=(name,cols,rows,fn,c,k='marble',reverse=true)=>{
+          const geo=g.shape(key+name,()=>g.grid(cols,rows,fn,reverse))
+          g.stamp(geo,0,0,0,1,1,1,c,k)
+       }
+       const width=w*.5-r
+       for(const a of [-1,1]){
+          box(a*(r+width*.5),height*.5,-depth*.5,width,height,depth,face,finish)
+          box(a*(r+rim*.5),h*.5,.097,rim,h,.268,warm,'marble')
+          box(a*(r+rim+.051),h*.5,.081,.078,h,.139,charcoal,'marble')
+       }
+       part('outer',n,1,(u,v)=>{
+          const [X,Y]=contour(u),high=g.lerp(Y,height,v)
+          return [X,high,0,0xffffff,X,high]
+       },face,finish)
+       part('vault',n,9,(u,v)=>{
+          const [X,Y]=contour(u)
+          return [X,Y,-depth*v,g.tint(0xffffff,.97-.32*v),r*PI*u,depth*v]
+       },warm,'marble',false)
+       // Top and floor of the recess, bounded by the two vertical cheeks.
+       for(const a of [0,height]){
+          if(!a&&y===0)continue // The plinth is the floor of the first storey.
+          if(a&&kind==='bay')continue // The upper sill and roof close these bays.
+          part('sill'+a,1,1,(u,v)=>[(u-.5)*2*r,a,-v*depth,0xffffff,2*r*u,depth*v],warm,'marble',a===0)
+       }
+       g.archStones(0,h,.124,r,rim,.214,pearl,'marble',grand?33:19,point)
+       const trim=Array.from({length:n+1},(_,j)=>{
+          const [X,Y]=contour(j/n),k=(r+rim+.048)/r
+          return [X*k,h+(Y-h)*k,.127]
+       })
+       g.pipe(trim,grand?.061:.039,charcoal,'marble',false,1)
+       if(grand){
+          part('parapet',1,1,(u,v)=>{
+             const Y=g.lerp(2*story,height,v)
+             return [(u-.5)*r*2,Y,-depth,0xffffff,u*r*2,Y]
+          },pearl,'marble',false)
+          // A second doorway is framed by the back wall of the great iwan.
+          // Only the lune above the spring closes the rest of the larger bay.
+          part('lune',n,8,(u,v)=>{
+             const [X,Y]=contour(u)
+             return [X,h+(Y-h)*v,-depth,0xffffff,X,h+(Y-h)*v]
+          },warm)
+          niche(0,0,-depth,2*r,h,3.785,7.63,1.624,'door')
+          g.dressed(0,h-.051,-depth+.24,2*r+.11,.407,.59,pearl,'marble')
+          for(let j=-2;j<=2;j++){
+             const high=3.81-.241*j*j
+             loc(j*2.006,h+.903,-depth+.42,0,()=>{
+                arch(0,0,0,.699,high,.165,.474,pearl,'marble',point,0x262328)
+                g.panel('screen',0,high*.514,-.045,1.371,high*.973,0,0,0,1,2)
+             })
+          }
+          for(const sign of [-1,1])for(let j=0;j<3;j++){
+             const X=sign*5.918,Y=2.85+4.36*j
+             g.panel('inlay',X,Y,-depth+.088,2.42,3.51,0,0,0,1,2)
+             g.panel('inlay',sign*(r-.094),Y,depth*-.54,depth*.764,3.51,-sign*PI/2,0,0,2,2)
+          }
+       }else{
+          // Cut the lattice to the same pointed profile as the opening.
+          part('jali',n,14,(u,v)=>{
+             const [X,Y]=contour(u)
+             return [X,Y*v,-depth,0xffffff,(X+r)/(inner?1.491:1.28),Y*v/1.454]
+          },inner?0xd2c4a9:0xaa9a85,'art/screen')
+          const recess=-depth+.118
+          for(let j=-2;j<=2;j++){
+             const t=j/3,top=h+r*(Math.sqrt(1-t*t)+point*(1-Math.abs(t)))
+             box(t*r,.5*top,recess,inner?.107:.071,top,.162,inner?smoke:pearl,'marble')
+          }
+          for(const t of [.33,.69,1])box(0,t*h,recess+.092,2*r,.107,.071,warm,'marble')
+          if(!inner)rail([-r,.264,-.32],[r,.264,-.32],.94,pearl,'marble',1.11)
+       }
+       const offset=Math.min(w*.5-.275,r+rim+(grand?.77:.459))
+       const bw=grand?.908:Math.min(.464,w-2*offset-.041)
+       const high=height-(grand?1.933:.97)
+       for(const a of [-1,1]){
+          const X=offset*a
+          g.panel('inlay',X,high*.5,.089,bw,high,0,0,0,1,Math.ceil(high/(bw*1.46)))
+          for(const sign of [-1,1])box(X+sign*(bw*.5+.046),high*.5,.074,.052,high,.121,charcoal,'marble')
+          const diameter=r*.394
+          g.panel('rosette',a*r*.725,h+r*1.214,.126,diameter,diameter)
+       }
+       g.panel('inlay',0,high+.5*bw,.129,2*offset+bw,bw,0,0,0,Math.round(2*offset/bw))
+       g.dressed(0,height-.286,.103,w,.461,.586,pearl,'marble')
+       g.dressed(0,.132,.097,w,.264,.432,pearl,'marble')
+    })
  }
- each(4,a=>loc(0,5.86,0,a,()=>{
-    box(0,16.32,26.14,20.17,32.64,5.1,pearl,'marble')
-    inset(0,.06,29.26,7.766,16.64)
-    for(const h of [.62,30.62,32.58])g.dressed(0,h,28.687,20.61,.46,.472,pearl,'marble')
-    for(const n of [-2,-1,0,1,2])g.panel('inlay',n*3.37,-2.389,47.52,3.21,3.19)
+ // Red sandstone flanking buildings. Their front bays use the same
+ // deep arches as the mausoleum, with three drums and corner chhatris.
+ for(const side of [-1,1])loc(side*102,0,-1,-side*PI/2,()=>{
+    const base=3.76
+    box(0,1.792,0,72,3.936,52,red,'limestone')
+    for(const y of [.46,3.315])g.dressed(0,y,0,72.24,.29,52.53,0xe2b992,'marble')
+    steps(0,0,31.59,17.4,5.65,base,18,0xc27b54,'limestone',.63)
+    loc(0,base,0,0,()=>{
+       box(0,7.44,-2.21,53,14.88,25.98,red,'limestone')
+       g.dressed(0,14.91,-2.31,53.84,.443,26.64,pearl,'marble')
+       for(const x of [-17.81,0,17.81]){
+          const r=x?6.266:8.11,h=x?16.284:19.43
+          const w=x?16.42:19.2
+          niche(x,0,x?14.87:17.27,w,h,x?4.383:5.418,x?7.514:9.294,x?3.925:6.325,'sandstone')
+          for(const sign of [-1,1]){
+             const X=x+sign*(w*.5-.179),Z=x?14.86:17.27
+             cyl(X,h*.5,Z,.309,.384,h+.446,pearl,'marble',10)
+             cupola(X,h+.207,Z,.428,1.41,pearl,'marble',true)
+          }
+          const drumY=x?15.951:16.618
+          cyl(x,drumY,0,r*.946,r,2*drumY-14.77*2,0xbf644e,'limestone',24)
+          const cap=2*drumY-14.77
+          ring(x,cap-.33,0,r*.971,.22,pearl,'marble')
+          for(let j=0;j<20;j++)loc(x,cap-1.96,0,j*PI/10,()=>{
+             g.panel('inlay',0,.624,r*.984,1.33,1.248)
+          })
+          cupola(x,cap-.146,0,r,r*1.182,pearl,'marble',true)
+          rail([x-.49*w,h,x?14.79:17.19],[x+.49*w,h,x?14.79:17.19],.768,pearl,'marble',1.39)
+       }
+       for(const a of [-1,1])for(const b of [-1,1]){
+          const X=26*a,Z=13.06*b
+          cyl(X,8.16,Z,1.478,1.756,16.32,0xb25a43,'limestone',8)
+          for(const h of [.49,6.76,13.741,16.27])cyl(X,h,Z,1.89,1.847,.372,pearl,'marble',8)
+          each(8,t=>cyl(X+1.27*Math.sin(t),17.57,Z+1.27*Math.cos(t),.122,.167,2.44,pearl,'marble',8))
+          cyl(X,18.925,Z,1.948,2.016,.41,red,'limestone',8)
+          cupola(X,19.067,Z,1.793,1.92,pearl,'marble',true)
+       }
+       for(const a of [-1,1])loc(26.5*a,0,-2.21,a*PI/2,()=>{
+          for(let k=-2;k<=2;k++)loc(k*4.551,0,0,0,()=>{
+             for(const y of [1.615,8.2]){
+                arch(0,y,.491,1.394,3.179,.313,.663,pearl,'marble',point,0x381d16)
+                g.panel('screen',0,y+1.593,.414,2.748,3.146,0,0,0,2,2)
+             }
+          })
+          for(const h of [.71,7.35,14.11])box(0,h,.117,25.9,.319,.465,pearl,'marble')
+       })
+    })
+ })
+ function paired(w){
+    for(const h of [0,story])niche(0,h,0,w,story,w*.355,7.28,2.17,'bay')
+ }
+ // Chamfered corners carry a second pair of recessed windows on the diagonal.
+ const corners=[[span,side],[side,span],[side,-span],[span,-side],[-span,-side],[-side,-span],[-side,span],[-span,side]]
+ // A raised roof coping keeps the terrace clear of the pier caps.
+ const deck=5.87+2*story
+ g.patch(8,1,(u,v,i)=>[corners[i][0]*v,deck+.124,corners[i][1]*v,pearl],'marble',false,true)
+ g.patch(8,1,(u,v,i)=>[corners[i][0],deck+.124*v,corners[i][1],pearl],'marble',true,true)
+ each(4,a=>loc(0,5.87,0,a,()=>{
+    niche(0,0,side+5.46,2*port,33.11,7.62,16.39,5.46,'gate')
+    for(const n of [-2,-1,0,1,2])g.panel('inlay',n*3.37,-2.39,47.566,3.21,3.19)
     for(const s of [-1,1]){
-       for(const h of [.16,14.9])inset(s*16.207,h,24.83,3.94,6.5)
-       cyl(s*10.265,17,28.311,.462,.47,34,pearl,'marble',8)
-       cupola(s*10.265,34,28.311,.61,1.16,pearl)
+       const x=s*(span+port)*.5
+       loc(x,0,side,0,()=>paired(span-port))
+       for(const [X,Z,H,R] of [[s*port,side+5.42,34.11,.423],[s*span,side,31.38,.302]]){
+          cyl(X,H*.5,Z,R,R*1.03,H,pearl,'marble',12)
+          for(const k of [.057,.47,.91,.976])cyl(X,H*k,Z,R*1.21,R*1.24,.247,warm,'marble',12)
+          cupola(X,H,Z,R*1.34,R*2.41,pearl)
+       }
+       rail([s*port,2*story,side],[s*span,2*story,side],1.187,pearl,'marble',1.43)
     }
-    rail([-24.1,30.72,24.43],[24.1,30.72,24.43],1.21,pearl,'marble',1.94)
+    const p=(side+span)*.5
+    loc(p,0,p,PI/4,()=>{
+       const w=(side-span)*Math.SQRT2
+       paired(w)
+       rail([-.5*w,2*story,0],[.5*w,2*story,0],1.187,pearl,'marble',1.43)
+    })
+    rail([-port,33.11,side+5.39],[port,33.11,side+5.39],.987,pearl,'marble',1.32)
  }))
  cyl(0,39.34,0,13.74,14.5,9.66,pearl,'marble',48)
  for(const h of [36.81,38.2,43.26])ring(0,h,0,14.2,.279,inlay,'marble')

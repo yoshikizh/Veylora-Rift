@@ -42,7 +42,13 @@ export function observation(g,cam,on,stick,refresh,audio){
  function observe(dt){
     settle=Math.max(0,settle-dt*.39)
     const extra=settle*settle*(3-2*settle)
-    const a=yaw+.113*extra,el=tilt+.042*extra
+    let a=yaw+.113*extra
+    const el=tilt+.042*extra
+    if(g.track?.shot===shot){
+       const p=g.track.at(age)
+       focus.set(p.x,p.y+views[shot][4],p.z)
+       a+=p.yaw
+    }
     const lens=Math.min(1.61,Math.max(1,Math.pow(1.35/cam.aspect,.409)))
     // Combine a small dolly with optical zoom to keep stonework and
     // foreground foliage out of the lens on close-up presets.
@@ -84,11 +90,14 @@ export function observation(g,cam,on,stick,refresh,audio){
     const x=stick.x+Number(on('KeyD','ArrowRight'))-Number(on('KeyA','ArrowLeft'))
     const z=stick.z+Number(on('KeyW','ArrowUp'))-Number(on('KeyS','ArrowDown'))
     if(dt>0&&(x||z))ground()
-    cam.near=.071;cam.far=3400;cam.up.set(0,1,0)
+    // Keep depth precision on distant facades during orbit and optical
+    // zoom, while preserving the close focus needed on the walking trail.
+    cam.near=walking?.094:clamp(distance*.006,.084,1.28)
+    cam.far=3400;cam.up.set(0,1,0)
     if(walking)step(dt,x,z)
     else observe(dt)
     cam.updateProjectionMatrix();cam.updateMatrixWorld()
-    g.update(age,solar,cam,walking)
+    g.update(age,solar,cam,walking,!walking&&g.track?.shot===shot?focus:null)
     return {scene:g.scene,force:0,boost:0,quiet:true,ambience,surf:surf*(.92+.08*sin(age*1.8))}
  }
  const api={tick,look,wheel,beat,toggle,next:()=>view(shot+1),view,

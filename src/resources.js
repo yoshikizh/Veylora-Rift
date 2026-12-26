@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {mapFiles} from './map-catalog.js'
-import {paintFiles,siteModels} from './earth-catalog.js'
+import {paintFiles,siteModels,animalMaps} from './earth-catalog.js'
 import {quality} from './quality.js'
 
 // Both builds use the same ids. Keep bytes encoded until the route needs them.
@@ -26,20 +26,16 @@ function read(id) {
 // Do not read, decode or fetch atlas pictures during startup. The small
 // reader keeps the original compressed bytes available for a return visit.
 const firstSolarMap=13
+const atlasNames=[...paintFiles,...siteModels.map(name=>'mesh/'+name),...Object.values(animalMaps)]
 const paintReaders=new Map()
 export function readPaint(name){
- const index=paintFiles.indexOf(name)
- if(index<0)throw Error('Unknown Earth texture '+name)
+ const index=atlasNames.indexOf(name)
+ if(index<0)throw Error('Unknown Earth resource '+name)
  if(!paintReaders.has(name))paintReaders.set(name,read(firstSolarMap+mapFiles.length+index))
  return paintReaders.get(name)()
 }
-
 export function readSiteModel(name){
- const index=siteModels.indexOf(name)
- if(index<0)throw Error('Unknown Earth model '+name)
- const key='mesh/'+name
- if(!paintReaders.has(key))paintReaders.set(key,read(firstSolarMap+mapFiles.length+paintFiles.length+index))
- return paintReaders.get(key)()
+ return readPaint('mesh/'+name)
 }
 
 export function readResources() {

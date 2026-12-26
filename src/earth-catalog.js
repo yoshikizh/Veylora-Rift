@@ -40,7 +40,7 @@ export const destinations=[
   ['agra',27.18,78.04,'heritage',
     ["Taj Mahal","タージ・マハル","泰姬陵"],
     ["Agra · India","アーグラ · インド","印度 · 阿格拉"],
-    ["Follow the reflecting pool to the marble dome framed by four minarets.","水路に沿って進むと、四本のミナレットが白い大理石のドームを囲んでいます。","沿长水池向前，观察白色大理石穹顶与四角宣礼塔的倒影。"]],
+    ["Follow the pool to the great arch. View 2 frames the recessed marble doorway and its lattice screen.","水路に沿って大アーチへ。視点 2 では、奥にある大理石の門と格子細工を間近で見られます。","沿长水池走向主拱门。切到 2 号机位，细看内凹的石拱和门洞深处的花格窗。"]],
   ['ghats',25.31,83.01,'heritage',
     ["Ghats of the Ganges","ガンジス川のガート","恒河石阶"],
     ["Varanasi · India","バラナシ · インド","印度 · 瓦拉纳西"],
@@ -76,7 +76,7 @@ export const destinations=[
   ['sahara',31.15,-4.01,'nature',
     ["Sahara Desert","サハラ砂漠","撒哈拉沙漠"],
     ["Erg Chebbi · Morocco","シェビ砂丘 · モロッコ","摩洛哥 · 舍比沙丘"],
-    ["Compare the wind ripples on the sunlit face with the steep slip face of the next dune.","日なたの風紋と、隣の砂丘の急な斜面を見比べましょう。","对比迎风面的细密风纹和背风面陡峭的沙坡。"]],
+    ["Follow the caravan in view 2. Watch the camels place their feet on the slopes between the dunes.","視点 2 でラクダの隊列を追い、砂丘の斜面を一歩ずつ進む足元を観察しましょう。","切到 2 号机位跟随驼队，看看骆驼怎样沿着沙丘的坡面一步步向前走。"]],
   ['amazon',-3.1,-60.1,'nature',
     ["Amazon Rainforest","アマゾン熱帯雨林","亚马孙雨林"],
     ["Amazonas · Brazil","アマゾナス · ブラジル","巴西 · 亚马孙州"],
@@ -92,7 +92,7 @@ export const destinations=[
   ['antarctica',-64.83,-62.88,'nature',
     ["Antarctic glaciers","南極の氷河","南极冰川"],
     ["Antarctic Peninsula","南極半島","南极半岛"],
-    ["Look for blue fissures in the glacier and penguins on the rocky shore.","氷河の青い割れ目と、岩場に集まるペンギンを探しましょう。","观察冰川断面的蓝色裂缝，在岩滩上寻找企鹅。"]],
+    ["Look for blue fissures in the glacier. View 2 follows a gentoo penguin along the shore.","氷河の青い割れ目を探してみましょう。視点 2 では、岸辺を歩くジェンツーペンギンを追えます。","寻找冰川断面的蓝色裂缝。切到 2 号机位，跟随岸边摇摆前行的巴布亚企鹅。"]],
   ['iceland',63.9,-22.26,'nature',
     ["Icelandic fissures","アイスランドの火山帯","冰岛火山地热"],
     ["Reykjanes · Iceland","レイキャネス · アイスランド","冰岛 · 雷克雅内斯"],
@@ -136,3 +136,4 @@ export const paintSets={
 }
 export const paintFiles=Object.values(paintSets).flat()
 export const siteModels=['liberty']
+export const animalMaps={coat:'dromedary_coat_diff_1k',feather:'penguin_feather_diff_1k'}

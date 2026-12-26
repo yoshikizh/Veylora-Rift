@@ -181,13 +181,13 @@ export function build(g){
     block(x,y-.046,z,r*2.96,.156,.377,stone)
     g.archStones(x,y+h,z+.139,r+.022,width-.023,.091,0xa49f91,'slab',11)
     if(k){
-       g.panel('lattice',x,y+h*.506,z-.082,1.94*r,h*.94,0,0,0,1,1,0xc7b6a7)
+       g.panel('lattice',x,y+h*.506,z+.004,1.94*r,h*.94,0,0,0,1,1,0xc7b6a7)
        for(let i=-2;i<=2;i++){
           const dx=i*r*.352
           const top=h+Math.sqrt(r*r-dx*dx)-.026
-          box(x+dx,y+top*.5,z-.056,.037,top,.046,0x503327,'timber')
+          box(x+dx,y+top*.5,z+.076,.037,top,.064,0x503327,'timber')
        }
-       box(x,y+h*.71,z-.027,r*1.99,.062,.06,wood,'timber')
+       box(x,y+h*.71,z+.126,r*1.99,.062,.092,wood,'timber')
     }
  }
  function pavilion(){
@@ -195,7 +195,7 @@ export function build(g){
     box(0,5.532,0,6.55,.326,6.14,kerb,'slab')
     for(let face=0;face<4;face++)loc(0,0,0,face*PI*.5,()=>{
        const w=face%2?2.91:3.105,z=face%2?3.105:2.91
-       for(let i=-1;i<=1;i++)openingFrame(i*w*.596,5.97,z+.125,.477,1.235,true)
+       for(let i=-1;i<=1;i++)openingFrame(i*w*.596,5.97,z+.196,.477,1.235,true)
        box(0,8.196,z+.097,2*w+.28,.187,.286,wood,'timber')
        box(0,8.427,z+.217,2*w+.68,.097,.471,shadow,'slab')
        for(let i=-3;i<=3;i++){
@@ -236,10 +236,10 @@ export function build(g){
           // Recessed arched openings on all exterior faces.
           loc(0,0,0,q===1?0:PI,()=>{
              portal()
-             for(const t of sides)openingFrame(t*3.78,1.24,5.32,.54,1.17,false)
+             for(const t of sides)openingFrame(t*3.78,1.24,5.398,.54,1.17,false)
           })
           loc(0,0,0,q*PI*.5,()=>{
-             for(let i=-1;i<=1;i++)openingFrame(i*3.08,1.24,5.92,.54,1.17,false)
+             for(let i=-1;i<=1;i++)openingFrame(i*3.08,1.24,5.998,.54,1.17,false)
           })
        }
        patch(42,17,(a,b)=>{

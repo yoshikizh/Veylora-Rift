@@ -1,7 +1,7 @@
 // Restore missing development assets from the standalone release. The resource
 // paths are fixed here. No HTML or downloaded code is executed by this tool.
 import assert from 'node:assert/strict'
-import {paintFiles,siteModels} from '../src/earth-catalog.js'
+import {paintFiles,siteModels,animalMaps} from '../src/earth-catalog.js'
 import {mapFiles} from '../src/map-catalog.js'
 import {packPng} from './litepng.mjs'
 import {packJpeg} from './jpeg.mjs'
@@ -18,7 +18,8 @@ export const resources = [
   ...['color', 'normal', 'arm'].map(n => 'cabin/KITE_Deck_' + n + '.jpg'),
   'audio/nadir.mp3', ...['earth','ocean','clouds','night',...mapFiles].map(id=>'planets/'+id+'.jpg'),
   ...paintFiles.map(id=>'earth/'+id+'.jpg'),
-  ...siteModels.map(id=>'models/'+id+'.glb')
+  ...siteModels.map(id=>'models/'+id+'.glb'),
+  ...Object.values(animalMaps).map(id=>'earth/'+id+'.jpg')
 ]
 const filename = i => join(root, 'public', resources[i])
 const marker = i => '<script id="vr-' + i + '" type="application/octet-stream">'
