@@ -35,6 +35,24 @@ function credits(version) {
     'Dario Barresi: https://polyhaven.com/a/white_marble',
     'Charlotte Baglioni: https://polyhaven.com/a/leafy_grass',
     'Rico Cilliers: https://polyhaven.com/a/tree_small_02',
+    'Rob Tuytel — https://polyhaven.com/a/snow_02',
+    'Amal Kumar — https://polyhaven.com/a/dark_rock_02',
+    'Rob Tuytel — https://polyhaven.com/a/sandstone_cracks',
+    'Charlotte Baglioni — https://polyhaven.com/a/sand_03',
+    'Dimitrios Savva — https://polyhaven.com/a/old_sandstone_02',
+    'Rob Tuytel — https://polyhaven.com/a/sandstone_blocks_04',
+    'Dimitrios Savva — https://polyhaven.com/a/mossy_sandstone',
+    'Rob Tuytel — https://polyhaven.com/a/mossy_rock',
+    'Dario Barresi, Dimitrios Savva — https://polyhaven.com/a/leaves_forest_ground',
+    'Rob Tuytel — https://polyhaven.com/a/coral_ground_02',
+    'Charlotte Baglioni — https://polyhaven.com/a/stone_tiles_02',
+    'Rob Tuytel — https://polyhaven.com/a/roof_slates_02',
+    'Amal Kumar — https://polyhaven.com/a/red_plaster_weathered',
+    'Rob Tuytel — https://polyhaven.com/a/metal_plate_02',
+    'Rob Tuytel — https://polyhaven.com/a/rock_06',
+    'Statue of Liberty 3D Scan by Metron3D, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/',
+    'https://sketchfab.com/3d-models/statue-of-liberty-3d-scan-8e808365b5a6453497826b114b02f155',
+    'https://zenodo.org/records/10355435 — cropped, aligned, smoothed, decimated, retextured and relit for the atlas.',
     'Earth day: Blue Marble Next Generation, July 2004, Reto Stockli, NASA GSFC. Night: NASA Earth Observatory, Black Marble 2016.',
     'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/',
     'https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/',
@@ -140,7 +158,7 @@ async function webPage(source) {
     assert(start>=0&&end>start)
     const data=Buffer.from(html.slice(start+tag.length+1,end),'base64')
     let small=data
-    if(name.endsWith('.glb')){
+    if(name.endsWith('.glb')&&i<2){
       const model=readModel(gunzipSync(data))
       for(const v of model.views){
         const mime=v.image?.mimeType

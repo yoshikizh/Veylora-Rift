@@ -5,6 +5,7 @@ import {quality} from './quality.js'
 import {seeded} from './dynamics.js'
 import {noise,fractal} from './relief.js'
 import {daylightRig,materials,captureRelief} from './earth-light.js'
+import {details} from './earth-details.js'
 import {sitePaint} from './earth-paint.js'
 import {wildlife} from './earth-garden.js'
 import {hydrology} from './earth-water.js'
@@ -39,7 +40,7 @@ export function studio(site,opt){
  const scene=new T.Scene()
  scene.name='Earth / '+site.id
  const rig=daylightRig(scene,opt),{u}=rig,paint=sitePaint(),material=materials(u,paint)
- const templates=new Map(),batches=new Map(),callbacks=[],release=[]
+ const templates=new Map(),batches=new Map(),callbacks=[],release=[],deferred=[]
  const mobile=quality.mobile,low=quality.modest
  const object=new T.Object3D(),white=new C(0xffffff)
  const label=geom=>geom.userData.shape||'bespoke'
@@ -168,7 +169,9 @@ export function studio(site,opt){
     stamp(geo,x,y,z,w,h,d,c,k,yaw)
  }
 
- function prepare(){
+ async function prepare(){
+    await Promise.all(deferred.map(fn=>fn()))
+    deferred.length=0
     return paint.load(new Set(Array.from(batches.values(),b=>b.finish)))
  }
  function flush(){
@@ -178,8 +181,10 @@ export function studio(site,opt){
     // A hand-unwrapped strip keeps the metre scale it had before merging.
     // Projected curves share a separate batch with no UV attribute.
     for(const {geom,finish,list} of batches.values()){
-       const mode=geom.userData.metric?1:geom.type==='BoxGeometry'||geom.type==='RoundedBoxGeometry'?2:0
-       if(list.length<4&&mode!==2&&finish!=='bough'&&finish!=='forest'){
+       const box=geom.type==='BoxGeometry'||geom.type==='RoundedBoxGeometry'
+       const drum=finish==='glass'&&geom.type==='CylinderGeometry'
+       const mode=geom.userData.metric?1:box?2:drum?3:0
+       if(list.length<4&&mode<2&&finish!=='bough'&&finish!=='forest'){
           const key=finish+'/'+mode
           if(!pieces.has(key))pieces.set(key,{name:finish,mode,parts:[]})
           const {parts}=pieces.get(key)
@@ -210,8 +215,8 @@ export function studio(site,opt){
     templates.clear();batches.clear()
     scene.updateMatrixWorld()
  }
- function update(time,solar,camera){
-    rig.update(time,solar)
+ function update(time,solar,camera,walking=false){
+    rig.update(time,solar,camera,walking)
     for(const fn of callbacks)fn(time,camera)
  }
  function dispose(){
@@ -226,12 +231,12 @@ export function studio(site,opt){
     for(const fx of release)fx()
     for(const res of owned)res.dispose()
     scene.clear()
-    release.length=callbacks.length=0
+    release.length=callbacks.length=deferred.length=0
     batches.clear();templates.clear()
  }
  const g={T:graphics,V,C,PI,TAU,s,clamp,lerp,noise,fractal,cos,sin,hypot,abs,max,min,rnd,tint,blend,each,
    mobile,low,scene,u,opt,shape,stamp,loc,box,ball,cyl,line,beam,grid,patch,surface,lathe,ring,rock,
-   material,prepare,flush,update,dispose,capture:renderer=>captureRelief(g,renderer),animate:fn=>callbacks.push(fn),cleanup:fn=>release.push(fn)}
- wildlife(g);hydrology(g);builders(g)
+   material,prepare,flush,update,dispose,capture:renderer=>{captureRelief(g,renderer);g.captureBanks?.(renderer)},animate:fn=>callbacks.push(fn),cleanup:fn=>release.push(fn)}
+ wildlife(g);hydrology(g);builders(g);details(g,fn=>deferred.push(fn))
  return g
 }

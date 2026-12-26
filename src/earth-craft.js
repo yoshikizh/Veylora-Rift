@@ -39,6 +39,11 @@ export function builders(g){
        const [x,y,z]=a.map((v,j)=>lerp(v,b[j],i/n))
        box(x,y+h*.47,z,.232*h,.94*h,.232*h,c,k)
        cyl(x,y+h,z,.079*h,.167*h,.19*h,c,k,8)
+       if(k==='marble'){
+          cyl(x,y+.083*h,z,.14*h,.207*h,.166*h,c,k,8)
+          lathe(x,y+h*1.03,z,[[.092*h,0],[.17*h,.073*h],[.116*h,.193*h],[.025*h,.251*h]],c,k,10,5)
+          box(x,y+.853*h,z,.249*h,.073*h,.249*h,tint(c,.87),k)
+       }
        if(i<n){
           const p=a.map((v,j)=>lerp(v,b[j],(i+.5)/n))
           beam(lift(p,.17),lift(p,.7),h*.111,h*.122,c,k)
@@ -56,6 +61,9 @@ export function builders(g){
        [.972,.882],[.986,.907],[1.24,.941],[1.25,.961],[1.41,.969],[1.41,1]]
     lathe(x,y,z,prof.map(([a,b])=>[r*a,h*b]),c,k,flutes?(mobile?40:80):14,flutes?20:0)
     box(x,y+h*.984,z,r*2.89,h*.047,r*2.89,c,k)
+    if(flutes){
+       for(const [a,b] of [[.1,1.02],[.875,.96],[.902,1.02],[.956,1.22]])ring(x,y+h*a,z,b*r,.036*r,tint(c,.84),k)
+    }
  }
  function cupola(x,y,z,r,high,c,k='marble',onion=false,tip=true){
     const shape=onion?[[.84,0],[.95,.03],[.848,.07],[.967,.2],[1,.34],[.97,.449],[.82,.61],[.62,.74],[.349,.839],[.152,.921],[.066,1]]:
@@ -100,9 +108,23 @@ export function builders(g){
           return side?[x+sign*lerp(half,ridge,v),b,z+(1-v)*a*depth]:
              [x+a*lerp(half,ridge,v),b,z+sign*depth*(1-v)]
        }
-       patch(24,8,(a,b)=>[...roof(a,b),tint(c,.82+.19*cos(48*PI*a)+.139*b)],'tile',false)
+       const ribs=min(mobile?56:108,Math.max(16,Math.round(W*4.1)))
+       const long=side?half-ridge:depth
+       patch(ribs*2,mobile?9:15,(a,b,i)=>{
+          const [X,Y,Z]=roof(a,b)
+          const edge=1-s(b,.78,1)
+          const lip=i%2?.048*edge:0
+          return [X,Y+lip,Z,tint(c,(i%2?1.04:.85)+.088*b),2*W*a,b*Math.hypot(long,h)]
+       },'tile',side?sign>0:sign<0)
+       if(h>3.1){
+          for(let j=0;j<ribs;j++){
+             const p=roof((j+.5)/ribs,0),q=roof((j+.5)/ribs,.081)
+             line(p,q,.124,tint(c,1.18),'tile',mobile?6:9)
+             g.ball(p[0],p[1]-.034,p[2],.137,.155,.137,tint(c,.84),'tile')
+          }
+       }
        for(let j=0;j<14;j++)beam(roof(j/14,0),roof((j+1)/14,0),h*.104,h*.091,wood,'timber')
-       const n=min(mobile?12:32,Math.round(W*1.78))
+       const n=h>3.1?0:min(mobile?14:32,Math.round(W*2.16))
        for(let i=0;i<n;i++){
           const a=(i+.5)/n
           const p=roof(a,0),q=roof(a,.16)
@@ -116,6 +138,10 @@ export function builders(g){
        }
     }
     box(x,y+h,z,2*ridge+.2*h,.124*h,.161*h,c,'tile')
+    for(const q of [-1,1]){
+       line([x+q*(ridge+.068*h),y+h,z],[x+q*(ridge+.107*h),y+1.194*h,z],h*.103,c,'tile',9,h*.053)
+       g.ball(x+q*(ridge+.059*h),y+1.117*h,z,.075*h,.107*h,.079*h,tint(c,1.12),'tile')
+    }
  }
 
  function houses(n,inner,outer,height,style='town',keep=()=>true,ground=()=>0){
@@ -127,12 +153,31 @@ export function builders(g){
        const c=tall?blend(0x526473,0xc7d7df,rnd()):blend(0xa48867,0xf5e3c1,rnd())
        const y=ground(x,z),az=Math.round(a*4)/4
        loc(x,y,z,az,()=>{
-          box(0,h*.419,0,w,1.16*h,w*.78,c,tall?'glass':oriental?'plaster':'frontage')
           if(tall){
-             box(0,h*.865,0,w*1.04,.062*h,w*.81,0x8f989e,'steel')
-             box(0,h*1.03,0,w*.67,.09*h,w*.64,tint(c,.68),'steel')
-             if(i%3===0)cyl(0,h*1.106,0,.024*w,.039*w,h*.244,0x7b8688,'steel',6)
+             // Change the silhouette as well as the glazing. A podium, a
+             // setback and a crown give the skyline depth from harbour level.
+             const band=i%6,drum=band===1,steps=band===2||band===4
+             const frame=0x98a4af
+             box(0,h*.033,0,w*1.26,h*.25,w*1.08,tint(c,.73),'frontage')
+             if(drum){
+                cyl(0,h*.542,0,w*.442,w*.442,h*.92,c,'glass',20)
+                for(const y of [.294,.632,.813,.99])cyl(0,y*h,0,.454*w,.454*w,h*.014,frame,'steel',20)
+             }else{
+                box(0,h*(steps?.422:.534),0,w,h*(steps?.629:.932),w*.78,c,'glass')
+                if(steps)for(let j=0;j<3;j++){
+                   const b=1-.11*j
+                   box((j-1)*w*.063,(.776+.091*j)*h,0,w*b*.91,h*.094,w*b*.74,tint(c,.77+j*.114),'glass')
+                   box((j-1)*w*.063,(.821+.091*j)*h,0,.93*w*b,h*.016,.76*w*b,frame,'steel')
+                }
+                if(band===3||band===5)for(const a of [-1,1])for(const b of [-1,1]){
+                   box(w*a*.45,.575*h,b*w*.393,.037*w,.921*h,.036*w,frame,'steel')
+                }
+                if(!steps)box(0,h*.865,0,w*1.04,.032*h,w*.81,frame,'steel')
+             }
+             box(0,h*1.024,0,w*.582,.069*h,w*.476,tint(c,.68),'steel')
+             if(i%3===0)cyl(0,h*1.106,0,.017*w,.023*w,h*.244,0x7b8688,'steel',6)
           }else{
+             box(0,h*.419,0,w,1.16*h,w*.78,c,oriental?'plaster':'frontage')
              const col=oriental?0x984629:blend(0x824d39,0x9c8981,rnd())
              if(!oriental&&i%3!==0){
                 box(0,h*.964,0,w*1.036,.042*h,.81*w,tint(c,.74),'ashlar')

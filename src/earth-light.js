@@ -2,6 +2,7 @@ import * as T from 'three'
 import {quality} from './quality.js'
 import {mineralImages} from './geology.js'
 import {rockMap} from './landforms.js'
+import {surfaces,photoLayer} from './earth-surfaces.js'
 import {bounce} from './daylight.js'
 
 // Shared meter-based material library. Blocks can be batched without stretching
@@ -14,6 +15,8 @@ const finishes={
  lava:[.87,.04], linen:[.9,0], steel:[.39,.71], coral:[.71,0], gold:[.27,.74], frontage:[.84,.03],
  brick:[.81,0], slab:[.79,0], bough:[.87,0], forest:[.87,0]
 }
+for(const [name,params] of Object.entries(surfaces))finishes[name]=[params.rough,params.metal]
+const type=Object.fromEntries(Object.keys(finishes).map((name,k)=>[name,k]))
 const stonework=`
  vec3 p=groundPoint;
  vec3 N=normalize(groundNormal);
@@ -83,13 +86,15 @@ const stonework=`
    vec2 tile=uv*vec2(5.8,3.1);
    float fade=1.-smoothstep(.13,.63,length(fwidth(tile)));
    float seam=abs(sin(3.14159*tile.x))*(.89+.11*fract(tile.y));
-   tint*=1.+fade*(.48*seam-.32);
-   normalSlope=vec2(.28*sin(6.28318*tile.x),.08*sin(6.28318*tile.y))*fade;
+   normalUV=tile/vec2(8.,6.);
+   vec3 ceramic=texture2D(surfaceColor,normalUV).rgb;
+   tint*=.76+.58*dot(ceramic,vec3(.35,.53,.12))+fade*(.29*seam-.16);
+   shine=.08*ceramic.r;
+   normalSlope=(vec2(.26*sin(6.28318*tile.x),.071*sin(6.28318*tile.y))+.49*(texture2D(surfaceNormal,normalUV).rg*2.-1.))*fade;
  }else if(finish==18){
    // Recessed windows, pale surrounds and projecting stone cornices at
    // city-block distances. Keep the distant skyline free of subpixel bars.
-   vec2 axis=vec2(N.z,-N.x)/max(.01,length(N.xz));
-   vec2 floors=vec2(dot(p.xz,axis)/2.99,p.y/3.41);
+   vec2 floors=vec2(uv.x/2.99,p.y/3.41);
    vec2 extent=fwidth(floors);
    float scale=1.-smoothstep(.18,1.18,max(extent.x,extent.y));
    vec2 pane=abs(fract(floors)-.5);
@@ -100,19 +105,26 @@ const stonework=`
    float nightLamp=smoothstep(.56,.71,texture2D(detailMap,floor(floors)*.146).r);
    float side=1.-smoothstep(.18,.41,abs(N.y));
    float opening=side*scale*windowMask*(.67+.33*slit);
-   albedo=mix(albedo,vec3(.057,.078,.092),opening);
+   vec3 front=texture2D(surfaceColor,vec2(floors.x,-floors.y)*.25).rgb;
+   albedo*=mix(vec3(1.),.26+front*.91,side);
+   albedo=mix(albedo,vec3(.057,.078,.092),opening*.46);
    tint*=.99+scale*side*(.12*trim-.28*line)-.17*side*(1.-scale);
    localGlow=vec3(1.04,.43,.13)*opening*nightLamp*(1.-smoothstep(.01,.33,dayDir.y));
  }else if(finish==8){
-   vec2 panes=vec2(dot(p.xz,vec2(N.z,-N.x)),p.y)/vec2(1.68,2.98);
+   vec2 panes=vec2(uv.x,p.y)/vec2(2.79,3.94);
+   vec3 glass=texture2D(surfaceColor,panes*.25).rgb;
    vec2 a=abs(fract(panes)-.5);
    float louver=(1.-smoothstep(.419,.5,max(a.x,a.y)))*(1.-smoothstep(.2,.9,length(fwidth(panes))));
    float office=texture2D(detailMap,(floor(panes)+.5)*.0351).r;
    vec3 R=reflect(normalize(p-cameraPosition),N);
-   albedo=mix(albedo,skyFog*(.43+.29*R.y),.17+.45*louver*office);
+   float brokenCloud=texture2D(detailMap,.31*R.xz/(.58+abs(R.y))+earthTime*.00013).r;
+   vec3 mirror=mix(skyFog,zenith,smoothstep(-.07,.6,R.y));
+   mirror=mix(mirror,skyFog*1.36,smoothstep(.41,.72,brokenCloud)*.53);
+   mirror*=.52+.39*smoothstep(-.32,.02,R.y);
+   albedo=mix(albedo*(.53+1.23*glass),mirror,.21+.44*louver*office);
    tint=(.51+.68*louver)*(.83+.37*office);
    shine=.11*louver;
-   localGlow=vec3(1.21,.61,.23)*louver*smoothstep(.615,.755,office)*(1.-smoothstep(.0,.34,dayDir.y));
+   localGlow=vec3(1.21,.61,.23)*louver*(.76+.54*glass)*smoothstep(.615,.755,office)*(1.-smoothstep(.0,.34,dayDir.y));
  }else if(finish==9){
    float scatter=pow(abs(dot(normalize(p-cameraPosition),dayDir)),3.);
    localGlow=albedo*(.13+.46*scatter)*smoothstep(-.05,.41,dayDir.y);
@@ -136,16 +148,18 @@ const stonework=`
    float slopeRock=1.-smoothstep(.33,.86,abs(N.y)+.32*(weather.r-.5));
    albedo=mix(albedo,bedrock*vec3(.73,.78,.69),slopeRock*.78);
  }else if(finish==11){
-   float ripple=.5+.5*sin(23.*p.x+5.03*p.z+7.04*weather.r+2.9*sand.r);
+   float phase=17.*p.x+4.26*p.z+5.2*weather.r+1.7*sand.r;
+   float ripple=.5+.5*sin(phase);
    float wash=smoothstep(.25,.74,sand.r)*(1.-smoothstep(15.,82.,range));
-   tint=.75+.41*weather.r+.15*fleck.b+.15*(ripple-.51)*wash;
-   normalSlope=vec2(.042,.009)*(ripple-.5)*wash;
+   tint=.752+.43*weather.r+.081*fleck.r+.09*(ripple-.51)*wash;
+   normalSlope=vec2(.137,.032)*cos(phase)*wash*(1.-smoothstep(.92,2.71,fwidth(phase)));
  }else if(finish==16){
    float spots=1.-smoothstep(.03,.32,sand.g);
    tint*=.72+.54*fleck.r+.14*spots;
  }else{
    tint=.856+.22*weather.r+.14*sand.b;
  }
+ ${photoLayer(type)}
  float shade=0.;
  vec3 deltaPos=p-contactArea.xyz;
  float radius=max(.1,contactArea.w);
@@ -170,7 +184,14 @@ const stonework=`
     tint*=1.-shade*(.16+.29*max(0.,geomN.y));
  }
  float cloud=texture2D(detailMap,p.xz*.00138+vec2(earthTime*.0016,-earthTime*.00054)).r;
- tint*=1.-.17*smoothstep(.51,.72,cloud);
+ tint*=1.-(.11+.26*cloudCover)*smoothstep(.67-.28*cloudCover,.87-.28*cloudCover,cloud);
+ if(bankHeight>-999.&&immersed<.5){
+    float fringe=p.y-bankHeight-.098*(sand.r-.49)-.029*sin(earthTime*1.54+p.x*.11);
+    float wet=1.-smoothstep(-.068,.38,fringe);
+    tint*=1.-.31*wet;
+    shine+=wet*.27;
+    albedo=mix(albedo,albedo*vec3(.8,.97,1.02),wet);
+ }
  if(immersed>.5){
    vec2 at=p.xz*.19+p.y*vec2(.058,.031);
    vec4 ca=texture2D(detailMap,at+vec2(.03,-.015)*earthTime);
@@ -199,6 +220,15 @@ export function materials(u,paint){
  return (name,painted,projection=0)=>{
    const id=name+Number(painted)+projection
    if(library.has(id))return library.get(id)
+   if(name.startsWith('art/')){
+      const [map,bump,glow]=paint.get(name)
+      const mat=new T.MeshStandardMaterial({vertexColors:painted,roughness:.59,metalness:.083,
+         side:T.DoubleSide,map:map||null,normalMap:bump||null,alphaTest:.37,alphaToCoverage:true})
+      mat.name='Earth / '+name
+      if(glow&&map){mat.emissive.setScalar(glow);mat.emissiveMap=map}
+      library.set(id,mat)
+      return mat
+   }
    if(!Object.hasOwn(finishes,name))throw new Error('Unknown Earth material '+name)
    const [roughness,metalness]=finishes[name]
    const mat=new T.MeshStandardMaterial({vertexColors:painted,roughness,metalness,side:T.DoubleSide})
@@ -232,18 +262,23 @@ export function materials(u,paint){
       library.set(id,mat)
       return mat
    }
-   mat.customProgramCacheKey=()=>'earth-surface-2'
-   const kind=Object.keys(finishes).indexOf(name)
+   mat.customProgramCacheKey=()=>'earth-surface-3'
+   const kind=type[name],scan=surfaces[name]
    mat.onBeforeCompile=shader=>{
      const fallback=u.detailMap.value
      Object.assign(shader.uniforms,u,{finish:{value:kind},projectionMode:{value:projection},
-       surfaceColor:{value:photo||fallback},surfaceNormal:{value:gl||fallback},surfaceMask:{value:arm||fallback}})
+       scaleKey:{value:new T.Vector4(...(scan?.layer||[0,0,1,0]))},projectStone:{value:!!scan?.wrap},
+       mapRelief:{value:scan?.strength||0},
+       surfaceColor:{value:photo||fallback},surfaceNormal:{value:gl||fallback},surfaceMask:{value:arm?.isTexture?arm:fallback}})
      const vars='varying vec3 groundPoint,groundNormal; varying vec2 stoneUV; uniform int projectionMode;\n'
      shader.vertexShader=vars+'uniform float earthTime;uniform int finish;\n'+shader.vertexShader.replace('#include <project_vertex>',`
        vec4 absolutePoint=vec4(transformed,1.);
        stoneUV=projectionMode==1?uv:vec2(0.);
        #ifdef USE_INSTANCING
          absolutePoint=instanceMatrix*absolutePoint;
+         if(projectionMode==3){
+            stoneUV=uv*vec2(6.283185*length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
+         }
          if(projectionMode==2){
             // Work in the block's unrotated metric frame even on a bend.
             vec3 q=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
@@ -263,9 +298,12 @@ export function materials(u,paint){
      shader.fragmentShader=vars+`
        uniform sampler2D detailMap,quarry,quarryNormal,contactMap;
        uniform sampler2D surfaceColor,surfaceNormal,surfaceMask;
+       uniform vec4 scaleKey;
+       uniform bool projectStone;
+       uniform float mapRelief;
        uniform vec4 contactArea;
-       uniform vec3 dayDir,skyFog;
-       uniform float earthTime,immersed;
+       uniform vec3 dayDir,skyFog,zenith;
+       uniform float earthTime,immersed,bankHeight,cloudCover;
        uniform int finish;
      `+shader.fragmentShader
        .replace('#include <color_fragment>','#include <color_fragment>\n'+stonework)
@@ -301,6 +339,13 @@ const atmosphere=`
    float cloud=smoothstep(.69-cloudCover*.46,.827-cloudCover*.46,vapour)*smoothstep(.003,.14,y);
    vec3 white=mix(skyFog*.63,vec3(1.54,1.56,1.62)*(.08+light),smoothstep(.21,.60,streak+.33*cover-.35*cloud));
    white=mix(white,warm*(.61+1.26*streak),.67*red);
+   float flank=texture2D(detailMap,cloudUV*.42+dayDir.xz*.033).r;
+   float rim=smoothstep(.19,.82,cloud)*(1.-smoothstep(.74,1.,cloud));
+   white*=.91+.27*smoothstep(-.034,.053,cover-flank);
+   white+=warm*light*rim*(.22+1.27*pow(sun,19.));
+   vec2 highUV=cloudUV*vec2(.58,1.97)+.089*cover+.0014*earthTime;
+   float cirrus=smoothstep(.57,.77,texture2D(detailMap,highUV).r)*smoothstep(.004,.3,y);
+   col=mix(col,mix(skyFog,warm,.48*red),cirrus*(.11+.28*cloudCover)*light);
    col=mix(col,white,cloud*.94);
     if(light<.96){
        // Fine high-altitude stars emerge through breaks in the cloud layer.
@@ -361,7 +406,7 @@ export function daylightRig(scene,options){
     contactMap:{value:rockMap()},contactArea:{value:new T.Vector4(0,0,0,0)},
     detailMap:{value:rockMap()},quarry:{value:mineralImages()?.[0]||rockMap()},
     quarryNormal:{value:mineralImages()?.[1]||rockMap()},
-    cloudCover:{value:clouds},immersed:{value:sea?1:0}}
+    bankHeight:{value:-1000},cloudCover:{value:clouds},immersed:{value:sea?1:0}}
  scene.environment=bounce({sky,mist:haze,soil:[soil,soil]})
  scene.fog=new T.FogExp2(haze,fog)
  const skyMat=new T.ShaderMaterial({uniforms:u,depthWrite:false,side:T.BackSide,
@@ -381,7 +426,13 @@ export function daylightRig(scene,options){
  shadow.normalBias=.00041*radius;shadow.bias=-.000052;shadow.radius=1.56
  scene.add(skyMesh,key,fill,key.target)
  const angle=Math.atan2(initial.x,initial.z),pitch=Math.asin(initial.y)
- function update(time,hour){
+ const initialCenter=key.target.position.clone(),front=new T.Vector3(),local=new T.Vector3()
+ const coolFill=new T.Color(0xbdd8ff),amberFill=new T.Color(0xffbc8a)
+ const radiusWalk=Math.min(radius,Math.max(24,Math.min(radius*.51,62)))
+ const horizon=new T.DirectionalLight(0xb0d4ff,.3)
+ horizon.target=key.target
+ scene.add(horizon)
+ function update(time,hour,camera,walking=false){
    u.earthTime.value=time
    const el=sea?pitch:.56+.695*Math.sin(Math.asin(T.MathUtils.clamp((pitch-.56)/.695,-1,1))+hour*.0121)
    const az=angle+hour*.0098
@@ -391,9 +442,28 @@ export function daylightRig(scene,options){
    scene.fog.color.copy(air)
    key.color.lerpColors(high,low,tint)
    key.intensity=sea?2.32:(.21+3.59*rise)*(1-.23*clouds)
+   // Use the shadow resolution on the visitor's stretch of ground. Move
+   // in texel steps, retaining the full light depth for tall occluders.
+   const extent=walking?radiusWalk:radius
+   if(shadow.camera.right!==extent){
+      Object.assign(shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent})
+      shadow.camera.updateProjectionMatrix()
+   }
+   shadow.normalBias=extent*.00032
+   shadow.bias=-.000047*extent/radius
+   if(camera&&walking){
+      camera.getWorldDirection(front)
+      local.copy(camera.position).addScaledVector(front,extent*.41)
+      const grid=shadow.mapSize.x/(2*extent)
+      key.target.position.copy(local).multiplyScalar(grid).round().multiplyScalar(1/grid)
+   }else key.target.position.copy(initialCenter)
    key.position.copy(key.target.position).addScaledVector(dir,2.63*radius)
-   fill.intensity=.22+(.63+.39*clouds)*rise
-   scene.environmentIntensity=.102+.41*rise
+   horizon.position.set(-dir.x,.3,-dir.z).multiplyScalar(radius).add(key.target.position)
+   horizon.intensity=(sea?.05:.13+.19*clouds)*rise
+   fill.color.lerpColors(coolFill,amberFill,tint*.4).lerp(night,(1-rise)*.53)
+   if(sea)fill.color.setHex(0x6ef5ff)
+   fill.intensity=.17+(.52+.37*clouds)*rise
+   scene.environmentIntensity=.083+.39*rise
    return u
  }
  update(0,0)

@@ -74,7 +74,7 @@ export function build(g){
  for(let i=0;i<(mobile?100:196);i++){
     const z=-170+251*rnd(),x=center(z)+(rnd()>.5?1:-1)*(9+42*rnd())
     const w=1.7+4*rnd()
-    g.rock(x,height(x,z)-.78,z,w,w*(.81+.56*rnd()),1.53*w,blend(0x514f43,0x807869,rnd()),'rock',rnd()*PI,2)
+    g.rock(x,height(x,z)-.78,z,w,w*(.81+.56*rnd()),1.53*w,blend(0x514f43,0x807869,rnd()),'lichen',rnd()*PI,2)
  }
 
  // Running masonry with its own metre-space UVs. No intersecting wall
@@ -179,7 +179,9 @@ export function build(g){
     const width=r*.31
     arch(x,y,z,r,h,width,.242,0x9b978d,'slab',0,0x15191a)
     block(x,y-.046,z,r*2.96,.156,.377,stone)
+    g.archStones(x,y+h,z+.139,r+.022,width-.023,.091,0xa49f91,'slab',11)
     if(k){
+       g.panel('lattice',x,y+h*.506,z-.082,1.94*r,h*.94,0,0,0,1,1,0xc7b6a7)
        for(let i=-2;i<=2;i++){
           const dx=i*r*.352
           const top=h+Math.sqrt(r*r-dx*dx)-.026
@@ -206,12 +208,29 @@ export function build(g){
     box(0,8.584,0,7.93,.148,7.27,0x422d23,'timber')
     eaves(0,8.621,0,8.57,7.96,2.249,slate,wood,.49)
     box(0,11.078,0,4.532,.182,.355,0x55616b,'tile')
-    for(const t of sides)line([2.11*t,11.11,0],[2.36*t,11.437,0],.22,slate,'tile',8,.077)
+    for(const t of sides){
+       line([2.11*t,11.11,0],[2.36*t,11.437,0],.22,slate,'tile',8,.077)
+       g.ball(2.3*t,11.372,0,.12,.081,.136,0x64717a,'tile')
+       for(let j=0;j<12;j++){
+          const x=t*(j+.5)*.174
+          g.ring(x,11.083,0,.181,.02,0x606670,'tile',PI*.5,0,16)
+       }
+    }
  }
  function gate(z){
     const near=z===-26||z===-89||z===59
     loc(center(z),floorY(z),z,0,()=>{
-       box(0,-5.012,0,11.68,9.95,10.38,shadow,'ashlar')
+       box(0,-5.012,0,11.68,9.95,10.38,shadow,'mosswall')
+       // Stone thresholds, iron hinge plates and recessed door leaves inside the pass.
+       for(const t of sides){
+          for(let j=0;j<11;j++)block(t*1.481,1.618,t*(4.94-j*.219),.079,3.221,.211,0x603d27,'timber')
+          for(const h of [.294,1.07,2.049,2.95]){
+             box(t*1.428,h,3.85*t,.045,.094,2.39,0x44382d,'bronze')
+             for(let j=0;j<6;j++)g.ball(t*1.395,h,t*(4.89-j*.415),.028,.037,.037,0x7d7060,'steel')
+          }
+          g.ring(t*1.393,1.56,2.94*t,.099,.018,0x6d5639,'bronze',PI*.5,0,16)
+          block(0,-.072,5.11*t,2.89,.176,.398,0xacaa9b)
+       }
        for(const q of sides){
           box(q*3.66,2.41,0,4.28,5.02,10.4,brick,'brick')
           // Recessed arched openings on all exterior faces.
@@ -257,6 +276,10 @@ export function build(g){
     const z=-95+149*rnd(),dx=(rnd()>.5?1:-1)*(8+24*rnd()),x=center(z)+dx
     const c=blend(0x385933,0x8a993f,rnd())
     g.tree(x,height(x,z)-.74,z,7.2+7.2*rnd(),'oak',c)
+ }
+ for(let i=0;i<(mobile?57:136);i++){
+    const z=-93+129*rnd(),dx=(i%2?-1:1)*(6.91+8.42*rnd()),x=center(z)+dx
+    g.crown(x,height(x,z)+.26,z,1.89,1.018,1.55,blend(0x375328,0x819446,rnd()),rnd()*PI,false)
  }
  g.birds(23,39,-78,48,9)
  g.ground=(x,z)=>{

@@ -7,9 +7,27 @@ export function build(g){
  const {T,PI,TAU,sin,cos,abs,s,fractal,noise,each,blend,tint,rnd,rock,line,ball,water,animate}=g
  const ground=(x,z)=>-.61+fractal(x*.157,z*.168)+s(abs(x),1.91,8.8)*(2.19*fractal(x*.117,z*.33)+1.21*sin(z*.48+x*.37))
  g.ground=ground
- g.surface(167,105,(x,z)=>[ground(x,z),blend(0x67866c,0xddd3a2,1.23*noise(.4*x,.4*z))],'sand')
+ g.surface(167,105,(x,z)=>[ground(x,z),blend(0x67866c,0xddd3a2,1.23*noise(.4*x,.4*z))],'bedrock')
+ g.rubble(0,0,15,32,ground,717,[0xc6b594,0x7e764e],'bedrock',.21)
  water(0,13,0,182,182,0x2896ac)
  const fruit=[0xed703b,0xd9a05d,0xf3b189,0xc6538a,0x9773bb,0x4da9a6]
+ // Fluted vase sponges and layered plates are shared by all colonies.
+ const vase=g.shape('fluted sponge',()=>g.grid(19,11,(u,v)=>{
+    const a=TAU*u,mouth=.74,t=Math.min(v/mouth,1-(v-mouth)*2.54)
+    const lip=Math.min(1,.068+v*3),w=(.106+.082*t*t+.009*cos(7*a))*(v<=mouth?1:.79)
+    return [w*sin(a)+.11*t*t,t*(.74+.04*sin(a*4)),w*cos(a),tint(v<mouth?0xffe4cd:0x9d5c4e,lip)]
+ },true,true))
+ const shelf=g.shape('scroll coral',()=>g.grid(39,10,(u,v)=>{
+    const a=u*TAU,b=sin(6*a+v)+.51*cos(14*a+v*.53)
+    const r=(.002+v)*(.92+.084*b+.108*cos(3*a))
+    return [r*sin(a),.046*b*v+.25*v*v+.014*sin(a*18)*v,r*cos(a),blend(0x937672,0xffedc8,s(v,.42,1))]
+ },false,true))
+ const fold=g.shape('brain coral',()=>g.grid(g.mobile?24:46,g.mobile?14:32,(u,v)=>{
+    const a=u*TAU,t=(v-.5)*PI,X=cos(t)*sin(a),Z=cos(t)*cos(a),Y=sin(t)
+    const maze=.5+.5*sin(18*Y+8*X+3.81*sin(6*Z+2.41*cos(4*X+3*Y)))
+    const r=.94+.092*maze+.061*cos(5*X+6*Z)
+    return [r*X,r*Y*.82,r*Z,tint(0xffeadc,.48+.57*maze)]
+ },true,true))
  function staghorn(x,y,z,a,c){
     const count=g.mobile?6:9
     each(count,(u,i)=>{
@@ -32,44 +50,98 @@ export function build(g){
     else if(i%3===1){
        for(let j=0;j<6;j++){
           const q=TAU*j/6
-          ball(x+.35*a*sin(q),h+.138*j*a,z+.44*a*cos(q),.69*a,.088*a,.669*a,tint(c,.58+.112*j),'coral',q,.17)
+          g.stamp(shelf,x+.35*a*sin(q),h+.138*j*a,z+.44*a*cos(q),.74*a,.69*a,.67*a,tint(c,.68+.112*j),'coral',q,.17)
        }
     }else if(i%7===0){
-       each(7,u=>g.lathe(x+.447*a*sin(u),h,z+.434*a*cos(u),[[.07*a,0],[.108*a,.541*a],[.169*a,.63*a],[.13*a,.63*a],[.042*a,.13*a]],c,'coral',10))
+       each(7,u=>g.stamp(vase,x+.447*a*sin(u),h,z+.434*a*cos(u),a,a*(.67+.64*rnd()),a,c,'coral',u,.26))
+    }else if(i%4===0){
+       g.stamp(fold,x,h+.28*a,z,.76*a,.81*a,.78*a,tint(c,1.14),'coral',rnd()*TAU)
     }else{
        for(let j=0;j<(g.mobile?3:5);j++)rock(x+(rnd()-.5)*a,h+.46*a*rnd(),z+(rnd()-.5)*a,.43*a,.43*a,.46*a,tint(c,.71+.22*rnd()),'coral',j,1)
     }
     if(i%2===1)g.blades(x,y,z+1,1.04*a,0x377641)
  }
- // Body and forked tail are separate instanced meshes sharing the same swim phase.
- const n=g.mobile?80:177,ob=new T.Object3D(),mat=new T.MeshStandardMaterial({roughness:.34,metalness:.24,side:T.DoubleSide})
- const body=new T.InstancedMesh(new T.SphereGeometry(1,10,6),mat,n)
- const fin=new T.BufferGeometry()
- fin.setAttribute('position',new T.Float32BufferAttribute([0,0,.67,0,.77,1.79,0,0,1.44,0,0,.67,0,-.77,1.79,0,0,1.44],3));fin.computeVertexNormals()
- const tail=new T.InstancedMesh(fin,mat,n)
- body.frustumCulled=tail.frustumCulled=false;g.scene.add(body,tail)
+ for(const sign of [-1,1])for(let j=0;j<9;j++){
+    const x=sign*(2.23+1.07*rnd()),z=11-3.45*j,y=ground(x,z),r=.41+rnd()*.37
+    const c=fruit[(j+2)%fruit.length]
+    if(j%2)g.stamp(fold,x,y+.14,z,r,r,r,c,'coral',j*.78)
+    else{
+       // Fans, with a common foot and a forked network of thin rays.
+       g.loc(x,y,z,sign*.51,()=>{
+          const branch=(x,y,b,len,w,d)=>{
+             const tip=[x+len*sin(b),y+len*cos(b),.06*sin(5*b+y)]
+             line([x,y,.03*sin(x)],tip,w,c,'coral',6,w*.71)
+             if(d>0)for(const a of [-1,1])branch(tip[0],tip[1],.78*b+a*(.27+.34*rnd()),len*(.71+.22*rnd()),w*.71,d-1)
+             else ball(...tip,w*1.28,w*1.51,w*1.31,0xffd69d,'coral')
+          }
+          branch(0,0,0,r*.53,.071*r,g.mobile?3:5)
+       })
+    }
+ }
+ // One tapering body, separate fins and a hinged forked tail per fish.
+ const n=g.mobile?71:153,ob=new T.Object3D(),mat=new T.MeshStandardMaterial({roughness:.38,metalness:.23,side:T.DoubleSide,vertexColors:true})
+ const skin=g.grid(g.mobile?12:18,g.mobile?22:34,(u,v)=>{
+    const a=u*TAU,z=v*1.92-1,r=Math.sin(v*PI)**.63*(1.23-.54*v)+.145*s(v,.78,1)
+    const y=cos(a)*r+(v-.55)*.17,band=.5+.5*cos(5.5*PI*v+.62*cos(a))
+    const pigment=blend(0x181826,0xfff5db,s(band,.09,.239))
+    const eye=Math.hypot((v-.181)*3.92,y-.14)
+    const c=eye<.139?0x060d17:eye<.203?0xffedd4:tint(pigment,1.14-.34*y)
+    return [sin(a)*r,y,z,c]
+ },false,true)
+ const body=new T.InstancedMesh(skin,mat,n)
+ function fins(vertices){
+    const geom=new T.BufferGeometry()
+    geom.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+    geom.setAttribute('color',new T.Float32BufferAttribute(vertices.map((v,i)=>Math.floor(i/3)%3===1?.38:1),3))
+    geom.computeVertexNormals()
+    const mesh=new T.InstancedMesh(geom,mat,n)
+    mesh.frustumCulled=false;g.scene.add(mesh)
+    return mesh
+ }
+ const tail=fins([0,0,.77,0,.82,1.61,0,0,1.28,0,0,.77,0,-.79,1.62,0,0,1.28])
+ const finsMesh=fins([0,.79,-.47,0,1.37,.112,0,.45,.59, 0,-.57,-.32,0,-1.24,.52,0,-.42,.72,
+    1,0,-.41,1.78,-.42,.241,.73,-.29,.32, -1,0,-.41,-1.78,-.42,.241,-.73,-.29,.32])
+ body.frustumCulled=false;g.scene.add(body)
  const school=Array.from({length:n},(_,i)=>{
     const c=new T.Color([0xf3c340,0x36bbdc,0xe17c28][i%3])
-    body.setColorAt(i,c);tail.setColorAt(i,c.clone().multiplyScalar(.92))
+    body.setColorAt(i,c);tail.setColorAt(i,c.clone().multiplyScalar(.92));finsMesh.setColorAt(i,c)
     return [rnd()*TAU,1.51+6.12*rnd(),1+14*rnd(),.13+rnd()*.218]
  })
  animate(t=>{
     for(let i=0;i<n;i++){
        const [a,y,z,r]=school[i],u=a+t*.086,i3=i%3
        ob.position.set((4+z*.44)*cos(u)+.61*i3,y+.46*sin(2*u+t),z*sin(u)*.54-5.7+3.16*i3)
-       ob.rotation.set(0,-u+.38*sin(t*.91+i),.116*sin(7*t+i))
-       ob.scale.set(.264*r,.494*r,r);ob.updateMatrix();body.setMatrixAt(i,ob.matrix)
-       ob.rotation.y+=.431*sin(9.1*t+i);ob.updateMatrix();tail.setMatrixAt(i,ob.matrix)
+       ob.rotation.set(.12*cos(2*u+t),Math.atan2((4+z*.44)*sin(u),-z*.54*cos(u))+.082*sin(7.31*t+i),.116*sin(7*t+i))
+       ob.scale.set(.264*r,.494*r,r);ob.updateMatrix();body.setMatrixAt(i,ob.matrix);finsMesh.setMatrixAt(i,ob.matrix)
+       ob.translateZ(.77*r);ob.rotation.y+=.437*sin(9.1*t+i);ob.translateZ(-.77*r)
+       ob.updateMatrix();tail.setMatrixAt(i,ob.matrix)
     }
-    body.instanceMatrix.needsUpdate=tail.instanceMatrix.needsUpdate=true
+    body.instanceMatrix.needsUpdate=finsMesh.instanceMatrix.needsUpdate=tail.instanceMatrix.needsUpdate=true
  })
  g.plume(()=>[rnd()*46-23,.45,21-rnd()*48],{count:1627,size:.035,flow:[.21,.89,-.06],alpha:.61,span:16,spread:.39,soft:false,color:0xbeffee})
- // Diffuse shafts of light are strongest near the surface.
- for(let j=0;j<18;j++){
-    const r=.32+1.61*rnd()
-    const geo=new T.CylinderGeometry(.3*r,2.1*r,20,13,1,true)
-    const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x6fcdda,transparent:true,opacity:.025,depthWrite:false,blending:T.AdditiveBlending}))
-    mesh.position.set(rnd()*38-21,6,-24+32*rnd());mesh.rotation.z=.47;mesh.renderOrder=3
-    g.scene.add(mesh)
+ // A tapered shaft with a soft view-dependent edge, lit by moving wavelets.
+ const light=new T.ShaderMaterial({
+    uniforms:g.u,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`varying vec3 p,n;void main(){
+       p=(modelMatrix*vec4(position,1.)).xyz;n=mat3(modelMatrix)*normal;
+       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+    fragmentShader:`varying vec3 p,n;uniform vec3 dayDir;uniform sampler2D detailMap;uniform float earthTime;
+       void main(){
+          vec3 view=cameraPosition-p;
+          float edge=abs(dot(normalize(n),normalize(view)));
+          float glint=texture2D(detailMap,(p.xz-dayDir.xz*p.y)*.064+.019*earthTime).r;
+          float beam=edge*edge*smoothstep(-.12,.72,dayDir.y)*smoothstep(-.13,12.5,p.y);
+          gl_FragColor=vec4(.34,.84,.89,beam*(.029+.32*glint*glint)*exp(-.051*length(view)));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+       }`
+ })
+ const shaft=new T.CylinderGeometry(.32,2.17,24,19,1,true),axis=new T.Vector3(0,1,0),sun=new T.Vector3()
+ for(let j=0;j<(g.mobile?12:26);j++){
+    const r=.32+1.61*rnd(),mesh=new T.Mesh(shaft,light)
+    mesh.scale.set(r,1,r);mesh.renderOrder=3
+    mesh.position.set(rnd()*38-21,6,-24+32*rnd());g.scene.add(mesh)
+    animate(()=>{sun.copy(g.u.dayDir.value);sun.y=Math.max(.62,sun.y);mesh.quaternion.setFromUnitVectors(axis,sun.normalize())})
  }
 }

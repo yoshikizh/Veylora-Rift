@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.47** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.48** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
@@ -86,6 +86,8 @@ The island is an artistic interpretation. On less powerful phones the game keeps
 Press **1–3** or **N** to frame a view, then drag to orbit and scroll to zoom. **C** switches to a short walking route or a swim over the reef. Move with **WASD** or the touch stick. **H** speeds up daylight on land. **B** saves a PNG without the controls. Press **V** for another destination or **R** to return to your previous position on Jiajing Island. Each site is an artistic reconstruction with a bounded viewing area.
 
 At **Mutianyu**, follow the stone stairs through the vaulted watchtower. Look through a narrow opening in the battlements, then press **H** to watch the shadows move across the brickwork.
+
+Look up at the painted beams in the Forbidden City, then compare the stained glass at Notre-Dame with the stone inlay at the Taj Mahal. In New York, switch to the second view to see the folds in the copper robe. Follow the rapids over the lip of Niagara Falls or swim past vase sponges and schools of striped fish on the reef.
 
 **Fly through the rings.** On the **V** chart choose **Rings** next to Jupiter, Saturn, Uranus or Neptune. **I** selects a nearby ring or defaults to Saturn. **Enter** skips the approach. Saturn’s 28-second course descends into its B ring. Use **C** to see ice fragments sweep past the canopy. Press **I** again or steer to take over. Large fragments can damage the shield.
 
@@ -188,6 +190,8 @@ The offline file contains 26 dormant model scripts. The web build writes each as
 
 The atlas decodes only the texture sets used by the selected site and releases the GPU textures on departure. Phones use smaller maps. The Great Wall uses 2K color maps on desktop, with separate normal and roughness data for brickwork and paving.
 
+The sites share stone, wood, metal, snow and foliage maps. Local patterns such as glazed roof tiles, latticework and stained glass are drawn on demand. Only New York decodes the statue mesh. In waterside scenes, a depth and color pass records the shoreline once per visit. The water uses the Hainan wave model, with local currents, foam and reflections.
+
 You can rebuild the included assets with `npm run build` alone after `npm ci`. To optimize new textures, set `MAGICK_BIN` to the ImageMagick `magick` executable and `LITEPNG_BIN` to the LitePNG executable before building. The release uses JPEG quality 86 for color and 90 for normal and material maps, plus LitePNG `medium` for PNGs. The build keeps the original resolution, caches results and skips previously optimized images. Files in `public/` stay untouched.
 
 Keep the downloaded `index.html` until the first asset extraction. Both `npm test` and `npm run build` restore missing models, textures and sound from this file. Run `npm run assets` to extract them separately. Existing files in `public/` are preserved. Open the rebuilt `index.html` to try your changes.
@@ -205,10 +209,11 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
 | Coastlines and shore life | [src/coasts.js](src/coasts.js) · [src/island.js](src/island.js) · [src/outer-shore.js](src/outer-shore.js) · [src/strand.js](src/strand.js) |
 | Earth atlas, destinations and lighting | [src/earth-travel.js](src/earth-travel.js) · [src/earth-catalog.js](src/earth-catalog.js) · [src/earth-studio.js](src/earth-studio.js) · [src/earth-light.js](src/earth-light.js) · [src/earth-paint.js](src/earth-paint.js) · `src/site-*.js` |
+| Atlas geometry, surfaces and water | [src/earth-details.js](src/earth-details.js) · [src/earth-craft.js](src/earth-craft.js) · [src/earth-ornament.js](src/earth-ornament.js) · [src/earth-surfaces.js](src/earth-surfaces.js) · [src/earth-water.js](src/earth-water.js) · [src/earth-garden.js](src/earth-garden.js) |
 | Waves, reflections and footprints | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
 | Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
-The build bundles the core game and Three.js into a script that runs directly from disk. The HTML stores each of the 71 assets once. Meshoptimizer compresses the triangle indices and quantizes vertex positions, normals and UVs before gzip compression. The bone weights and animation tracks retain their original values. The `EXT_meshopt_compression` decoder runs offline. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.
+The build bundles the core game and Three.js into a script that runs directly from disk. The HTML stores each of the 99 assets once. Meshoptimizer compresses the triangle indices and quantizes vertex positions, normals and UVs before gzip compression. The bone weights and animation tracks retain their original values. The `EXT_meshopt_compression` decoder runs offline. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.
 
 ## Licenses
 
@@ -223,3 +228,6 @@ The build bundles the core game and Three.js into a script that runs directly fr
 - The **Nadir hull sound effects** were created with OpenAI Sound and are included under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Third-party components** retain their own licenses. [Three.js](https://github.com/mrdoob/three.js) and [meshoptimizer](https://github.com/zeux/meshoptimizer) use the MIT license. Both notices are embedded in the HTML. [Rock Face 03](https://polyhaven.com/a/rock_face_03) from Poly Haven is [CC0](https://creativecommons.org/publicdomain/zero/1.0/), photographed by Dario Barresi and processed by Rico Cilliers.
 - The **Earth atlas materials** use [CC0 scans from Poly Haven](https://polyhaven.com/license). [Brick Wall 08](https://polyhaven.com/a/brick_wall_08) (Amal Kumar) · [Stone Brick Wall 001](https://polyhaven.com/a/stone_brick_wall_001) (Dimitrios Savva, Rico Cilliers) · [Cobblestone Floor 08](https://polyhaven.com/a/cobblestone_floor_08), [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02), [Rough Wood](https://polyhaven.com/a/rough_wood), [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) (Rob Tuytel) · [White Marble](https://polyhaven.com/a/white_marble) (Dario Barresi) · [Leafy Grass](https://polyhaven.com/a/leafy_grass) (Charlotte Baglioni) · [Tree Small 02](https://polyhaven.com/a/tree_small_02) (Rico Cilliers)
+- **More CC0 materials from [Poly Haven](https://polyhaven.com/license) for terrain and water** · [Snow 02](https://polyhaven.com/a/snow_02), [Sandstone Cracks](https://polyhaven.com/a/sandstone_cracks), [Mossy Rock](https://polyhaven.com/a/mossy_rock), [Coral Ground 02](https://polyhaven.com/a/coral_ground_02), [Rock 06](https://polyhaven.com/a/rock_06) (Rob Tuytel) · [Dark Rock 02](https://polyhaven.com/a/dark_rock_02) (Amal Kumar) · [Sand 03](https://polyhaven.com/a/sand_03) (Charlotte Baglioni) · [Leaves Forest Ground](https://polyhaven.com/a/leaves_forest_ground) (Dario Barresi, Dimitrios Savva)
+- **Additional CC0 materials from [Poly Haven](https://polyhaven.com/license) for architecture** · [Sandstone Blocks 04](https://polyhaven.com/a/sandstone_blocks_04), [Roof Slates 02](https://polyhaven.com/a/roof_slates_02), [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) (Rob Tuytel) · [Old Sandstone 02](https://polyhaven.com/a/old_sandstone_02), [Mossy Sandstone](https://polyhaven.com/a/mossy_sandstone) (Dimitrios Savva) · [Red Plaster Weathered](https://polyhaven.com/a/red_plaster_weathered) (Amal Kumar) · [Stone Tiles 02](https://polyhaven.com/a/stone_tiles_02) (Charlotte Baglioni)
+- The New York figure uses [Statue of Liberty 3D Scan](https://sketchfab.com/3d-models/statue-of-liberty-3d-scan-8e808365b5a6453497826b114b02f155) by Metron3D, distributed through [Zenodo](https://zenodo.org/records/10355435) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The scan depicts a scale model. We removed the base, aligned, smoothed and simplified the mesh, and added copper, gilding and scene lighting.

@@ -2,10 +2,13 @@ import * as T from 'three'
 import {quality} from './quality.js'
 import {readPaint} from './resources.js'
 import {paintSets} from './earth-catalog.js'
+import {surfaces} from './earth-surfaces.js'
+import {ornament} from './earth-ornament.js'
 import {seeded} from './dynamics.js'
 
 const groups={ashlar:'stone',brick:'brick',paving:'paving',slab:'cut',plaster:'cut',
  marble:'marble',timber:'wood',turf:'turf',bough:'spray',forest:'spray'}
+for(const [name,value] of Object.entries(surfaces))groups[name]=value.id
 const canvas=(w,h=w)=>{
  const el=document.createElement('canvas')
  el.width=w;el.height=h
@@ -112,7 +115,7 @@ export function sitePaint(){
     const ids=new Set([...finishes].map(k=>groups[k]).filter(Boolean))
     // Only the finishes encountered while building this destination. Keep
     // hosted fetches and decoded images out of launch and the globe picker.
-    await Promise.all([...ids].map(async id=>{
+    const loading=Promise.all([...ids].map(async id=>{
        const names=paintSets[id]
        const images=await Promise.all(names.map(picture))
        if(dead)return
@@ -123,6 +126,16 @@ export function sitePaint(){
           }
        }else sheets.set(id,images.map((img,i)=>texture(img,names[i].includes('_diff_'),names[i])))
     }))
+    for(const k of finishes)if(k.startsWith('art/')||k==='glass'||k==='frontage'||k==='tile'){
+       const art=k.startsWith('art/')
+       const {color,normal,light}=ornament(art?k.slice(4):k)
+       const base=texture(color,true,k)
+       // Panels use slot three for emissive strength. Facades go to the
+       // physical shader, whose third slot is reserved for an ARM texture.
+       const relief=normal?texture(normal,false,k+' / relief'):null
+       sheets.set(k,art?[base,relief,light]:[base,relief])
+    }
+    await loading
  }
  function dispose(){
     dead=true

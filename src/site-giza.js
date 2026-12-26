@@ -12,12 +12,19 @@ export function build(g){
     const rise=h/n
     for(let i=0;i<n;i++){
        const a=w*(1-i/n)
-       box(x,rise*(i+.5),z,a,rise*1.007,a,tint(i>n-cap?pale:buff,.78+.336*rnd()),'ashlar')
+       box(x,rise*(i+.5),z,a,rise*1.007,a,tint(i>n-cap?pale:buff,.82+.274*rnd()),'oldstone')
+       if(i<9&&!g.low){
+          const count=Math.ceil(a/3.36)
+          for(let j=0;j<count;j++){
+             const offset=(j+.5-count*.5)*a/count
+             g.dressed(x+offset,rise*(i+.5),z+a*.5+.06,a/count-.037,rise*.949,.38,tint(buff,.69+.47*rnd()),'sandstone')
+          }
+       }
     }
     if(cap){
        const side=.5*w*cap/n
        for(let j=0;j<4;j++)loc(x,h-rise*cap,z,j*PI/2,()=>{
-          patch(18,15,(u,v)=>[(u-.5)*2*side*(1-v),rise*cap*v,(side+.9)*(1-v),tint(pale,.78+.22*rnd())],'plaster',true)
+          patch(18,15,(u,v)=>[(u-.5)*2*side*(1-v),rise*cap*v,(side+.9)*(1-v),tint(pale,.78+.22*rnd())],'limestone',true)
        })
     }
     box(x,-5,z,w+3,10,w+3,buff)
@@ -25,48 +32,96 @@ export function build(g){
  pyramid(-92,-146,193,122,155)
  pyramid(75,-124,116,79,116,18)
  pyramid(-256,-141,89,55,70)
+ g.skyline(720,0,93,0xae7850,'sandstone')
  for(let i=0;i<3;i++)pyramid(-112-39*i,1,31,20,24)
  for(let j=0;j<16;j++)for(let i=0;i<6;i++){
     box(-62-j*6,rnd()*1.28,17+8*i,5.8,2.4,7.19,tint(buff,.83+.21*rnd()))
  }
- // The body is cut from a limestone ridge, with an enclosing trench.
+ // Limestone strata wrap around the animal and continue down the trench.
  loc(12,0,17,0,()=>{
-    const core=0xb78651,skin=0xdca974
-    for(let i=0;i<19;i++){
-       const y=i*.409,sz=1-.029*i
-       ball(0,y,-10+4*sz,7.9*sz+.79,1.04,sz*18+3,tint(core,.78+.27*rnd()))
+    const core=0xbb8958,skin=0xd7ac77
+    const {exp,abs,max,cos,sin,sqrt,PI}=Math
+    const bump=(x,y)=>exp(-x*x-y*y)
+    const strata=(y,x)=>.94+.09*cos(y*5.7+.31*sin(.59*x))+.07*cos(y*11.2)+.12*(fractal(x*.39,y*.83)-.5)
+    function loft(profile,v){
+       const f=v*(profile.length-1),j=Math.min(profile.length-2,Math.floor(f)),q=f-j
+       return profile[j].map((p,i)=>g.lerp(p,profile[j+1][i],q))
     }
-    for(const sign of [-1,1]){
-       box(sign*5,1.2,12,4.01,2.41,24,skin)
-       ball(sign*5,1.82,9,2.01,1.21,13,core)
-       for(let j=0;j<4;j++)ball(sign*5+j-1.5,1.24,23,.602,.94,2.37,skin)
-       ball(sign*5,3.41,-12,3.48,3.55,8.18,core)
-       box(sign*14,1.35,-4,1.8,4.2,61,tint(core,1.13))
+    const back=[[-26,.06,1],[-24,6.67,4.12],[-18,8.79,6.72],[-9,7.31,6.41],[-3,7.65,7.09],[2,7.31,8.96],[6,6.12,9.01],[9,5.52,6.7],[11,4.8,3.2],[12,.07,1]]
+    patch(66,86,(u,v)=>{
+       const [z,r,h]=loft(back,v),a=(u-.5)*PI,b=sin(a)
+       const y=h*cos(a)**.58-.19+.21*sin(.57*z)
+       const x=b*r*strata(y,z)+.104*cos(1.8*z)
+       return [x,y,z,tint(core,.79+.17*cos(a)+.14*sin(y*3.9+.16*x))]
+    },'sandstone')
+    for(const side of [-1,1]){
+       patch(38,43,(u,v)=>{
+          const z=3.1+22.32*v,arc=(u-.5)*PI
+          const w=2.33-.47*sin(v*PI)
+          const pad=1-.37*s(v,.92,1)
+          const x=side*4.81+sin(arc)*w*pad
+          const y=(1.92+3.83*(1-v)**4+.71*s(v,.75,1))*cos(arc)**.44-.24
+          return [x,y,z,tint(skin,.88+.12*strata(y,z))]
+       },'sandstone')
+       for(let j=0;j<4;j++)ball(side*4.84+j*1.02-1.53,.77,24.28,.586,1.26,1.68,skin,'sandstone',0,0,.041*side)
+       patch(68,31,(u,v)=>{
+          const z=u*63-35,cut=fractal(z*.18,v*3.29)
+          return [side*(14.82+3.3*v+1.96*cut),v*(5.65+2.17*sin(z*.16))-.25,z,tint(core,.81+.23*cut)]
+       },'sandstone',side>0)
+       for(let i=0;i<24;i++)box(side*14.2,.29,-29+i*2.41,1.12,.76+.51*rnd(),2.38,tint(skin,.79+.27*rnd()),'limestone')
     }
-    lathe(0,4.91,3,[[5.78,0],[4.46,3.48],[2.85,5.67],[3.5,7.94]],skin,'rock',22)
-    // Flared headdress with alternating weathered bands.
-    for(const sign of [-1,1]){
-       patch(19,37,(u,v)=>[sign*(1.48+u*(3.67-.86*v+1.25*sin(v*PI))),6+v*10.3,
-          6.51-4.3*u*u+1.07*sin(v*5.8),tint(core,.82+.124*cos(v*95))])
-       ball(sign*3.3,12,3,1.98,4.27,3.37,core)
-       ball(sign*2.52,13.28,6.17,.54,1.019,.41,skin)
+    lathe(0,5.71,4.3,[[5.64,0],[4.2,2.91],[3.03,4.6],[2.67,6.22]],core,'sandstone',48)
+    // One continuous sculpt. The brow, cheeks, broken bridge, lip planes
+    // and chin deform the same surface as the jaw and temples.
+    const face=[[9.57,.62,1.08],[9.92,1.41,1.82],[10.66,2.02,2.19],[11.63,2.43,2.417],
+       [12.64,2.66,2.55],[13.46,2.78,2.561],[14.31,2.86,2.79],[15.36,2.87,2.66],[16.22,2.51,2.47],[17.33,.081,.11]]
+    patch(g.mobile?88:144,g.mobile?64:110,(u,v)=>{
+       const [y,w,d]=loft(face,v),a=2*PI*u,x=w*sin(a),h=y-13.5
+       const xx=abs(x),gate=s(cos(a),.02,.82)
+       const eye=(xx-1.136)/.763
+       const brow=.284*bump(eye,(h-.56-.062*cos(eye*3))/.266)
+       const socket=-.372*bump(eye,h/.436)+.18*bump(eye*1.08,(h+.05)/.175)
+       const bridge=.4*bump(x/.42,(h+.06)/.8)+.19*bump(x/.66,(h+1.13)/.27)
+       const fracture=-.145*bump((x+.1)/.48,(h+.78)/.31)
+       const cheek=.321*bump((xx-1.37)/.73,(h+1.04)/.72)
+       const mouth=h+2.13-.069*x*x
+       const pout=.298*bump(x/1.04,(mouth-.165)/.134)+.292*bump(x/1.15,(mouth+.155)/.159)
+       const chin=.452*bump(x/1.43,(h+2.94)/.632)
+       const z=5.58+d*cos(a)+(brow+socket+bridge+fracture+cheek+pout+chin)*gate
+       const shade=1.-gate*(.36*bump(eye,h/.183)+.52*bump(x/1.05,mouth/.061)+.23*bump(x/.53,(h+.86)/.39))
+       return [x,y,z,tint(skin,shade)]
+    },'sandstone',true,true)
+    for(const side of [-1,1]){
+       for(const upper of [-1,1]){
+          const lid=Array.from({length:13},(_,i)=>{
+             const f=i/12,x=.51+1.238*f
+             return [side*x,13.456+upper*.148*sin(PI*f)+.086*f,5.624+2.56*sqrt(1-(x/2.78)**2)-.117*sin(PI*f)]
+          })
+          g.pipe(lid,upper===1?.075:.054,core,'sandstone')
+       }
+       ball(side*2.811,12.97,5.57,.52,1.016,.505,skin,'sandstone',0,0,-.148*side)
+       patch(34,63,(u,v)=>{
+          const flap=1.55+u*(3.84-.79*v+1.12*sin(v*PI))
+          const y=6.12+v*10.11+.48*cos(u*1.41)
+          const z=6.38-3.47*u*u+1.18*sin(v*5.26)+.17*sin(9*u)+.071*sin(72*v)
+          return [side*flap,y,z,tint(core,.844+.1*cos(v*72)+.15*u)]
+       },'sandstone',side<0)
+       ball(side*3.04,12.07,3.43,2.33,4.72,3.29,core,'sandstone')
     }
-    ball(0,13.176,4.93,3.21,4.23,2.92,skin)
-    ball(0,11.99,6.86,2.02,2.12,.97,skin)
-    for(const a of [-1,1]){
-       ball(a*1.08,13.8,7.51,.902,.26,.334,0x946438,'rock',0,0,.11*a)
-       ball(a*1.08,13.96,7.56,.855,.184,.37,skin)
-       ball(a*1.68,12.94,7.19,.865,.697,.55,0xc09057)
-    }
-    ball(0,13.03,7.84,.368,.645,.26,core)
-    ball(0,11.88,7.71,1.04,.239,.245,core)
-    ball(0,11.62,7.75,.96,.164,.18,skin)
-    ball(0,16.043,4.42,4.37,1.86,3.94,core)
-    box(0,16.31,7.87,.68,1.29,.42,skin)
+    const bonnet=[[15.46,3.38,2.82],[15.94,4.1,3.27],[16.61,4.14,3.49],[17.27,3.77,3.26],[17.91,2.91,2.64],[18.27,.04,.05]]
+    patch(80,27,(u,v)=>{
+       const [y,r,d]=loft(bonnet,v),a=2*PI*u
+       return [r*sin(a),y+.079*sin(7*a),4.95+d*cos(a),tint(core,.94+.092*cos(v*52))]
+    },'sandstone',true,true)
+    g.dressed(0,16.45,8.34,.62,1.55,.42,skin,'sandstone',0,.096)
+    g.dressed(0,1.72,20.11,3.47,3.81,.91,0xa67956,'sandstone')
+    g.dressed(0,3.36,20.1,3.77,.42,1.1,0x90644a,'sandstone')
  })
  for(let i=0;i<620;i++){
     const x=220*rnd()-110,z=120*rnd()-21,b=.08+.68*rnd()**3
     rock(x,floor(x,z)-.051,z,b,b*.47,b*.79,tint(buff,.67+.37*rnd()))
  }
+ g.rubble(12,64,114,64,floor,630,[0xb18058,0xe3b27b],'sandstone',.24)
+ for(let j=0;j<32;j++)g.dressed(-43+j*3.23,.49,44.5,3.18,.976,1.69,tint(buff,.81+.28*rnd()),'limestone')
  g.plume(()=>[rnd()*292-180,rnd()*2,-92+158*rnd()],{count:513,size:4.7,flow:[7.4,.47,.2],color:0xffd497,spread:.66,alpha:.145,span:6})
 }

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {mapFiles} from './map-catalog.js'
-import {paintFiles} from './earth-catalog.js'
+import {paintFiles,siteModels} from './earth-catalog.js'
 import {quality} from './quality.js'
 
 // Both builds use the same ids. Keep bytes encoded until the route needs them.
@@ -32,6 +32,14 @@ export function readPaint(name){
  if(index<0)throw Error('Unknown Earth texture '+name)
  if(!paintReaders.has(name))paintReaders.set(name,read(firstSolarMap+mapFiles.length+index))
  return paintReaders.get(name)()
+}
+
+export function readSiteModel(name){
+ const index=siteModels.indexOf(name)
+ if(index<0)throw Error('Unknown Earth model '+name)
+ const key='mesh/'+name
+ if(!paintReaders.has(key))paintReaders.set(key,read(firstSolarMap+mapFiles.length+paintFiles.length+index))
+ return paintReaders.get(key)()
 }
 
 export function readResources() {

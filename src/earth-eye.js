@@ -88,7 +88,7 @@ export function observation(g,cam,on,stick,refresh,audio){
     if(walking)step(dt,x,z)
     else observe(dt)
     cam.updateProjectionMatrix();cam.updateMatrixWorld()
-    g.update(age,solar,cam)
+    g.update(age,solar,cam,walking)
     return {scene:g.scene,force:0,boost:0,quiet:true,ambience,surf:surf*(.92+.08*sin(age*1.8))}
  }
  const api={tick,look,wheel,beat,toggle,next:()=>view(shot+1),view,

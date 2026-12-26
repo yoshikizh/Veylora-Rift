@@ -118,5 +118,21 @@ export const paintSets={
   wood:['rough_wood_diff_1k','rough_wood_nor_gl_1k'],
   turf:['aerial_grass_rock_diff_1k','leafy_grass_diff_1k'],
   spray:['tree_small_02_leaves_diff_1k','tree_small_02_leaves_alpha_1k'],
+  snow:['snow_02_diff_1k','snow_02_nor_gl_1k'],
+  basalt:['dark_rock_02_diff_1k','dark_rock_02_nor_gl_1k'],
+  sandrock:['sandstone_cracks_diff_1k','sandstone_cracks_nor_gl_1k'],
+  dune:['sand_03_diff_1k','sand_03_nor_gl_1k'],
+  ancient:['old_sandstone_02_diff_1k','old_sandstone_02_nor_gl_1k'],
+  limestone:['sandstone_blocks_04_diff_1k','sandstone_blocks_04_nor_gl_1k'],
+  mosswall:['mossy_sandstone_diff_1k','mossy_sandstone_nor_gl_1k'],
+  lichen:['mossy_rock_diff_1k','mossy_rock_nor_gl_1k'],
+  litter:['leaves_forest_ground_diff_1k'],
+  reefstone:['coral_ground_02_diff_1k','coral_ground_02_nor_gl_1k'],
+  flagstone:['stone_tiles_02_diff_1k','stone_tiles_02_nor_gl_1k'],
+  shingle:['roof_slates_02_diff_1k','roof_slates_02_nor_gl_1k'],
+  stucco:['red_plaster_weathered_diff_1k'],
+  metal:['metal_plate_02_diff_1k'],
+  strata:['rock_06_diff_1k','rock_06_nor_gl_1k'],
 }
 export const paintFiles=Object.values(paintSets).flat()
+export const siteModels=['liberty']
