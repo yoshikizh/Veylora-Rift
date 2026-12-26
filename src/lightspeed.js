@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {lightAt,brakeAt} from './passage.js'
+import {forwardSky} from './rift.js'
 
 // The ship is rendered in a later pass, so it stays sharp against the sky.
 // Half-angle aberration pulls the actual destination sky into the forward
@@ -11,7 +12,7 @@ void main(){
   direction=eye*mat3(viewMatrix);
   gl_Position=vec4(position.xy,.99,1.);
 }`
-const skyFragment=`
+const skyFragment=forwardSky+`
 uniform samplerCube destination;
 uniform float age,velocity,optics,opacity,impact,releaseWave,flow;
 uniform vec3 starTint;
@@ -19,7 +20,8 @@ varying vec3 direction;
 float gauss(float x){return exp(-x*x);}
 vec3 sampleSky(vec2 slope){
    float s=dot(slope,slope);
-   return textureCube(destination,vec3(2.*slope,s-1.)/(1.+s),-.45).rgb;
+   vec3 ray=vec3(2.*slope,s-1.)/(1.+s);
+   return resolveExit(ray,textureCube(destination,ray,-.45).rgb);
 }
 void main(){
    vec3 sight=normalize(direction);
@@ -134,13 +136,13 @@ void main(){
    gl_FragColor=vec4(radiance*profile*(.81*trail+.7*head),1.);
 }`
 
-export function speedSky(scene,field,noise){
+export function speedSky(scene,field,noise,detail){
    const layer=new T.Group()
    layer.name='Rift / light speed'
    layer.visible=false;layer.renderOrder=12
    scene.add(layer)
    const uniforms={
-      destination:{value:null},field:{value:noise},pixels:{value:new T.Vector2()},
+      ...detail,destination:{value:null},field:{value:noise},pixels:{value:new T.Vector2()},
       age:{value:0},velocity:{value:0},optics:{value:0},impact:{value:0},releaseWave:{value:0},
       opacity:{value:0},flow:{value:0},starTint:{value:new T.Color()}
    }

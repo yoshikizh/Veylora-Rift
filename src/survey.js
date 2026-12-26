@@ -11,8 +11,8 @@ export const worlds=[
 export const solWorlds=[
  {site:'Caloris',gravity:.38,sky:0x000106,mist:0x292738,sun:0xfff6dd,accent:'#c8bcaf',sample:'regolith',atmos:'exosphere',soil:[0x383537,0x807971,0xbfb6a4],fog:.0013},
  {site:'Lavinia',gravity:.904,sky:0x91551d,mist:0xffb749,sun:0xffc872,accent:'#ffc275',sample:'volcanics',atmos:'venusHaze',soil:[0x362118,0x764220,0xbe7937],fog:.017},
- {site:'Jiajing',gravity:1,sky:0x0962b8,mist:0xb9e9fa,sun:0xfff1d1,accent:'#66ead7',sample:'coral',atmos:'lagoon',soil:[0x355e31,0xb4ac68,0xffe7b9],fog:.0036},
- {site:'Jezero',gravity:.379,sky:0x8c5034,mist:0xe8ac7d,sun:0xffe5ce,accent:'#ff9766',sample:'delta',atmos:'martianAir',soil:[0x591e16,0xb55029,0xe99452],fog:.0062}
+ {site:'Jiajing',gravity:1,sky:0x0967c6,mist:0x98dcf3,sun:0xfff5dc,accent:'#66ead7',sample:'coral',atmos:'lagoon',soil:[0x36552a,0xc2996d,0xffedcd],fog:.0032},
+ {site:'Jezero',gravity:.379,sky:0x806051,mist:0xe6b28a,sun:0xffedd7,accent:'#ff9766',sample:'delta',atmos:'martianAir',soil:[0x49352e,0xa06142,0xdb995c],fog:.0046}
 ].map((w,i)=>({...sol.planets[i],...w,slot:i,system:sol}))
 export const sitesFor=id=>id===2?solWorlds:worlds
 export const pad=1.56, radius=63, spawn=new V(-5.3,0,-4.6)
@@ -21,15 +21,38 @@ export const stationXZ=[-5.3,-27]
 // evaluated by the ocean shader for wave run-up and shallows.
 export function shoreAt(x,z,w){
  // Jiajing's crescent beach opens toward the water sample, opposite the rocky headland.
- if(w?.solarIndex===2)return Math.hypot(.89*x,1.14*z)+20*step(-z,4,31)*Math.exp(-((x+4)**2)/363)+2.8*Math.sin(.147*x+.062*z)+1.8*Math.cos(z*.21)
+ if(w?.solarIndex===2)return Math.hypot(.98*x,1.14*z)+30*step(-z+.37*x,2,25)*Math.exp(-((x-4)**2)/770)
+    +2.3*Math.sin(.147*x+.062*z)+1.28*Math.cos(z*.21)
  const r=Math.hypot(x,z)
  return r+Math.sin(x*.096+z*.048)*3+Math.sin(z*.136)*2+32*step((z*.77+x*.64)/Math.max(.1,r),.26,.96)*step(r,4,37)
+}
+// Braided dry channels fan out across the Jezero floor. Both the ground mesh
+// and walking physics sample this same field, including the exposed banks.
+export function channels(x,z){
+ const main=x+5.3+5.4*Math.sin(.091*z+.25)+2.1*Math.sin(.31*z)
+ const arm=Math.abs(x-11+.56*z-3.1*Math.cos(.16*z))
+ return Math.min(Math.abs(main),arm+11*(1-step(z,-32,2)))
 }
 const craters=[[24,17,11],[-22,-21,10],[22,-29,14],[-37,12,14],[6,30,5],[-8,-42,9],[38,-4,8],[11,-17,5],[-3,61,11]]
 export function sampleHeight(w,x,z){
  const type=w.type??w,planet=w.solarIndex
  const r=Math.hypot(x,z)
  const edge=step(r,9,36)
+ if(planet===2){
+    const shore=shoreAt(x,z,w),inland=step(z-.29*x,-6,30)*(1-step(shore,28,49))
+    const ridge=inland*(8.1+1.9*Math.sin(.19*x)+.73*Math.sin(z*.41+x*.23))
+    const sand=.19+.095*Math.cos(.25*x+.14*z)+.08*Math.sin(.44*z)
+    const erosion=.5*step(shore,48,65)+5.4*step(r,64,95)
+    return step(r,8,17)*(ridge+sand*(1-step(shore,34,54))+.015*Math.sin(2.67*x-1.57*z))-erosion
+ }
+ if(planet===3){
+    const d=channels(x,z),bank=step(d,2.9,8.7)
+    const sand=.18*Math.sin(x*.39+z*.13)+.22*Math.cos(.21*z-.25*x)
+    const slip=.5+.5*Math.sin(.71*x+.29*z+1.3*Math.sin(.154*z))
+    const dune=step(z-.13*x,3,23)*(.87+1.9*slip**3)
+    const terrace=step(-z,23,56)*(step(d,6,12)+1.39*step(d,14,18))
+    return step(r,8.2,20)*(.76*bank+terrace+dune+sand-.41+.026*Math.sin(3.78*x+1.1*z+slip))
+ }
  let h=(1.14*Math.sin(.116*x-.8)*Math.sin(.103*z+.57)+.37*Math.sin(.26*x+.151*z)+.26*Math.cos(.21*x-.29*z)
    +.062*Math.sin(.91*x)*Math.cos(.69*z)+.083*Math.cos(.48*x-.57*z))*edge
  if(type===0||type===3){
@@ -47,11 +70,6 @@ export function sampleHeight(w,x,z){
  }else if(planet===1){
     const lava=.6*Math.sin(x*.073+z*.1)+.35*Math.cos(z*.19)
     h=edge*(.33*h+1.5*lava+.12*Math.sin(18*lava))
- }else if(planet===2){
-    h+=edge*step(z,0,36)*(1-step(shoreAt(x,z,w),26,49))*(4.2+1.2*Math.sin(.18*x))
- }else if(planet===3){
-    const bank=Math.abs(x-16-9*Math.sin(z*.13))
-    h+=edge*(1.62*step(bank,3,13)+.16*Math.sin(2.18*x+.84*z)-.66)
  }
  // Slight wind-carved ripples belong to the collision surface as well as the rendered mesh.
  return h+step(r,7,14)*(1-step(r,51,62))*(.047*Math.sin(2.11*x+.38*z+Math.sin(.76*z))+.018*Math.cos(x*.62-2.7*z))

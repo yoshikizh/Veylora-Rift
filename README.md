@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.37** · Three.js / WebGL 2 · Three star systems · Eight landing sites
+**Development build v0.1.38** · Three.js / WebGL 2 · Three star systems · Eight landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -66,7 +66,7 @@ In Xihe, press **O** or open the chart with **V** and select **Travel to Solar S
 | Keys | Destination | Flight |
 | --- | --- | --- |
 | **1 / 2** | Mercury / Venus | Walk among impact craters in Caloris Basin or through the haze of Lavinia Planitia. |
-| **3 / 4** | Earth / Mars | Explore the beach on Jiajing Island off Wanning, Hainan, or the delta in Jezero Crater. |
+| **3 / 4** | Earth / Mars | Wade into the shallows of Jiajing Island off Wanning, Hainan, or follow the dry channels to a six-wheeled rover in Jezero Crater. |
 | **5 / 6** | Jupiter / Saturn | Fly over the cloud bands or look out across the rings. |
 | **7 / 8** | Uranus / Neptune | Approach the tilted rings or skim the blue cloud tops. |
 

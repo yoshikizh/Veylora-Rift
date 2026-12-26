@@ -7,7 +7,7 @@ export const tunnelDuration=12.7, lightDuration=10.3
 export const duration=tunnelDuration+lightDuration
 export const lightAt=3.25, brakeAt=7.45
 // Spin up the forward star field inside the throat, on the same clock.
-const rampAt=-2.75,clearAt=lightDuration-.84
+const rampAt=-2.75,clearAt=brakeAt+1.48
 
 // Integral of smoothstep. Each star advances by the same distance at any FPS.
 function travel(t,start,end){
@@ -23,7 +23,8 @@ function lightProfile(t){
    // Unbend the cubemap before crossfading to the live scene. Blending
    // while their projections differ shows a second copy of each planet.
    const optics=speed*(1-M.smoothstep(t,brakeAt,clearAt))
-   const fade=blend*(1-M.smoothstep(t,clearAt,lightDuration))
+   // Reveal live geometry as soon as the lens has straightened.
+   const fade=blend*(1-M.smoothstep(t,clearAt,clearAt+.32))
    const carry=blend*(1-M.smoothstep(t,0,lightAt-.28))
    return {t,speed,optics,distance,fade,carry,surge,brake}
 }

@@ -36,7 +36,19 @@ const paint=`
   float hardness=1.14;
   float stoneRoughness=aoRough.y;
   vec3 rockColor=diffuseColor.rgb;
-  #if REGION==2
+  #if PLANET==2
+     float salt=1.-smoothstep(.08,.55,p.y+.27*(face.r-.5));
+     float damp=1.-smoothstep(-.33,.18,p.y+.21*(grain.r-.5));
+     rockColor=mix(rockColor,mineral*vec3(1.36,1.38,1.21),.36);
+     rockColor=mix(rockColor,vec3(.24,.216,.16),.38*salt);
+     rockColor*=1.-.53*damp;
+     stoneRoughness=mix(.8,.29,damp);
+  #elif PLANET==3
+     rockColor=mix(rockColor,mineral*vec3(.91,.73,.63),.21);
+     rockColor+=vec3(.106,.048,.023)*ledge;
+     hardness=.77;
+     stoneRoughness=.91;
+  #elif REGION==2
      // Packed snow fills sheltered recesses, exposed blue ice reflects skylight.
      float frost=ledge*smoothstep(.26,.71,grain.r+.23*face.r-.19*(pores-.94));
      vec3 schist=mix(vec3(.028,.054,.083),rockColor,clamp(.32+.63*crag,.15,.89));

@@ -148,8 +148,9 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
  function walk(w,actor,done,cam,lookingUp){
     const d=done?actor.distance:actor.toBeacon
     const near=actor.nearby
-    text('survey-label',done?tr('recorded',tr(w.sample)):tr('surveyPrompt'))
-    text('survey-target',tr(done?'kite':'surveyTarget')+'   '+Math.round(d)+' m')
+    const rover=w.solarIndex===3
+    text('survey-label',done?tr('recorded',tr(w.sample)):tr(rover?'approachRover':'surveyPrompt'))
+    text('survey-target',tr(done?'kite':rover?'surveyRover':'surveyTarget')+'   '+Math.round(d)+' m')
     text('walk-help',actor.distance>=radius-.14?tr('surveyLimit'):actor.air>.12?tr('airborne',actor.air.toFixed(1),(9.81*w.gravity).toFixed(2)):tr('walkHelp'))
     const btn=$('board')
     if(btn.disabled===actor.ground)btn.disabled=$('jump').disabled=!actor.ground
@@ -161,7 +162,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
     if(d<5||lookingUp)return
     cam.updateMatrixWorld()
     if(done)point.set(0,5.2,0)
-    else point.set(stationXZ[0],sampleHeight(w,...stationXZ)+4.87,stationXZ[1])
+    else point.set(stationXZ[0],sampleHeight(w,...stationXZ)+(w.solarIndex===2?1.65:w.solarIndex===3?2.61:4.87),stationXZ[1])
     point.applyMatrix4(cam.matrixWorldInverse)
     const behind=point.z>=0
     const scale=innerHeight/(2*Math.tan(cam.fov*Math.PI/360)*Math.max(.01,Math.abs(point.z)))
@@ -173,7 +174,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
     $('poi').style.transform='translate('+Math.round(innerWidth*.5+x/fac)+'px,'+Math.round(innerHeight*.5+y/fac)+'px)'
     $('poi').classList.toggle('outside',fac>1)
     $('poi').firstElementChild.style.transform='rotate('+(fac>1?Math.atan2(y,x):Math.PI/4)+'rad)'
-    $('poi').lastElementChild.textContent=tr(done?'kite':'beacon')+' '+Math.round(d)+' m'
+    $('poi').lastElementChild.textContent=tr(done?'kite':rover?'surveyRover':'beacon')+' '+Math.round(d)+' m'
  }
  return {map,mode,pass,walk,auto,solar,stick}
 }

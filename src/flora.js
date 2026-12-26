@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {scatter,vegetation,path,lattice,noise} from './landforms.js'
+import {scatter,vegetation,path,lattice,noise,islandCover} from './landforms.js'
 import {sampleHeight,shoreAt} from './survey.js'
 const {sin,cos,pow,hypot,abs}=Math,tau=Math.PI*2,C=T.Color,V=T.Vector3
 const lit=()=>new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.72})
@@ -88,9 +88,60 @@ function tuft(rnd,dry){
  }
  return mesh()
 }
+// One dense, windward wooded headland and a bare, south-facing spit.
+// Tree crowns use folded sprays of leaves, instanced in overlapping tiers.
+function coastalWood(scene,w,solids,rnd){
+ const ground=(x,z)=>sampleHeight(w,x,z)
+ const crowns=[[],[]],wood=[],fringe=[],plants=[],palms=[[],[]]
+ const green=new C(0x356631),olive=new C(0x9eae38)
+ for(let j=0;j<600;j++){
+    const x=rnd()*90-45,z=rnd()*68-26
+    const cover=islandCover(x,z,w)
+    if(cover<.58||rnd()>.57*cover||hypot(x+14,z-12)<6)continue
+    const h=ground(x,z),size=1.51+2.95*rnd()
+    const angle=tau*rnd()
+    const bark=.092+.033*size
+    wood.push([x,h+size*.36-.19,z,bark,size*.92,bark,.11,angle,.12])
+    solids.push([x,z,bark+.12])
+    for(let b=0;b<5;b++){
+       const a=b*2.4+angle,r=b?.42*size:0
+       const span=.41*size*(.75+.56*rnd())
+       const hue=green.clone().lerp(olive,rnd()*.66).multiplyScalar(.57+.98*rnd())
+       crowns[b%2].push([x+r*cos(a),h+size*(b?.8:1.03),z+r*sin(a),span,span*.8,span,.23*rnd(),a,-.23*rnd(),hue])
+    }
+ }
+ const trunk=new T.CylinderGeometry(.66,1,1,8)
+ scatter(scene,trunk,new T.MeshStandardMaterial({color:0x684c35,roughness:1}),wood,'Coastal scrub / trunks')
+ const leafMat=lit()
+ for(const [i,items] of crowns.entries()){
+    const {blade,mesh}=canopy()
+    for(let k=0;k<57;k++){
+       const a=k*2.4,v=(k+.5)/57
+       const r=Math.sqrt(1-(2*v-1)**2),dy=(v-.37)*1.31
+       const hue=new C().setScalar((.37+.97*v)*(.52+.71*rnd()))
+       const base=new V(.27*r*cos(a),dy*.52,.27*r*sin(a))
+       blade(base,a,r*(.54+.34*rnd()),dy+.19+.3*rnd(),.32,.135+.12*rnd(),.16*rnd(),hue,2,.61)
+    }
+    scatter(scene,mesh(),leafMat,items,'Sea almond / foliage '+i)
+ }
+ for(const [i,[x,z,t]] of [[-18,-12,1.49],[-21,-10,1.05],[-24,-14,1.31],[19,11,1.59],[22,12,1.04],[29,10,1.27],[29,15,.93],[33,11,1.38],[-26,2,1.3],[-19,21,1.73]].entries()){
+    palms[i%2].push([x,ground(x,z),z,t,t,t,.05,rnd()*tau,0]);solids.push([x,z,.24*t])
+ }
+ palms.forEach((items,i)=>palm(scene,items,rnd,i?1.12:-1.67))
+ for(let i=0;i<4900;i++){
+    const x=90*rnd()-45,z=66*rnd()-26,cover=islandCover(x,z,w)
+    if(cover<.045||cover<rnd()*.83||hypot(x+14,z-12)<3)continue
+    const size=(.16+.77*rnd())*Math.sqrt(cover),big=i%6===1
+    const list=big?plants:fringe
+    list.push([x,ground(x,z)-.041,z,size,size*(big?.77:.6),size,0,tau*rnd(),0,new C().setScalar(.49+.73*rnd())])
+ }
+ scatter(scene,rosette(rnd,false,false),leafMat,plants,'Pandanus')
+ scatter(scene,tuft(rnd,false),leafMat,fringe,'Dune grasses',false)
+}
 export function grow(scene,w,solids,rnd){
+ if(w.solarIndex===2)return coastalWood(scene,w,solids,rnd)
  const dry=w.type===1
- if(w.type===2||w.reef||w.solarIndex!=null&&w.solarIndex!==2)return
+ if(w.type===2||w.reef||w.solarIndex!=null)return
  const ground=(x,z)=>sampleHeight(w,x,z)
  const trees=[[],[]],plants=[[],[]],grass=[]
  function tree(x,z,t,i){

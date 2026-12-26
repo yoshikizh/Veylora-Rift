@@ -65,6 +65,67 @@ export function observatory(scene,w,solids){
     fit(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(a=>new V(...a))),24,r,6,false),c,[0,0,0])
  }
  const local=(a,b)=>sampleHeight(w,x+a,z+b)-h
+ if(w.solarIndex===3){
+    base.name='Jezero / mobile geology lab'
+    const brass=0xc5994e,carbon=0x302a29
+    // An articulated six-wheel chassis. Each bogie sits at its own bed height.
+    box(carbon,[0,.703,0],[1.39,.32,1.94],null,.057)
+    box(white,[0,.96,0],[1.48,.29,2.09],null,.057)
+    box(brass,[0,1.13,-.09],[1.45,.077,1.91])
+    box(aluminium,[0,1.18,0],[1.55,.059,2.08])
+    for(let i=0;i<13;i++)box(i%3?dark:aluminium,[0,.865,-1.08-i*.034],[.92,.57,.018],[.09,0,0])
+    for(const sign of [-1,1]){
+       const a=sign*.954
+       const pivot=[a*.78,.719,-.15]
+       for(const b of [-.981,0,1.01]){
+          const q=local(a,b)+.304
+          const centre=[a,q,b],side=[a+sign*.124,q,b]
+          const hinge=[a*.91,q+.204,b-.061]
+          rod(dark,pivot,hinge,.059)
+          rod(aluminium,hinge,[a*.78,q,b],.043)
+          rod(grey,[a*.78,q,b],centre,.096)
+          axle(carbon,centre,.29,.247,.29,[0,0,Math.PI*.5])
+          axle(aluminium,side,.205,.021,.205,[0,0,Math.PI*.5])
+          axle(brass,[a+sign*.15,q,b],.086,.056,.086,[0,0,Math.PI*.5])
+          for(let n=0;n<18;n++){
+             const t=n*tau/18
+             box(0x70645a,[a,q+.292*Math.cos(t),b+.292*Math.sin(t)],[.254,.022,.024],[t,0,.054])
+          }
+          solids.push([x+a,z+b,.36])
+       }
+       // Follow the same height profile as the walker along a curved tire track.
+       for(let i=0;i<93;i++){
+          const d=i*.203,b=-.8-d,offset=a+.025*d*d
+          box(0x68432e,[offset,local(offset,b)+.013,b],[.242,.017,.063],[0,-Math.atan(.05*d),0])
+       }
+       rod(grey,[sign*.54,1.2,-.48],[sign*.54,1.47,-.48],.042)
+       axle(white,[sign*.54,1.48,-.48],.132,.122)
+       for(let j=0;j<6;j++)box(j%2?dark:brass,[sign*.746,.952,j*.282-.71],[.022,.161,.211])
+    }
+    // Dust-sealed arm, spectrometer, short-wave antenna and a pan/tilt stereo head.
+    rod(white,[-.38,.94,1.01],[-.84,.76,1.72],.092)
+    rod(aluminium,[-.84,.76,1.72],[-.34,.41,2.12],.066)
+    axle(brass,[-.34,.32,2.12],.178,.263)
+    solids.push([x-.34,z+2,.365])
+    rod(dark,[.39,1.2,-.74],[.39,1.99,-.74],.016)
+    rod(white,[.22,1.15,.56],[.22,2.16,.56],.072)
+    wire(carbon,[[.073,1.21,.62],[.098,1.48,.61],[.128,2.12,.57],[.22,2.17,.58]],.019)
+    axle(brass,[.22,2.13,.56],.123,.136)
+    finish(base)
+    radar.position.set(.22,2.23,.56)
+    box(white,[0,0,0],[.73,.237,.33],null,.045)
+    for(const dx of [-.23,.23]){
+       rod(dark,[dx,0,.131],[dx,0,.284],.103)
+       rod(0x184066,[dx,0,.284],[dx,0,.29],.071)
+       rod(lamp,[dx+.025,.021,.29],[dx+.025,.021,.294],.016)
+    }
+    box(lamp,[0,.144,0],[.117,.062,.102])
+    finish(radar)
+    return (clock,done)=>{
+       radar.rotation.y=.76*Math.sin(.46*clock)
+       lamp.color.set(done?0x76fb95:0x72eeff)
+    }
+ }
  for(let i=0;i<4;i++){
     const a=.7854+i*Math.PI/2,u=Math.sin(a),v=Math.cos(a),b=local(1.27*u,1.27*v)
     const at=(s,y)=>[s*u,y,s*v]

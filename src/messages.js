@@ -346,6 +346,8 @@ export const messages = {
   "backShip": ["Auto-return","自動帰還","自动返船"],
   "recorded": ["✓ {0} recorded","✓ {0}を記録","✓ {0}已记录"],
   "surveyPrompt": ["Survey · Approach beacon","調査・ビーコンに接近","地表勘测 / 靠近信标"],
+  "approachRover": ["Survey · Approach rover","調査・探査車に接近","地表勘测 / 靠近探测车"],
+  "surveyRover": ["Mars rover","火星探査車","火星探测车"],
   "surveyTarget": ["Survey beacon","調査ビーコン","勘测信标"],
   "beacon": ["Beacon","ビーコン","信标"],
   "surveyLimit": ["Survey boundary · Turn back","調査範囲の端です。引き返してください","已到勘测区边界，请转向"],

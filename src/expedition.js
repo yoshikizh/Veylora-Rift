@@ -11,7 +11,6 @@ import {jetStream} from './particles.js'
 import {landingGear} from './landing-gear.js'
 const {smoothstep:s,clamp,lerp}=T.MathUtils,V=T.Vector3,PI=Math.PI
 const smoothAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t
-const parkAngle=-2.39
 export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,prepare,release,blocked,completeTour}){
  const cache=new Map(),logs=new Map()
  // Keep the current tour on desktop. Never keep eight terrain and shadow sets resident.
@@ -50,7 +49,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  jets.visible=false
  let m='',choosing=false,site,level,pass,walker,t=0,span=0,force=0,boost=0,wind=0
  const walkTilt=.077
- let parkTilt=.224
+ let parkTilt=.224,parkAngle=-2.39
  let yaw=0,tilt=0,zoom=0,jumpQueued=false,pose='',lastTouch=-5
  function chart(open){
     if(m||blocked())return
@@ -80,7 +79,10 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  function begin(w){
    if(!w||!sites().includes(w)||m||blocked())return
    choosing=false;view.map(false);prepare()
-   site=w;parkTilt=w.type===2?.112:.224
+   site=w
+   // Look out over the reef from inland, and down the old delta toward the low sun.
+   parkAngle=w.solarIndex===2?-.83:w.solarIndex===3?.63:-2.39
+   parkTilt=w.solarIndex===2?.315:w.solarIndex===3?.137:w.type===2?.112:.224
    pass=new Passage(w,sim);walked=false;localSample=false;view.auto(autoplay)
    level=cache.get(w)
    if(level)cache.delete(w)
@@ -227,9 +229,12 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     const mul=Math.max(1,1.23/cam.aspect)
     const arc=s(v,.225,.76),under=s(v,.145,.28)*(1-s(v,.52,.735))
     const join=out?s(v,0,.275):1
-    const angle=smoothAngle(departure.theta,lerp(parkAngle,out?-.32:0,arc),join)
-    const height=lerp(lerp(parkTilt,out?.135:.77,arc),-.315,under)
-    const range=lerp(lerp(19.5,23.2,arc),16.7,under)*mul
+    const beach=site.solarIndex===2,delta=site.solarIndex===3
+    const approach=beach?-.08:delta?1.62:0
+    const angle=smoothAngle(departure.theta,lerp(parkAngle,out?-.32:approach,arc),join)
+    const pitch=out?.135:beach?1.03:delta?.43:.77
+    const height=lerp(lerp(parkTilt,pitch,arc),beach?.18:delta?-.11:-.315,under)
+    const range=lerp(lerp(19.5,beach?32:delta?28:23.2,arc),beach?22:16.7,under)*mul
     offset.setFromSphericalCoords(lerp(departure.radius,range,join),lerp(departure.phi,PI/2-height,join),angle)
     offset.applyQuaternion(bank.identity().slerp(frame.quaternion,under))
     offset.y=Math.max(offset.y,1.25-frame.position.y)

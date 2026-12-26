@@ -2,7 +2,7 @@ import * as T from 'three'
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {applyRock} from './geology.js'
 import {seeded} from './dynamics.js'
-import {sampleHeight,shoreAt} from './survey.js'
+import {sampleHeight,shoreAt,channels} from './survey.js'
 const {lerp,smoothstep:s}=T.MathUtils
 const C=T.Color,tau=2*Math.PI,{abs,sin,cos,pow,hypot}=Math
 const grid=Float32Array.from({length:65536},seeded(7763))
@@ -16,6 +16,11 @@ export function noise(x,y,mask=255){
 const fractal=(x,z)=>.53*noise(x,z)+.27*noise(z*2.14,x*2.14+8)+.14*noise(x*4.42-6,z*4.42)+.06*noise(z*9.06,x*9.06)
 export const path=(x,z)=>s(abs(x+5.3+.81*sin(.36*z)),1.32,3.78)
 export const vegetation=(x,z,r)=>s(r,8.3,13.8)*(1-s(r+3*sin(.14*x)+1.6*cos(.28*z),38,56))*path(x,z)*s(fractal(x*.15,z*.15+7),.258,.59)
+export function islandCover(x,z,w){
+ const edge=z-.25*x+7.6*(noise(x*.11,z*.13)-.45)
+ const thicket=Math.max(s(edge,3,17),s(-x+.22*z,9,23))
+ return thicket*s(hypot(x,z),10,16)*(1-s(shoreAt(x,z,w),35,49))
+}
 let strata
 // Packed tileable fBm, fracture distance and mineral noise. Mipmaps stop the
 // centimetre-scale grit shimmering in orbit and under the moving chase cam.
@@ -95,7 +100,14 @@ const weathering=`
     float cap=smoothstep(.38,.88,slope.y+.69*(face.r-.5)+.38*(grain.r-.5));
     relief=.016*face.r+.003*grain.r-.004*fault-.001*fine;
     tint+=.91*(crag-.5)+.29*(grain.r-.5)-.27*fault-.14*fine;
-    #if REGION==1
+    #if PLANET==3
+       // Ash-dark layers erode faster than the harder pale beds above them.
+       float deltaBed=p.y+.045*p.z+.025*p.x+.13*face.r+.023*grain.r;
+       float seam=sin(31.*deltaBed+1.8*sin(5.7*deltaBed));
+       float split=1.-smoothstep(.022,.113,abs(seam));
+       relief=.006*grain.r+.009*face.r-.007*split;
+       tint=.83+.29*(crag-.51)-.2*split-.21*fault+.13*sin(11.4*deltaBed);
+    #elif REGION==1
        relief+=.005*band;
        float bed=sin(level*1.65+.44*sin(level*3.49)+hills.r*.43);
        tint+=.22*band+.13*bed-.27*smoothstep(.66,1.,band);
@@ -112,6 +124,27 @@ const weathering=`
      diffuseColor.rgb=vec3(1.04,1.,.973)*dot(diffuseColor.rgb,vec3(.35,.46,.19));
   #elif PLANET==1
      diffuseColor.rgb*=vec3(.79,.75,.64)*(.74+.3*face.r);
+  #elif PLANET==2
+     #ifdef DIRT
+       // Fine calcareous sand with flat ripples and a damp intertidal strip.
+       float wet=1.-smoothstep(-.21,.05,p.y+.08*(face.r-.5));
+       float tideMark=sin(16.*(p.z+.13*p.x)+3.*hills.r+1.6*face.r);
+       diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.54,.47),wet*.83);
+       tint=.92+.24*(face.r-.5)+.18*(grain.r-.45)+.36*(grit.b-.5)+.036*tideMark;
+       relief=.006*grit.r+.0025*tideMark+.004*grain.r;
+     #else
+       tint=.79+.43*face.r+.22*(grain.r-.5)-.21*fault;
+     #endif
+  #elif PLANET==3
+     #ifdef DIRT
+       float dunePhase=p.x*9.7+p.z*2.21+2.2*sin(p.z*.75+p.x*.21)+3.7*face.r;
+       float lee=pow(.5+.5*cos(dunePhase+.37*sin(dunePhase)),2.);
+       float sand=smoothstep(.34,.64,hills.r+.12*face.r);
+       float plates=(1.-sand)*smoothstep(.34,.65,grain.r);
+       tint=.88+.37*(crag-.44)+.24*(grit.a-.5)+sand*.16*lee-plates*fault*.52;
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.117,.078,.061),.34*plates);
+       relief=.009*grain.r+.003*grit.r+.012*sand*lee-.019*plates*fault;
+     #endif
   #endif
   diffuseColor.rgb*=clamp(tint,.19,1.57);
 `
@@ -153,7 +186,8 @@ export function earthwork(scene,w){
     const x=warp(p.getX(i)),z=warp(p.getZ(i)),r=hypot(x,z)
     const patch=fractal(x*.113,z*.122),wave=fractal(-z*.21,x*.36+39)
     let h=sampleHeight(w,x,z)
-    if(k!==0)h+=s(r,64,114)*(4+29*(fractal(x*.035,z*.022)-.5)+4.3*(patch-.5))
+    if(w.solarIndex===3)h+=s(r,62,125)*(1.4+5*(fractal(x*.035,z*.022)-.53))
+    else if(k!==0)h+=s(r,64,114)*(4+29*(fractal(x*.035,z*.022)-.5)+4.3*(patch-.5))
     p.setXYZ(i,x,h,z)
     let tone=k===0?.69+.51*patch-vegetation(x,z,r)*(.77+.23*wave):.14+.71*patch+.24*wave+.062*h+.144*cos(z*.43+x*.22+wave*4)
     if(k===2)tone=.17+.87*patch+.34*wave+.17*h
@@ -161,6 +195,15 @@ export function earthwork(scene,w){
     if(k===0){
        const shore=shoreAt(x,z,w)
        c.lerp(palette[2],s(shore,35,48)).multiplyScalar(1.-.55*s(shore+2.*wave,49,57))
+    }
+    if(w.solarIndex===2){
+       const shore=shoreAt(x,z,w)
+       c.copy(palette[2]).lerp(palette[1],.12+.24*wave+.27*s(shore,46,56))
+       c.lerp(palette[0],islandCover(x,z,w)*(.74+.24*patch))
+    }else if(w.solarIndex===3){
+       const bed=1-s(channels(x,z),2,8)
+       c.copy(palette[1]).lerp(palette[2],.23+.51*patch+.195*s(z,0,24))
+       c.lerp(palette[0],bed*(.2+.43*wave)+.11*(1-patch))
     }
     const fall=.68+.38*wave
     colors.push(c.r*fall,c.g*fall,c.b*fall)
@@ -217,7 +260,6 @@ function ranges(scene,k,mat,w){
        let mass=(.65*h1+.36*h2-.59*erosion-.32*broken+.028)*rim
        if(k===0)mass*=s(h1+.11*front,.31,.61)*(.48+.52*s(front,.012,.35))
        else mass*=.48+.54*s(front,.017,.3)
-       if(w.solarIndex===2)mass*=s(dz-.5*dx,-.035,.56)
        if(w.solarIndex===0)mass*=.67
        const y=([79,65,97][k]+j*32)*mass-13
        const col=side.clone().lerp(crest,k===2?s(y+38*broken+12*h2,13+8*j,23+7*j):.25+.7*(h2-erosion))
@@ -302,8 +344,112 @@ function icePrism(rnd){
  return geo
 }
 
+// Sea-worn granite points on either side of a wide crescent of pale sand.
+// Small coral heads break the surface of the lagoon along two curved reefs.
+function reefCoast(scene,w,mat,solids,rnd){
+ const granite=[[],[],[]],shingle=[],coral=[]
+ function boulder(x,z,r,submerged=false){
+    const height=r*(.41+.65*rnd()),floor=submerged?-.47:sampleHeight(w,x,z)
+    const shade=new C(0x807b70).lerp(new C(0xbdb9a9),rnd()).multiplyScalar(.57+.43*rnd())
+    granite[Math.floor(rnd()*3)].push([x,floor-height*.23,z,r,height,r*(.56+.49*rnd()),rnd()*.36-.22,tau*rnd(),rnd()*.34-.17,shade])
+    if(r>.42&&hypot(x,z)<64)solids.push([x,z,.83*r])
+ }
+ for(const [cx,cz,extent] of [[-29,-16,6.4],[-37,-8,4],[39,3,5.6],[48,11,3.8],[24,22,4.7],[-42,19,5.2],[-16,33,3.6]]){
+    for(let i=0;i<40;i++){
+       const a=rnd()*tau,b=Math.sqrt(rnd()),r=extent*(.095+.88*(1.-b))*(.52+.72*rnd())
+       boulder(cx+extent*1.63*b*cos(a),cz+extent*1.34*b*sin(a),r)
+    }
+ }
+ for(const [cx,cz] of [[16,-45],[-34,-39],[48,-24],[79,-19],[-51,-44]]){
+    for(let i=0;i<15;i++)boulder(cx+9*rnd()-4.5,cz+4*rnd()-2,.47+2.52*rnd()**3,true)
+ }
+ for(let j=0;j<540;j++){
+    const a=tau*(.48+.564*rnd()),d=79+8*sin(4*a)+4.4*cos(7*a)+rnd()*10
+    const size=.21+rnd()**3*1.47
+    coral.push([cos(a)*d,-.52,sin(a)*.8*d,size,size*.31,size*.56,.17*rnd(),rnd()*tau,0,new C(0x685143)])
+ }
+ for(let i=0;i<2950;i++){
+    const a=rnd()*tau,d=5+Math.sqrt(rnd())*50,x=d*cos(a),z=d*sin(a)
+    const shore=shoreAt(x,z,w)
+    if(shore>59||shore<43&&rnd()>.23)continue
+    const r=.018+.108*rnd()**3
+    shingle.push([x,sampleHeight(w,x,z),z,r,r*.31,r*.55,rnd()*.24,a,rnd()*.16,new C(rnd()<.67?0xe0ccaa:0x865b3c)])
+ }
+ granite.forEach((items,i)=>scatter(scene,block(13+47*i,10,0),mat,items,'Talus / granite '+i))
+ scatter(scene,block(406,2,0),mat,coral,'Fringing reef',false)
+ scatter(scene,block(737,1,0),mat,shingle,'Loose sediment / shells',false)
+}
+
+// A low, continuous delta scarp made of overlapping sediment fans. The top
+// narrows at each bedding contact and the talus apron hides the buried base.
+function dryDelta(scene,w,mat,solids,rnd){
+ const sand=new C(0xc08258),shale=new C(0x624435),cap=new C(0xdda57b)
+ const rim=lattice(520,34,(a,v)=>{
+    const dx=cos(a*tau),dz=sin(a*tau),d=121+v*192
+    const r=d+16*(fractal(5*dx,5*dz)-.4)
+    const peak=fractal(12*dx+1.7*v,12*dz)
+    const rise=(.23+.77*fractal(4*dx,4*dz))*s(v,.0,.53)*(1-s(v,.57,.95))
+    const ridge=rise*(33+35*peak)+7*fractal(dx*r*.079,dz*r*.091)-6
+    return [dx*r,ridge,dz*r,shale.clone().lerp(sand,.13+.65*peak)]
+ })
+ const horizon=new T.Mesh(rim,mat);horizon.name='Jezero / basin rim';scene.add(horizon)
+ const fans=[
+   [-56,-53,29,16,12,.23],[-33,-67,19,14,9,-.12],[23,-61,24,12,8,-.53],
+   [54,-37,19,14,7,.54],[72,-9,28,13,9,.05],[-67,3,26,14,7,.74],
+   [22,74,46,16,8,.13],[-52,65,34,15,6,-.29]
+ ]
+ for(const [cx,cz,width,depth,height,turn] of fans){
+    const seed=rnd()*117
+    const geo=lattice(109,45,(u,v)=>{
+       const a=tau*u,dx=cos(a),dz=sin(a)
+       const bend=fractal(dx*4.7+seed,dz*3.9+.24*v)
+       const ravine=noise(13*dx+seed,13*dz+.17*v)
+       const heightFraction=Math.min(1,v/.78)
+       const slab=heightFraction*height
+       const terrace=Math.floor(slab*1.28)*.014+.017*sin(9*slab)
+       const slope=1.01+.32*(1-s(v,.11,.39))-.185*s(v,.38,.62)-terrace
+       const r=(slope+.29*(bend-.52)+.122*(ravine-.37))*(1-s(v,.78,1))
+       const x=dx*r*width,z=dz*r*depth
+       const px=cx+cos(turn)*x-sin(turn)*z,pz=cz+cos(turn)*z+sin(turn)*x
+       const y=-2.2+slab+.031*(px-cx)+.29*(fractal(px*.18,pz*.18)-.5)+s(v,.75,1)*.55
+       const col=shale.clone().lerp(sand,.25+.49*bend+.14*cos(4*slab)).lerp(cap,.69*s(v,.71,.82))
+       return [px,y,pz,col.multiplyScalar(.76+.39*ravine)]
+    },true)
+    const fan=new T.Mesh(geo,mat);fan.name='Jezero / delta scarp';fan.castShadow=fan.receiveShadow=true
+    scene.add(fan)
+    // Cover the near lip with several small circles instead of blocking the river bed.
+    for(let j=-3;j<=3;j++){
+       const p=j*width*.27,x=cx+cos(turn)*p,z=cz+sin(turn)*p
+       if(hypot(x,z)<65+depth)solids.push([x,z,depth*Math.sqrt(1-(p/width)**2)*1.07])
+    }
+ }
+ const plates=[[],[],[]],gravel=[]
+ for(let i=0;i<167;i++){
+    const a=tau*rnd(),r=13+Math.sqrt(rnd())*54
+    const cx=r*cos(a),cz=r*sin(a)
+    if(channels(cx,cz)<4&&rnd()<.61)continue
+    for(let j=0;j<12;j++){
+       const x=cx+(rnd()-.5)*6,z=cz+(rnd()-.5)*4
+       if(hypot(x,z)<11.8||abs(x+5.3)<2.9&&z<0&&z>-36)continue
+       const size=.14+(j<3?2.42:.52)*rnd()**2
+       const color=shale.clone().lerp(sand,rnd()*.43).multiplyScalar(.32+.96*rnd())
+       const y=sampleHeight(w,x,z)-size*.078
+       plates[i%3].push([x,y,z,size,size*(.14+.24*rnd()),size*(.46+.52*rnd()),-.08+.13*rnd(),.23+.4*rnd(),-.05+.18*rnd(),color])
+       if(size>1.07&&hypot(x,z)<65)solids.push([x,z,.81*size])
+    }
+ }
+ for(let i=0;i<5600;i++){
+    const r=3+Math.sqrt(rnd())*59,a=tau*rnd(),x=cos(a)*r,z=sin(a)*r
+    const size=.019+rnd()**4*(.06+.21*path(x,z))
+    gravel.push([x,sampleHeight(w,x,z),z,size,size*.48,size*.73,.22*rnd(),rnd()*tau,.1,new C(0x473933).lerp(sand,rnd()*.68)])
+ }
+ plates.forEach((items,i)=>scatter(scene,block(83+i*39,4,1),mat,items,'Scree / eroded slabs '+i))
+ scatter(scene,block(98,1,1),mat,gravel,'Loose sediment / basalt',false)
+}
 export function formations(scene,w,solids,rnd){
  const k=w.type,mat=stone(k,false,true,w.solarIndex),earth=new C([w.reef?0x413e45:0x475050,0xb75635,0x476589][k])
+ if(w.solarIndex===2)return reefCoast(scene,w,mat,solids,rnd)
+ if(w.solarIndex===3)return dryDelta(scene,w,mat,solids,rnd)
  const talus=[[],[],[],[]],pebbles=[],peaks=[[],[],[]],crystals=[[],[]]
  const h=(x,z)=>sampleHeight(w,x,z)
  const slot=arr=>arr[Math.floor(rnd()*arr.length)]
@@ -364,12 +510,10 @@ export function formations(scene,w,solids,rnd){
     }
  }
  if(k===0){
-    if(w.solarIndex===2){
-      for(const a of [[34,18,6,6],[31,31,6.2,5.4],[-39,16,4,8],[-31,26,5,10],[12,39,4,5]])outcrop(...a)
-    }else if(!w.reef)for(const a of [[-26,-35,3.9,11],[21,-40,5.6,14],[-33,-5,4.2,10],[-46,12,4.1,10],[-27,36,3.8,7]])outcrop(...a)
+    if(!w.reef)for(const a of [[-26,-35,3.9,11],[21,-40,5.6,14],[-33,-5,4.2,10],[-46,12,4.1,10],[-27,36,3.8,7]])outcrop(...a)
     for(let j=0;j<22;j++){
       const a=rnd()*tau,r=104+47*rnd()
-      if(w.solarIndex!==2||sin(a)>.65)outcrop(r*cos(a),r*sin(a),4+10*rnd(),9+rnd()*13,true)
+      outcrop(r*cos(a),r*sin(a),4+10*rnd(),9+rnd()*13,true)
     }
  }else{
     if(k===1&&w.solarIndex==null)bridge(scene,mat,solids)
@@ -378,7 +522,7 @@ export function formations(scene,w,solids,rnd){
     for(const [x,z,r,y] of groups){
        if(w.solarIndex===0)continue
        const flat=w.solarIndex===1
-       outcrop(x,z,r*(flat?1.25:1),y*(flat?.38:w.solarIndex===3?.73:1))
+       outcrop(x,z,r*(flat?1.25:1),y*(flat?.38:1))
     }
     for(let j=0;j<49;j++){
        const a=tau*j/49,r=88+40*rnd(),x=cos(a)*r

@@ -72,7 +72,7 @@ function ground(scene,w){
 }
 export function landscape(w){
  if(w.reef)w={...w,type:0}
- const scene=new T.Scene(),k=w.type,rnd=seeded(w.solarIndex!=null?9343+w.solarIndex*319:w.reef?83174:57154+17*k),solids=[[...stationXZ,.69]]
+ const scene=new T.Scene(),k=w.type,rnd=seeded(w.solarIndex!=null?9343+w.solarIndex*319:w.reef?83174:57154+17*k),solids=[[...stationXZ,w.solarIndex===3?1.18:w.solarIndex===2?.26:.69]]
  const solar=daylight(scene,w)
  scene.fog=new T.FogExp2(w.mist,w.fog??[.0056,.0094,.0067][k])
  const sky=landscapeSky(scene,w,solar.direction)

@@ -449,6 +449,39 @@ export function sector(scene,asteroids,renderer,cam){
     }
     renderer.copyFramebufferToTexture(buffer.value)
  }
+ // Only the gate being approached needs a high-density forward hemisphere.
+ // A full-resolution cubemap for every endpoint would multiply GPU memory by 24.
+ const detail={exitFront:{value:null},exitScale:{value:new T.Vector2()},exitMix:{value:0}}
+ const viewAxis=new V(),toGate=new V()
+ const focusLens=new T.PerspectiveCamera(75,1,16,spaceFar)
+ let focus=null,focusSlot=-1,portrait=false
+ function focusCapture(slot){
+    const vertical=cam.aspect<.9
+    if(!focus||portrait!==vertical){
+       portrait=vertical
+       renderer.getDrawingBufferSize(viewport)
+       const span=vertical?[.84,1.27]:[1.19,.815]
+       const budget=quality.modest?1050000:quality.mobile?2260000:6200000
+       const density=Math.min(Math.max(640,viewport.y*(vertical?.74:1.15)),
+          Math.sqrt(budget/(4*span[0]*span[1])),renderer.capabilities.maxTextureSize/(2*Math.max(...span)))
+       const [width,height]=span.map(v=>Math.ceil(2*v*density))
+       focus?.dispose()
+       focus=new T.WebGLRenderTarget(width,height,{
+         type:half?T.HalfFloatType:T.UnsignedByteType,depthBuffer:true,
+         magFilter:T.LinearFilter,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter
+       })
+       focusLens.fov=2*Math.atan(span[1])*180/Math.PI
+       focusLens.aspect=width/height;focusLens.updateProjectionMatrix()
+       detail.exitScale.value.set(focusLens.projectionMatrix.elements[0],focusLens.projectionMatrix.elements[5])
+       detail.exitFront.value=focus.texture
+    }
+    const previous=renderer.getRenderTarget()
+    try{
+       renderer.setRenderTarget(focus)
+       renderer.render(capture,focusLens)
+       focusSlot=slot
+    }finally{renderer.setRenderTarget(previous)}
+ }
  const regions=systems.map((sys,i)=>{
    const world=new T.Group(),sky=starDome(texture(),i===1)
    const root=new T.Group()
@@ -457,7 +490,7 @@ export function sector(scene,asteroids,renderer,cam){
    const bodies=sys.planets.map(body=>planet(body,noise))
    if(sys.moons)bodies.push(moonField(sys,noise,field))
    const holes=sys.gates.map(gate=>{
-     const hole=aperture(gate,time,windows[gate.peer.slot].texture,windows[gate.slot].texture,noise,field,buffer)
+     const hole=aperture(gate,time,windows[gate.peer.slot].texture,windows[gate.slot].texture,noise,field,buffer,detail)
      hole.onBeforeRender=(_r,_scene,camera)=>{hole.userData.align(camera);snapshot()}
      return hole
    })
@@ -469,13 +502,15 @@ export function sector(scene,asteroids,renderer,cam){
  const barrier=energyField(skyPass,time)
  const drawNadir=blackHole(skyPass,renderer,cam,time,noise,windows[1].texture,buffer,snapshot)
  const dust=tidalDebris(scene,time)
- const through=transitFX(skyPass,time,noise,field)
- const streaks=speedSky(skyPass,field,noise)
+ const through=transitFX(skyPass,time,noise,field,detail)
+ const streaks=speedSky(skyPass,field,noise,detail)
  // A paired exit sees a full sphere, including the side/back rays near the
  // critical curve. Only refresh an endpoint when its orbital time has changed.
- function updateWindow(i){
+ function updateWindow(i,sharp=false){
     const gate=mouths[i],sys=systems[gate.system]
-    if(captured[i]===sys.time&&(i!==2||earthRevision===lastEarth))return
+    const refresh=captured[i]!==sys.time||(i===2&&earthRevision!==lastEarth)
+    const front=sharp&&(refresh||focusSlot!==i||portrait!==(cam.aspect<.9))
+    if(!refresh&&!front)return
     if(i===2)lastEarth=earthRevision
     const r=regions[gate.system]
     const visible=r.root.visible
@@ -484,11 +519,15 @@ export function sector(scene,asteroids,renderer,cam){
     capture.add(r.root)
     for(const hole of r.holes)hole.visible=false
     r.world.position.copy(exitPoint(sys,gate)).negate()
-    lens[i].update(renderer,capture)
-    captured[i]=sys.time
-    for(const hole of r.holes)hole.visible=true
-    skyPass.add(r.root)
-    r.root.visible=visible
+    try{
+       if(refresh)lens[i].update(renderer,capture)
+       if(front)focusCapture(i)
+       captured[i]=sys.time
+    }finally{
+       for(const hole of r.holes)hole.visible=true
+       skyPass.add(r.root)
+       r.root.visible=visible
+    }
  }
  updateWindow(0);updateWindow(1)
  const starPosition=new V()
@@ -523,9 +562,28 @@ export function sector(scene,asteroids,renderer,cam){
    time.value+=dt
    const index=sim.system,transit=jump?.inTransit
    if(!transit){
-     for(const gate of systems[index].gates)updateWindow(gate.peer.slot)
+     const gates=systems[index].gates
+     let best=6,selected=null
+     cam.getWorldDirection(viewAxis)
+     for(const gate of gates){
+        const range=sim.pos.distanceTo(gate.centre)/gate.r
+        // Avoid rebuilding the reverse view of a gate behind the camera on arrival.
+        if(range<best&&toGate.subVectors(gate.centre,sim.pos).dot(viewAxis)>-gate.r){
+           best=range;selected=gate
+        }
+     }
+     for(const [j,gate] of gates.entries()){
+        const sharp=gate===selected
+        updateWindow(gate.peer.slot,sharp)
+        regions[index].holes[j].material.uniforms.exitMix.value=sharp?1-T.MathUtils.smoothstep(best,2.9,6):0
+     }
+     if(!selected&&focus&&!gates.some(g=>g.peer.slot===focusSlot&&sim.pos.distanceTo(g.centre)<7*g.r)){
+        focus.dispose();focus=null;focusSlot=-1;detail.exitFront.value=null
+     }
    }else{
-     updateWindow(jump.exit.slot)
+     updateWindow(jump.exit.slot,true)
+     detail.exitMix.value=1
+     if(!jump.swap)regions[index].holes[systems[index].gates.indexOf(jump.mouth)].material.uniforms.exitMix.value=1
      if(jump.swap)updateWindow(jump.mouth.slot)
    }
    world.visible=index===0&&!transit&&sim.pos.lengthSq()<28000**2

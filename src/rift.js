@@ -2,9 +2,25 @@ import * as T from 'three'
 import {tunnelDuration} from './passage.js'
 import {heading} from './systems.js'
 
+// A single perspective capture carries the detail of the magnified forward rays.
+// Both ends of the crossing use this projection, including the braking pass.
+export const forwardSky=`
+ uniform sampler2D exitFront;
+ uniform vec2 exitScale;
+ uniform float exitMix;
+ vec3 resolveExit(vec3 d,vec3 surround){
+    vec2 p=d.xy*exitScale/max(.01,-d.z);
+    float coverage=exitMix*step(d.z,-.01)*(1.-smoothstep(.84,.994,max(abs(p.x),abs(p.y))));
+    vec2 uv=p*.5+.5;
+    vec2 dx=dFdx(uv),dy=dFdy(uv);
+    if(coverage<=0.)return surround;
+    return mix(surround,textureGrad(exitFront,uv,dx*.85,dy*.85).rgb,coverage);
+ }
+`
+
 // Two independent radiance fields. The exit cubemap is an actual render of
 // the paired system, while the near-side glass samples this frame's sky.
-const math=`
+const math=forwardSky+`
  uniform samplerCube farSky,nearSky;
  uniform float tm;
  uniform bool inward;
@@ -25,14 +41,14 @@ const math=`
 // The mesh encloses the finite distortion field. The actual apparent limb is
 // the tangent cone of a sphere, solved per ray; neither its silhouette nor
 // the refracted direction is tied to a camera-facing plane.
-export function aperture(gate,clock,beyond,near,noise,field,frame){
+export function aperture(gate,clock,beyond,near,noise,field,frame,detail){
  const facing=gate.system!==0?new T.Vector3(0,0,1):gate.centre.clone().normalize()
  const matrix=new T.Matrix3(),basis=new T.Matrix4(),observer=new T.Vector3()
  const sight=new T.Vector3(),forward=new T.Vector3(0,0,-1)
  const turn=new T.Quaternion()
  const m=new T.ShaderMaterial({
     transparent:true,depthWrite:false,side:T.BackSide,
-    uniforms:{tm:clock,nearSky:{value:near},farSky:{value:beyond},inward:{value:gate.system===0},
+    uniforms:{...detail,exitMix:{value:0},tm:clock,nearSky:{value:near},farSky:{value:beyond},inward:{value:gate.system===0},
        field:{value:noise},backdrop:frame,toExit:{value:matrix}},
     vertexShader:`
      varying vec3 beam,offset;
@@ -87,7 +103,7 @@ export function aperture(gate,clock,beyond,near,noise,field,frame){
         // Project the transmitted rays into the paired exit's local basis.
         float path=.677*r+.123*r*r*r+.235*log(1./max(.0001,1.-pow(r,4.)))+1.41*pow(r,8.);
         vec3 ray=toExit*(cos(path)*axis+sin(path)*tangent);
-        vec3 sky=distant(ray);
+        vec3 sky=resolveExit(ray,distant(ray));
         float depth=sqrt(max(0.,1.-r*r));
         vec3 normal=tangent*r-axis*depth;
         vec3 reflection=reflect(d,normal);
@@ -137,13 +153,13 @@ export function aperture(gate,clock,beyond,near,noise,field,frame){
  throat.renderOrder=6;throat.name='Throat / depth surface';g.add(throat)
  return g
 }
-export function transitFX(scene,clock,noise,field){
+export function transitFX(scene,clock,noise,field,detail){
  const axis={value:new T.Vector2()},forwardRay=new T.Vector3(),inverse=new T.Quaternion()
  const progress={value:0},ratio={value:1},farSky={value:null},nearSky={value:null},inward={value:true}
  const group=new T.Group();scene.add(group)
  group.visible=false
  const m=new T.ShaderMaterial({
-   uniforms:{tm:clock,progress,ratio,axis,farSky,nearSky,inward,field:{value:noise}},
+   uniforms:{...detail,tm:clock,progress,ratio,axis,farSky,nearSky,inward,field:{value:noise}},
    transparent:true,depthWrite:false,depthTest:false,
    vertexShader:`varying vec2 pos;
      void main(){pos=position.xy;gl_Position=vec4(position.xy,.989,1.);}`,
@@ -205,7 +221,8 @@ export function transitFX(scene,clock,noise,field){
       float open=.094+1.37*(1.-smoothstep(.0,.24,u))-.073*gather;
       float lip=r-open+.024*(cloud-.51);
       vec2 target=turn(.28*spin*envelope)*(p/open);
-      vec3 escape=distant(normalize(vec3(target*.91-vec2(0.,.14),-1.)));
+      vec3 exitRay=normalize(vec3(target*.91-vec2(0.,.14),-1.));
+      vec3 escape=resolveExit(exitRay,distant(exitRay));
       vec3 beam=vec3(.32,.71,1.)*(.24+4.2*exp(-r*27.));
       col=mix(mix(escape,beam,gather),col,smoothstep(-.074,.082,lip));
       col+=streak*exp(-abs(lip)*24.)*(.37+1.66*plasma);
