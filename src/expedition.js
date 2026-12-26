@@ -7,12 +7,13 @@ import {approachRoute} from './return-path.js'
 import {landscape} from './landscape.js'
 import {spaceFar} from './systems.js'
 import {atmosphere} from './weather.js'
+import {earthTravel} from './earth-travel.js'
 import {landingUI} from './landing-ui.js'
 import {jetStream} from './particles.js'
 import {landingGear} from './landing-gear.js'
 const {smoothstep:s,clamp,lerp}=T.MathUtils,V=T.Vector3,PI=Math.PI
 const smoothAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t
-export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,prepare,release,blocked,completeTour}){
+export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,prepare,release,blocked,completeTour,hideGuide}){
  const cache=new Map(),logs=new Map()
  // Keep a bounded cache even when a tour spans six primary sites.
  const cacheLimit=handheld.matches?2:4
@@ -49,6 +50,8 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  const micro=[-1,1].map(s=>jetStream(jets,[s*.359,3.596,-.516],[s*.133,-1,-.095],.084,1.42,381,127+s))
  jets.visible=false
  let m='',choosing=false,site,level,pass,walker,t=0,span=0,force=0,boost=0,wind=0
+ const atlas=earthTravel({renderer,cam,on,clear,audio,blocked,notify:ui.toast,
+    prepare(){stop();hideGuide()},suspend(){level.shore?.release()}})
  const walkTilt=.077
  let parkTilt=.224,parkAngle=-2.39
  let yaw=0,tilt=0,zoom=0,jumpQueued=false,pose='',lastTouch=-5
@@ -59,6 +62,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  }
  function phase(name,seconds=0){
    t=0;m=name;span=seconds;clear();view.mode(m,site)
+   atlas.available(site?.solarIndex===2&&(m==='park'||m==='walk'))
    if(!m||m==='in'||m==='out'){fastSun=false;view.solar(false)}
    if(m==='walk'&&head>=0)rig.bones[head].add(visor)
    else visor.removeFromParent()
@@ -68,7 +72,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     if(frame.parent!==parent)parent.add(frame)
  }
  function reset(){
-    stop();choosing=false;view.map(false)
+    atlas.reset();stop();choosing=false;view.map(false)
     if(!m)return
     level?.shore?.release()
     mixer.stopAllAction()
@@ -157,6 +161,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     }
  }
  function key(k){
+   if(atlas.active||atlas.enabled&&k==='KeyV')return atlas.key(k)
    if(m){
      if(['KeyW','KeyA','KeyS','KeyD','KeyT','KeyE','KeyR','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Space'].includes(k))stop()
      if(k==='KeyH'&&(m==='walk'||m==='park')){stop();button('day-speed')}
@@ -175,11 +180,13 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    if(/^Digit[1-6]$/.test(k))begin(sites()[+k.at(-1)-1])
  }
  function look(dx,dy){
+    if(atlas.active)return atlas.look(dx,dy)
     stop()
     if(m==='park'){yaw-=dx*.006;tilt=clamp(tilt+dy*.005,.035,1.34)}
     else if(m==='walk'){yaw+=dx*.005;tilt=clamp(tilt+dy*.004,-PI/2,1.23)}
  }
  function wheel(d){
+   if(atlas.active)return atlas.wheel(d)
    stop()
    if(m==='park')zoom=clamp(zoom+d*.009,11.5,31)
    if(m==='walk')zoom=clamp(zoom+d*.003,2.7,8.4)
@@ -413,6 +420,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    view.walk(site,a,localSample,cam,viewTilt<-.43)
  }
  function tick(dt,clock){
+   if(atlas.active)return atlas.tick(dt)
    t+=dt;force=boost=wind=0
    if(dt>0&&autoplay>=0){
       if(m==='park'&&t>1.74)button(walked?'lift':'eva')
@@ -477,7 +485,8 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  function land(){if(aimed)begin(aimed);else chart(true)}
  return {tick,reset,key,look,wheel,chart,stop,land,near,play,records,
    moon:w=>{stop();begin(surfacesFor(sim.system)[4+w.index])},get aimingMoon(){return !!aimed?.satellite},
-   releaseTouch(){view.stick.reset();jumpQueued=false},
+   releaseTouch(){view.stick.reset();atlas.releaseTouch();jumpQueued=false},
    get touring(){return autoplay>=0},
-   get active(){return !!m},get choosing(){return choosing},get mode(){return m}}
+   get directory(){return atlas.open},get earth(){return atlas.active?'atlas':atlas.enabled?'earth':false},
+   get active(){return !!m},get choosing(){return choosing||atlas.open},get mode(){return atlas.active?'walk':m}}
 }

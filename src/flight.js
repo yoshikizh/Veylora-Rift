@@ -69,7 +69,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
        sim.throttle=sim.boost=0;ui.toast('manualOn',1.4)
     }
  })
- const survey=expedition({completeTour:()=>show.finish(tourId(sim)),renderer,space:world,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,
+ const survey=expedition({hideGuide:show.hide,completeTour:()=>show.finish(tourId(sim)),renderer,space:world,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,
     blocked:()=>paused||state!=='flight'||sim.wrecked||well.locked||!!trip||!!dive,
     prepare:()=>{
        leaveWell();excursion=null;assisted=first=boosting=false;zoom=lookX=lookY=0;clear()
@@ -289,7 +289,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  function pause(value){
     if(survey.choosing||nav.open)return
     paused=value;clear()
-    ui.pause(value,sim.wrecked,state==='boarding',survey.active,sim.system,trip,!!dive)
+    ui.pause(value,sim.wrecked,state==='boarding',survey.earth||survey.active,sim.system,trip,!!dive)
     sound()
     if(!value)document.activeElement?.blur()
  }
@@ -330,7 +330,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
    'f-dive':()=>beginDive(nearbyGiant()?.index),'f-climb':()=>dive?.ascend(),
    'f-land':()=>{if(!well.locked&&!trip&&!dive)survey.land()},'f-assist':assist,'f-queue':assist,
    'f-skip':takeoff,'f-arrive':skipApproach,'f-camera':changeCamera,'f-sound':toggleSound,'f-pause':()=>pause(true),
-   'f-resume':()=>pause(false),'f-exit':leave,'f-retry':takeoff,'f-hint':()=>pause(true)
+   'f-earth':()=>{pause(false);survey.key('KeyV')},'f-resume':()=>pause(false),'f-exit':leave,'f-retry':takeoff,'f-hint':()=>pause(true)
  }
  for(const [id,fn] of Object.entries(controls))$(id).onclick=()=>{fn();$(id).blur()}
  for(const b of document.querySelectorAll('[data-hold]')){
@@ -427,7 +427,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
       return
    }
    if(survey.active||e.code==='KeyL'){
-      if(!e.repeat)survey.key(e.code)
+      if(!e.repeat&&!e.ctrlKey)survey.key(e.code)
       if(e.code==='Enter'||e.code==='Space')e.preventDefault()
       if(survey.mode!=='walk')return
    }
@@ -581,7 +581,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     return info
  }
  function tick(dt){
-    if(!state)return
+    if(!state||survey.directory)return
     if(paused||survey.choosing||nav.open)dt=0
     cam.aspect=innerWidth/innerHeight
     clock+=dt
@@ -749,7 +749,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     exhaust(clock,force)
     audio.diveAt(paused||nav.open?-1:s)
     const pressure=tunnel?.36+flash*.99+.27*Math.sin(v*PI)+.77*jolt-.26*slip-.36*settle:dive?.wind??pathState?.wind
-    if(!paused)audio.level(!survey.choosing&&!nav.open&&cutoff>.01,force,trip?1-settle:(pathState?.boost??sim.boost),first,pathState?.quiet,pressure,cutoff*(1-.57*slip+.42*jolt),pathState?.surf)
+    if(!paused)audio.level(!survey.choosing&&!nav.open&&cutoff>.01,force,trip?1-settle:(pathState?.boost??sim.boost),first,pathState?.quiet,pressure,cutoff*(1-.57*slip+.42*jolt),pathState?.surf,pathState?.ambience)
     if(!pathState||pathState.scene===world){
        // Cache this frame's closest rocks for the next physics substeps.
        sim.belt.sample(sim,clock)

@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.45**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
+**开发版 v0.1.46**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
 
 从地球附近驾驶星鸢号出发。近看太阳边缘升起的日珥，穿行土星环的冰岩，再穿过球形虫洞，飞向蓝白色的天狼星。在这个虚构的天狼星系中，你可以探索六处地表，潜入两颗气态行星的风暴，或挑战黑洞「寂渊」。
 
@@ -77,6 +77,13 @@
 **在地球的海滩上漫步**　在太阳系按 **3**，看飞船掠过礁带，降落到海南加井岛。按 **E** 下船，按住 **W** 从三脚架旁走过，回头看海浪冲淡沙上的脚印。在浅水中低头看沙底，按 **空格** 跳起，落水时能看到水花和向外扩散的涟漪。按 **H** 加快日照变化，等太阳接近海面后再按一次，欣赏夕照。
 
 岛屿地貌经过艺术化设计。配置较低的手机保留潮水、湿沙和水花，简化倒影，关闭水下相机和鱼群。
+
+**地球漫游**　在加井岛着陆后，停机或步行时按 **V**，也可以从暂停菜单打开**地球漫游**。拖动地球仪或从列表选择目的地，点击**前往观测**，此时才载入选中的场景。浏览器允许本地存储时会记住已到访地点。
+
+- **文明建筑 16 处**　慕田峪长城、北京故宫、伏见稻荷大社、吉萨金字塔群、雅典卫城、罗马斗兽场、马丘比丘、奇琴伊察、巴黎圣母院、泰姬陵、瓦拉纳西恒河石阶、蓝色清真寺、吴哥窟、埃菲尔铁塔、自由女神像、哈利法塔。
+- **自然奇观 10 处**　富士山、珠穆朗玛峰、撒哈拉沙漠、亚马孙雨林、尼亚加拉瀑布、大堡礁、南极冰川、冰岛火山地热、科罗拉多大峡谷、盖朗厄尔峡湾。
+
+按 **1～3** 或 **N** 切换机位，拖动环视，滚轮缩放。按 **C** 切换第一人称，用 **WASD** 或触屏摇杆步行，在大堡礁则可以潜游。陆地上按 **H** 加速日照，按 **B** 保存隐藏界面的 PNG 照片。按 **V** 可直接切换下一站，按 **R** 回到加井岛原来的位置。各地点为艺术化复原，设有可活动的观测区。
 
 **穿行星环**　按 **V** 打开星图，点木星、土星、天王星或海王星旁的「穿环」。**I** 优先选择附近的星环，远处默认前往土星。**Enter** 跳过接近。土星的 28 秒航线从外缘下降到 B 环，按 **C** 可从驾驶舱观察冰岩。再按 **I** 或转向即可接管，撞上大块碎片会损耗护盾。
 
@@ -175,6 +182,8 @@ npm run build
 
 制作静态网页包时，先安装 ImageMagick，构建单文件后运行 `node tools/build.mjs --web`。通过 HTTP 或 HTTPS 提供整个 `public/web/` 目录，包含 `assets/`。手机优先加载轻量模型，岩石、驾驶舱贴图与黑洞音效按需加载。网址附加 `?perf=1` 可查看帧率、最慢一帧用时、纹理和几何体数量，支持的浏览器还会显示 JS 堆占用。
 
+离线版将 26 份建模脚本以未执行的文本内嵌在 HTML 里。网页版把每份脚本拆到 `assets/`，服务器需用 JavaScript 的 MIME 类型提供这些文件。前往目的地时才生成对应的三维场景，离开时释放几何体、阴影和反射缓冲。执行 `node tools/check-exploration.mjs --atlas` 可单独检查各地点模型与机位。
+
 使用仓库自带素材时，执行 `npm ci` 后即可用 `npm run build` 重新打包。要压缩新贴图，构建前把 `MAGICK_BIN` 设为 ImageMagick 的 `magick` 可执行文件路径，把 `LITEPNG_BIN` 设为 LitePNG 可执行文件路径。发布版 JPEG 颜色贴图使用质量 86，法线和材质参数贴图使用 90，PNG 使用 LitePNG 的 `medium` 档。构建时保留原分辨率，缓存压缩结果，跳过已处理的图片，`public/` 中的原始文件保持不变。
 
 `npm test` 和 `npm run build` 会在需要时从仓库自带的 `index.html` 还原模型、贴图和音效。也可以运行 `npm run assets` 单独还原。这一步只补齐 `public/` 中缺失的文件，已有文件会保留。首次还原前，请保留下载的 `index.html`。构建完成后直接打开新的 `index.html`。
@@ -191,10 +200,11 @@ npm run build
 | 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
 | 海岸地形与潮间带生物 | [src/coasts.js](src/coasts.js) · [src/island.js](src/island.js) · [src/outer-shore.js](src/outer-shore.js) · [src/strand.js](src/strand.js) |
+| 地球漫游、场景模型与光照 | [src/earth-travel.js](src/earth-travel.js) · [src/earth-catalog.js](src/earth-catalog.js) · [src/earth-studio.js](src/earth-studio.js) · [src/earth-light.js](src/earth-light.js) · `src/site-*.js` |
 | 海浪、倒影与脚印 | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
 | 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
-构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。53 份运行素材只在 HTML 中存储一次。打包时用 Meshoptimizer 压缩三角形索引，量化顶点位置、法线和 UV，再对 GLB 做 gzip 压缩。骨骼权重和动画轨道保留原始数值。网页自带 `EXT_meshopt_compression` 解码器，离线可用。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。
+构建工具把游戏主程序和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。53 份运行素材只在 HTML 中存储一次。打包时用 Meshoptimizer 压缩三角形索引，量化顶点位置、法线和 UV，再对 GLB 做 gzip 压缩。骨骼权重和动画轨道保留原始数值。网页自带 `EXT_meshopt_compression` 解码器，离线可用。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。
 
 ## 使用许可
 

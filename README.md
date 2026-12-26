@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.45** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.46** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
@@ -77,6 +77,13 @@ Every regular launch starts near Earth. Open the chart with **V**. The number ke
 **Walk the beach on Earth.** Press **3** in the Solar System and watch the ship skim the reef on its way to Jiajing Island. Press **E** after landing, then walk past the tripod with **W**. Follow the foam back to your boot prints. The next wave can wash them away. In the shallows, look down and jump with **Space** to send ripples across the sand. Press **H** to bring the sun lower over the water, then press it again to slow the light down.
 
 The island is an artistic interpretation. On less powerful phones the game keeps the tide, wet sand and splashes, and uses simpler reflections without the underwater camera or fish.
+
+**Explore the Earth atlas.** Once the ship touches down, press **V** or choose **Earth atlas** from the pause menu. You can open it from the ship or on foot. Drag the globe or pick a place in the list, then select **Travel here**. Only the selected scene loads. The atlas remembers visited sites in this browser when local storage is available.
+
+- **Architecture · 16 sites** include the Great Wall at Mutianyu, the Forbidden City, the gates of Fushimi Inari, the Giza pyramids, the Acropolis, the Colosseum, Machu Picchu, Chichén Itzá, Notre-Dame, the Taj Mahal, the ghats of Varanasi, the Blue Mosque, Angkor Wat, the Eiffel Tower, the Statue of Liberty and Burj Khalifa.
+- **Natural wonders · 10 sites** span Mount Fuji, Everest, the Sahara, the Amazon, Niagara Falls, the Great Barrier Reef, Antarctica, Iceland, the Grand Canyon and Geirangerfjord.
+
+Press **1–3** or **N** to frame a view, then drag to orbit and scroll to zoom. **C** switches to a short walking route or a swim over the reef. Move with **WASD** or the touch stick. **H** speeds up daylight on land. **B** saves a PNG without the controls. Press **V** for another destination or **R** to return to your previous position on Jiajing Island. Each site is an artistic reconstruction with a bounded viewing area.
 
 **Fly through the rings.** On the **V** chart choose **Rings** next to Jupiter, Saturn, Uranus or Neptune. **I** selects a nearby ring or defaults to Saturn. **Enter** skips the approach. Saturn’s 28-second course descends into its B ring. Use **C** to see ice fragments sweep past the canopy. Press **I** again or steer to take over. Large fragments can damage the shield.
 
@@ -175,6 +182,8 @@ npm run build
 
 For static hosting, install ImageMagick and run `node tools/build.mjs --web` after the standalone build. Serve `public/web/` over HTTP or HTTPS, including `assets/`. Phones get smaller models and load surface maps, cockpit finishes and dive audio on demand. Append `?perf=1` to view frame rate, slowest frame, texture and geometry counts and JS heap size where available.
 
+The offline file contains 26 dormant model scripts. The web build writes each as a separate JavaScript module in `assets/`. Serve those files with a JavaScript MIME type. Each visit builds one 3D scene and releases its geometry, shadows and reflection targets on departure. Run `node tools/check-exploration.mjs --atlas` for a quick model and camera check.
+
 You can rebuild the included assets with `npm run build` alone after `npm ci`. To optimize new textures, set `MAGICK_BIN` to the ImageMagick `magick` executable and `LITEPNG_BIN` to the LitePNG executable before building. The release uses JPEG quality 86 for color and 90 for normal and material maps, plus LitePNG `medium` for PNGs. The build keeps the original resolution, caches results and skips previously optimized images. Files in `public/` stay untouched.
 
 Keep the downloaded `index.html` until the first asset extraction. Both `npm test` and `npm run build` restore missing models, textures and sound from this file. Run `npm run assets` to extract them separately. Existing files in `public/` are preserved. Open the rebuilt `index.html` to try your changes.
@@ -191,10 +200,11 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Black hole, flight and instruments | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
 | Coastlines and shore life | [src/coasts.js](src/coasts.js) · [src/island.js](src/island.js) · [src/outer-shore.js](src/outer-shore.js) · [src/strand.js](src/strand.js) |
+| Earth atlas, destinations and lighting | [src/earth-travel.js](src/earth-travel.js) · [src/earth-catalog.js](src/earth-catalog.js) · [src/earth-studio.js](src/earth-studio.js) · [src/earth-light.js](src/earth-light.js) · `src/site-*.js` |
 | Waves, reflections and footprints | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
 | Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
-The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the 53 assets once. Meshoptimizer compresses the triangle indices and quantizes vertex positions, normals and UVs before gzip compression. The bone weights and animation tracks retain their original values. The `EXT_meshopt_compression` decoder runs offline. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.
+The build bundles the core game and Three.js into a script that runs directly from disk. The HTML stores each of the 53 assets once. Meshoptimizer compresses the triangle indices and quantizes vertex positions, normals and UVs before gzip compression. The bone weights and animation tracks retain their original values. The `EXT_meshopt_compression` decoder runs offline. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.
 
 ## Licenses
 

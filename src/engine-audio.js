@@ -50,18 +50,21 @@ export class EngineAudio{
     src.onended=()=>{src.disconnect();gain.disconnect()}
     src.start(now,seconds);this.take={src,gain,start:now-seconds}
  }
- level(on,thrust=0,boost=0,internal=false,quiet=false,wind=0,drive=1,surf=0){
+ level(on,thrust=0,boost=0,internal=false,quiet=false,wind=0,drive=1,surf=0,ambience=''){
     if(!this.ctx)return
     const t=this.ctx.currentTime
     this.main.gain.setTargetAtTime(this.enabled&&on?(internal?.34:.51)*drive:0,t,.056)
-    this.rush.gain.setTargetAtTime(quiet?.052:.14+thrust*.21+boost*.16+wind*.26,t,.1)
-    this.filter.frequency.setTargetAtTime((quiet?615:205+thrust*555+boost*1280+wind*1370)*(internal?.6:1),t,.16)
+    const falls=ambience==='niagara',ice=ambience==='everest'||ambience==='antarctica',reef=ambience==='reef'
+    const breeze=falls?.18:ice?.109:reef?.066:ambience?.036:.052
+    const tone=falls?940:ice?1260:reef?234:ambience==='sahara'?405:615
+    this.rush.gain.setTargetAtTime(quiet?breeze:.14+thrust*.21+boost*.16+wind*.26,t,.1)
+    this.filter.frequency.setTargetAtTime((quiet?tone:205+thrust*555+boost*1280+wind*1370)*(internal?.6:1),t,.16)
     if(surf||this.byWater){
        this.surf.gain.setTargetAtTime(.21*surf,t,.18)
        this.shore.frequency.setTargetAtTime(421+1280*surf,t,.32)
        this.byWater=surf>0
     }
-    for(const {gain,amp} of this.bass)gain.gain.setTargetAtTime(quiet?.03*amp:amp,t,.18)
+    for(const {gain,amp} of this.bass)gain.gain.setTargetAtTime(ambience?0:quiet?.03*amp:amp,t,.18)
     for(const {o,f} of this.bass)o.frequency.setTargetAtTime(f*(37+27*thrust+boost*38),t,.12)
  }
  cue(name){

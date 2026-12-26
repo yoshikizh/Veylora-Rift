@@ -17,7 +17,7 @@ if(!current(page)){
   if(!file||!current(page=readFileSync(file,'utf8')))throw Error('Build the current game before previewing')
 }
 const files=new Map()
-for(const [,name] of page.matchAll(/data-(?:url|mobile)="(assets\/[a-f0-9]{20}\.bin)"/g)){
+for(const [,name] of page.matchAll(/data-(?:url|mobile)="(assets\/[a-f0-9]{20}\.(?:bin|js))"/g)){
   const file=join(web,name)
   if(!lstatSync(file).isFile())throw Error('Expected a regular asset file')
   files.set('/'+name,file)
@@ -39,7 +39,8 @@ const server=createServer((req,res)=>{
   }
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Cache-Control',asset?'public,max-age=86400,immutable':'no-store')
-  res.setHeader('Content-Type',asset?'application/octet-stream':'text/html; charset=utf-8')
+  const type=path.endsWith('.js')?'text/javascript; charset=utf-8':'application/octet-stream'
+  res.setHeader('Content-Type',asset?type:'text/html; charset=utf-8')
   if(req.method==='HEAD')res.end()
   else if(asset)createReadStream(asset).on('error',()=>res.destroy()).pipe(res)
   else res.end(page)

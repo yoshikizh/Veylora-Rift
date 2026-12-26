@@ -10,6 +10,35 @@ import {systemSolids,sirius,solarGap} from '../src/systems.js'
 import {landingGear} from '../src/landing-gear.js'
 import {drives} from '../src/particles.js'
 
+// A short, renderer-free check for the optional Earth models only.
+if(process.argv.includes('--atlas')){
+ const {destinations}=await import('../src/earth-catalog.js')
+ const {studio}=await import('../src/earth-studio.js')
+ const {observation}=await import('../src/earth-eye.js')
+ assert.equal(new Set(destinations.map(p=>p.id)).size,destinations.length)
+ const camera=new PerspectiveCamera(50,16/9),stick={x:0,z:0,reset(){}}
+ for(const site of destinations){
+    for(const labels of [site.title,site.region,site.note])assert(labels.length===3&&labels.every(Boolean),site.id)
+    const {config,build}=await import('../src/site-'+site.id+'.js')
+    const g=studio(site,config)
+    try{
+       build(g);g.flush()
+       assert(g.scene.children.some(m=>m.isMesh&&m.receiveShadow),site.id)
+       const lens=observation(g,camera,()=>false,stick,()=>{},{cue(){}})
+       assert.equal(config.views.length,3)
+       for(let i=0;i<4;i++){
+          if(i===3)lens.toggle()
+          else lens.view(i)
+          assert.equal(lens.tick(.02).scene,g.scene)
+          assert(camera.matrixWorld.elements.every(Number.isFinite),site.id+' camera '+i)
+       }
+    }finally{g.dispose()}
+    assert.equal(g.scene.children.length,0)
+ }
+ console.log('Earth atlas checked',destinations.length,'sites, camera presets, ground view and disposal')
+ process.exit(0)
+}
+
 // --coasts checks just the connected beaches. --island stays available for Earth.
 function checkCoast(w){
  const {coast}=w,level=landscape(w),a=new Walker(w,level.solids)

@@ -71,6 +71,7 @@ export function instruments(){
    <div id="manual"></div>
    <div class="f-choices">
     <button class="continue" id="f-resume"></button>
+    <button class="glass" id="f-earth" data-t="earthAtlas" hidden></button>
     <button class="glass" id="f-wonders" data-t="wonders"></button>
     <button class="glass" id="f-retry"></button>
     <button class="glass" id="f-exit" data-t="exit"></button>
@@ -181,14 +182,17 @@ export function instruments(){
    $('f-menu').hidden=!p
    menuArgs=p?[p,wrecked,boarding,surface,remote,trip,diving]:null
    if(!p)return
+   const atlas=surface==='atlas',earth=surface==='earth'||atlas
+   $('f-earth').hidden=!earth
    const transit=[['J','cancelApproach'],['Enter','skipJump'],['P','resume']]
    const remoteKeys=[['B','bhKey'],['K','bhDive'],['R','bhEscape'],...rows.filter(([code])=>code!=='G')]
    if(handheld.matches){
       const gestures=[['drag','steerKey'],['accelerate','touchCruise'],['touchSteer','touchSteerHint'],['slow','touchSlow'],['touchPinch','touchRange']]
       manual(trip||surface||boarding||wrecked?[]:gestures.map(([key,label])=>[tr(key),label]))
    }else if(diving)manual([['A / D / ↑ / ↓','steerKey'],['W / S','accelerate'],['C','cockpit'],['R','stormRise'],['Enter','skipApproach']])
-   else manual(surface?surfaceKeys:trip?transit:remote?remoteKeys:rows)
-   $('p-desc').textContent=diving?tr('stormHelp'):trip?tr('helpJump',tr(trip.target.name)):tr(surface?'helpSurface':remote?'helpRemote':'helpFlight')
+   else if(atlas)manual([['V','earthAtlas'],['C','placeSwitch'],['1 – 3 / N','placeNext'],['B','placeCamera'],['WASD','Walk'],['H','lightingKey'],['R','placeHome'],['Esc / P','pauseKey']])
+   else manual(earth?[['V','earthAtlas'],...surfaceKeys]:surface?surfaceKeys:trip?transit:remote?remoteKeys:rows)
+   $('p-desc').textContent=atlas?tr('placeHelp'):diving?tr('stormHelp'):trip?tr('helpJump',tr(trip.target.name)):tr(surface?'helpSurface':remote?'helpRemote':'helpFlight')
    $('p-title').textContent=tr(wrecked?'wreck':boarding?'boardPaused':surface?'surfacePaused':'paused')
    $('f-resume').hidden=wrecked
    $('f-resume').textContent=tr(boarding?'resumeBoard':surface?'resumeSurface':'resumeFlight')

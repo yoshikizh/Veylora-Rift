@@ -10,6 +10,7 @@ let earth,ocean,clouds,night
 export let earthRevision=0
 const layers=new Map()
 export const surfaceImage=name=>layers.get(name)
+export const earthDayImage=()=>earth?.image
 export function loadEarth(read,images){
  const atlas=surfaceMaps(read,(tex,i)=>{
    tex.colorSpace=i?T.NoColorSpace:T.SRGBColorSpace

@@ -28,7 +28,7 @@ export function siteLight(w){
 
 // Panorama for indirect diffuse and specular light. The panorama contains
 // sky and local albedo only. Three prefilters it once per landing site.
-function bounce(w){
+export function bounce(w){
  const W=128,H=64,data=new Uint16Array(W*H*4)
  const sky=new T.Color(w.sky),haze=new T.Color(w.mist),ground=new T.Color(w.soil[1]),col=new T.Color()
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){

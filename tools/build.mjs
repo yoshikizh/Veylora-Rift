@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url'
 import {Script} from 'node:vm'
 import {build} from 'esbuild'
 import {root, restore, prepareResources, embed, verifyResources, resources} from './assets.mjs'
+import {destinations} from '../src/earth-catalog.js'
 
 const read = file => readFileSync(join(root, file), 'utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n')
 const project = 'https://github.com/yoshikizh/Veylora-Rift'
@@ -55,6 +56,8 @@ export function checkPage(html, version, inputs) {
   assert(!html.includes(root) && !html.includes('file:///'))
   assert.equal((html.match(/type="application\/octet-stream"/g) || []).length, resources.length)
   verifyResources(html, inputs)
+  assert.equal((html.match(/type="application\/x-veylora-site"/g)||[]).length,destinations.length)
+  for(const {id} of destinations)assert(html.includes('id="vr-site-'+id+'"'))
   const script = html.match(/<script>([\s\S]+?)<\/script>/)
   assert(script && html.indexOf('<script>') === html.lastIndexOf('<script>'))
   assert(script[1].includes('// src/main.js') && script[1].includes('function readResources('))
@@ -81,12 +84,21 @@ export async function buildPage(version = JSON.parse(read('package.json')).versi
     write: false
   })
   const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')
-  const css = ['ui', 'flight', 'landing', 'navigation', 'mobile', 'wonders'].map(n => read('src/' + n + '.css')).join('\n')
+  // Model recipes are inert in the offline document and independent files
+  // on HTTP. Import only a selected recipe, without bundling Three.js twice.
+  const places=destinations.map(({id})=>{
+    assert(/^[a-z]+$/.test(id))
+    const source=read('src/site-'+id+'.js')
+    assert(!/<\/script/i.test(source)&&source.includes('export function build(g)'))
+    new Script(source.replace(/^export /gm,''),{filename:'site-'+id+'.js'})
+    return '<script id="vr-site-'+id+'" type="application/x-veylora-site">'+source+'</script>'
+  }).join('\n')
+  const css = ['ui', 'flight', 'landing', 'navigation', 'mobile', 'wonders', 'earth'].map(n => read('src/' + n + '.css')).join('\n')
   const html = read('src/index.html')
     .replaceAll('{{VERSION}}', version)
     .replace('/*__STYLE__*/', () => css)
     .replace('/*__SCRIPT__*/', () => '\n' + js)
-    .replace('<!--__ASSETS__-->', () => embed(inputs) + '\n<!--\n' + credits(version) + '\n-->')
+    .replace('<!--__ASSETS__-->', () => places + '\n' + embed(inputs) + '\n<!--\n' + credits(version) + '\n-->')
   checkPage(html, version, inputs)
   return html
 }
@@ -100,8 +112,8 @@ async function webPage(source) {
   assert(html.includes('name="vey-release" content="'+version+'"'),'Build the standalone page first')
   const dir=join(root,'public','web')
   mkdirSync(join(dir,'assets'),{recursive:true})
-  const save=data=>{
-    const name='assets/'+createHash('sha256').update(data).digest('hex').slice(0,20)+'.bin'
+  const save=(data,suffix='bin')=>{
+    const name='assets/'+createHash('sha256').update(data).digest('hex').slice(0,20)+'.'+suffix
     writeFileSync(join(dir,name),data)
     return name
   }
@@ -132,6 +144,10 @@ async function webPage(source) {
     const url=save(data),mobile=small===data?url:save(small)
     html=html.slice(0,start)+tag+' data-url="'+url+'" data-mobile="'+mobile+'">'+html.slice(end)
   }
+  html=html.replace(/(<script id="vr-site-[a-z]+" type="application\/x-veylora-site")>([\s\S]*?)<\/script>/g,
+    (_,tag,source)=>tag+' data-url="'+save(Buffer.from(source),'js')+'"></script>')
+  const locations=[...html.matchAll(/<script id="vr-site-([a-z]+)" type="application\/x-veylora-site" data-url="(assets\/[a-f0-9]{20}\.js)"><\/script>/g)]
+  assert.deepEqual(locations.map(m=>m[1]),destinations.map(p=>p.id),'Expected one deferred URL per destination')
   writeFileSync(join(dir,'index.html'),html)
   console.log('Web build',dir,'Mobile HTML and models',((Buffer.byteLength(html)+initial)/1048576).toFixed(2),'MiB')
 }

@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.45** · Three.js / WebGL 2 · 2 つの恒星系と 466 か所の着陸地点
+**開発版 v0.1.46** · Three.js / WebGL 2 · 2 つの恒星系と 466 か所の着陸地点
 
 地球の近くから KITE-07 で出発します。太陽の縁に立ち上るプロミネンスを観察し、土星の環で氷塊の間を抜けたら、球状のワームホールを通って青白いシリウスへ。架空のシリウス星系では、6 つの天体に着陸し、2 つの巨大ガス惑星の嵐やブラックホール「寂淵」に飛び込めます。
 
@@ -77,6 +77,13 @@ WebGL 2 対応ブラウザでゲームを開き、**「エンジン始動」** �
 **地球の浜辺を歩く**　太陽系で **3** を押すと、機体はサンゴ礁の上をかすめて海南省の加井島に着陸します。**E** で船を降り、**W** で三脚の脇を通り過ぎたら、振り返ってみてください。波が砂浜の足跡を洗い流します。浅瀬で足元を見ながら **スペース** で跳ぶと、着水した場所から波紋が広がります。**H** で太陽の動きを速め、水面に夕日が映ったらもう一度押すと、元の速さに戻ります。
 
 島の地形には創作を加えています。処理能力の低いスマートフォンでは、波の満ち引き、濡れた砂、水しぶきを残し、水面の反射を簡略化して水中カメラと魚群を省きます。
+
+**地球マップで巡る**　加井島に着陸したら、船内でも船外でも **V** を押すか、一時停止メニューから **地球マップ** を選びます。地球儀を回すか、一覧から目的地を選び、**この場所へ** を押すとその場所だけを読み込みます。ローカルストレージを使えるブラウザーでは訪問履歴を保存します。
+
+- **世界の建築 16 か所**　慕田峪の万里の長城、故宮、伏見稲荷大社、ギザのピラミッド、アテネのアクロポリス、コロッセオ、マチュ・ピチュ、チチェン・イツァ、ノートルダム大聖堂、タージ・マハル、バラナシのガート、ブルーモスク、アンコール・ワット、エッフェル塔、自由の女神像、ブルジュ・ハリファ。
+- **自然の絶景 10 か所**　富士山、エベレスト、サハラ砂漠、アマゾン熱帯雨林、ナイアガラの滝、グレートバリアリーフ、南極の氷河、アイスランドの火山帯、グランドキャニオン、ガイランゲルフィヨルド。
+
+**1～3** または **N** で視点を切り替え、ドラッグで回転、ホイールで拡大します。**C** で一人称視点に切り替え、**WASD** や画面のスティックで歩けます。サンゴ礁では水中を泳ぎます。陸上では **H** で日照の変化を速められます。**B** で操作表示のない写真を PNG で保存し、**V** で次の目的地を選ぶか、**R** で加井島の元の位置に戻ります。各地の景観には創作を加え、散策できる範囲を設けています。
 
 **環を飛ぶ**　**V** で星図を開き、木星、土星、天王星、海王星の「環飛行」を選びます。**I** は近くの環を優先し、遠方では土星に向かいます。**Enter** で接近区間を省略できます。土星では 28 秒かけて外縁から B 環へ降ります。**C** で操縦席から氷塊を観察できます。もう一度 **I** を押すか機体を操作すると手動操縦に戻ります。大きな破片に衝突するとシールドが消耗します。
 
@@ -175,6 +182,8 @@ npm run build
 
 Web 配信用には ImageMagick を用意し、単体版のビルド後に `node tools/build.mjs --web` を実行します。`assets/` を含む `public/web/` を HTTP または HTTPS で配信してください。スマートフォンでは軽量モデルを使用し、岩肌、操縦席、降下音を必要に応じて読み込みます。`?perf=1` で FPS、最大フレーム時間、テクスチャ数、ジオメトリ数、対応環境では JS ヒープ使用量を表示できます。
 
+オフライン版は 26 か所のモデル生成スクリプトを実行せずに格納します。Web 版では個別のモジュールを `assets/` に出力するので、JavaScript の MIME タイプで配信してください。選んだ場所だけを立体化し、離れるとメッシュ、シャドウマップ、反射用バッファを解放します。`node tools/check-exploration.mjs --atlas` で各地のモデルとカメラを確認できます。
+
 同梱素材は `npm ci` の後に `npm run build` だけで再ビルドできます。新しいテクスチャを圧縮するには、ビルド前に `MAGICK_BIN` に ImageMagick の `magick` 実行ファイルのパスを、`LITEPNG_BIN` に LitePNG の実行ファイルのパスを設定します。配布版の JPEG 品質はカラーが 86、法線と材質のマップが 90 です。PNG には LitePNG の `medium` を使います。解像度は維持され、圧縮結果はキャッシュされます。処理済みの画像を再圧縮せず、`public/` 内の元ファイルも変更しません。
 
 初回の素材展開が終わるまで、ダウンロードした `index.html` を残しておいてください。`npm test` と `npm run build` は、このファイルから不足しているモデル、テクスチャ、効果音を復元します。`npm run assets` で素材だけを展開することもできます。`public/` にある既存のファイルは保持されます。ビルド後は新しい `index.html` を開いて動作を確認できます。
@@ -191,10 +200,11 @@ Web 配信用には ImageMagick を用意し、単体版のビルド後に `node
 | ブラックホール、飛行、計器 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光源、地形 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
 | 海岸の地形と潮間帯の生き物 | [src/coasts.js](src/coasts.js) · [src/island.js](src/island.js) · [src/outer-shore.js](src/outer-shore.js) · [src/strand.js](src/strand.js) |
+| 地球マップ、各地のモデルと光源 | [src/earth-travel.js](src/earth-travel.js) · [src/earth-catalog.js](src/earth-catalog.js) · [src/earth-studio.js](src/earth-studio.js) · [src/earth-light.js](src/earth-light.js) · `src/site-*.js` |
 | 波、水面の反射と足跡 | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
 | 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
-ビルド時に ES モジュールと Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。53 点の素材は HTML に各 1 回だけ格納します。Meshoptimizer で三角形のインデックスを圧縮し、頂点座標、法線、UV を量子化してから GLB を gzip で圧縮します。ボーンのウェイトとアニメーションの値は保持されます。`EXT_meshopt_compression` のデコーダーを内蔵しているため、オフラインでも動作します。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。
+ビルド時にゲーム本体と Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。53 点の素材は HTML に各 1 回だけ格納します。Meshoptimizer で三角形のインデックスを圧縮し、頂点座標、法線、UV を量子化してから GLB を gzip で圧縮します。ボーンのウェイトとアニメーションの値は保持されます。`EXT_meshopt_compression` のデコーダーを内蔵しているため、オフラインでも動作します。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。
 
 ## ライセンス
 
