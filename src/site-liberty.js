@@ -1,3 +1,5 @@
+// https://www.nps.gov/thingstodo/visit-liberty-crown.htm
+// https://www.nps.gov/stli/learn/historyculture/statue-statistics.htm
 export const config={
  sky:0x408bc0,haze:0xd9e7e9,fog:.00119,clouds:.47,soil:0x887a6c,sun:[-.39,.69,.92],radius:98,focus:[0,37,0],
  views:[[-55,53,142,0,46,0,42],[10.7,80,26,-.96,79.41,1.13,47],[125,109,154,0,28,-18,45]],
@@ -50,6 +52,21 @@ export function build(g){
        g.dressed(side*(11.424+j*6),3.306,50.26,5.982,.374,.508,stone,'sandstone')
     }
  }
+ // Liberty Island ferry landing, with floating pontoons, a ramp
+ // and a colonnaded shelter on the west edge of the sea wall.
+ loc(-79.91,0,-27.1,PI*.428,()=>{
+    box(0,2.418,-21,8.788,.812,40,0x9a8d76,'timberDeck')
+    for(const s of [-1,1]){
+       g.railings(s*4.081,2.831,-21,39.66,1.204,PI*.5,0x55696a)
+       for(let j=0;j<12;j++){
+          cyl(s*4.542,1.417,-2-j*3.509,.267,.321,4.364,0x5c4c3d,'timber')
+          if(j<6)cyl(s*3.433,4.674,-3-j*3.509,.114,.144,3.973,0xe7dbcd,'steel')
+       }
+       box(s*1.832,6.979,-12,4.12,.291,20.173,0x45625a,'copper',0,0,-s*.204)
+    }
+    box(0,.987,-46,32.411,1.293,10.759,0x83715c,'timberDeck')
+    for(let j=-6;j<=6;j++)g.ring(j*2.47,1.043,-51.557,.511,.186,0x27292a,'steel',0,0,17)
+ })
  for(let i=0;i<88;i++){
     const a=i*TAU/88
     loc(94.7*sin(a),2.29,94.7*cos(a),a,()=>{

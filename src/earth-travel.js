@@ -1,4 +1,5 @@
 import {studio} from './earth-studio.js'
+import {decodeRelief} from './earth-relief.js'
 import {destinations} from './earth-catalog.js'
 import {bindUI,tr,language,locales,handheld,onLanguageChange} from './i18n.js'
 import {fieldGlobe} from './earth-globe.js'
@@ -14,14 +15,16 @@ const recipes=new Map()
 
 // The hosted build fetches the selected module, the offline file holds inert
 // text. Keep only the small recipe after leaving, never its meshes or maps.
-export async function recipeLoader(site){
- if(recipes.has(site.id))return recipes.get(site.id)
- const tag=$('vr-site-'+site.id),external=tag.dataset.url
+export async function recipeLoader(site,indoor=false){
+ const id=(indoor?'inside':'')+site.id
+ if(recipes.has(id))return recipes.get(id)
+ const tag=$('vr-site-'+id),external=tag.dataset.url
  const url=external?new URL(external,document.baseURI).href:
      URL.createObjectURL(new Blob([tag.textContent],{type:'text/javascript'}))
  try{
     const module=await import(url)
-    recipes.set(site.id,module)
+    if(module.elevation)module.config.relief=await decodeRelief(module.elevation)
+    recipes.set(id,module)
     return module
  }finally{if(!external)URL.revokeObjectURL(url)}
 }
@@ -33,6 +36,7 @@ const camera=icon('<path d="M2 8q0-2 2-2h4l1.5-2h5L16 6h4q2 0 2 2v10q0 2-2 2H4q-
 const arrow=icon('<path d="M3 12h17m-6-6 6 6-6 6"/>')
 const home=icon('<path d="M8 5 2 11l6 6M3 11h11q7 0 7 7"/>')
 const info=icon('<circle cx="12" cy="12" r="9.5"/><path d="M12 16v-5M12 7.6v.2"/>')
+const door=icon('<path d="M3 21h18M6 21V9a6 6 0 0112 0v12M9 21V10h6v11M12.7 16h.1"/>')
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 const labels=['placeFiles','placeBuild','placeDetails','placeLight','placeReady']
 
@@ -59,6 +63,7 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
     <p id="ea-note"></p>
     <div class="ea-actions">
      <button id="ea-home">${home}<span data-t="placeHome"></span></button>
+     <button id="ea-direct" data-tip="placeInside">${door}<span></span></button>
      <button id="ea-visit" class="continue"><span></span>${arrow}</button>
     </div>
   </div>
@@ -80,6 +85,7 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
     <button id="ea-change">${world}<span data-t="earthAtlas"></span><kbd>V</kbd></button>
     <button id="ea-info" data-label="placeOpen" data-tip="placeOpen" aria-expanded="false">${info}</button>
    </div>
+   <button id="ea-door" hidden>${door}<span></span><kbd>I</kbd></button>
    <p id="ea-notes" hidden></p>
   </div>
   <div class="ea-tools">
@@ -105,18 +111,24 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
  const hud=$('earth-hud'),list=$('ea-list'),notes=$('ea-notes')
  const pick=type=>destinations.filter(p=>p.category===type)
  let enabled=false,active=null,globe,selected=destinations[0],generation=0,loading=false,stage=0
+ let interior=false,previous=null
  function refresh(){
     if(!active)return
-    const {eye,site}=active
-    $('ea-tag').textContent=number(site)+'   /   '+nameOf(site.region)
+    const {eye,site,indoor,g}=active
+    const location=indoor?tr('room_'+site.id):nameOf(site.region)
+    const door=$('ea-door')
+    door.hidden=site.category!=='heritage'
+    door.querySelector('span').textContent=tr(indoor?'placeOut':'placeEnter')
+    door.title=indoor?nameOf(site.title):site.category==='heritage'?tr('room_'+site.id):''
+    $('ea-tag').textContent=number(site)+'   /   '+location
     $('ea-site').textContent=nameOf(site.title)
-    notes.textContent=nameOf(site.note)
-    $('ea-light').hidden=!!eye.sea
+    notes.textContent=indoor?location+' · '+tr(g.opt.rebuilt?'placeRebuilt':'placeSim')+' — '+tr(handheld.matches?'placeNavigate':eye.walking?'placeFoot':'placeTripodTip'):nameOf(site.note)
+    $('ea-light').hidden=!!eye.sea||!!g.opt.closed
     $('ea-light').setAttribute('aria-pressed',String(eye.fast))
     $('ea-light').querySelector('span').textContent=tr(eye.fast?'placeTimelapse':'placeTime')
-    $('ea-next').querySelector('span').textContent=tr(eye.walking?'placeNext':'placeView',eye.shot+1)
-    $('ea-switch').querySelector('span').textContent=tr(eye.walking?'placeLook':eye.sea?'placeSwim':'placeWalk')
-    $('ea-tip').textContent=tr(eye.edge?'placeBoundary':handheld.matches?'placeNavigate':eye.walking?'placeFoot':eye.sea?'placeDiveTip':'placeTip')
+    $('ea-next').querySelector('span').textContent=tr(eye.walking&&!indoor?'placeNext':'placeView',eye.shot+1)
+    $('ea-switch').querySelector('span').textContent=tr(eye.walking?(indoor?'placeTripod':'placeLook'):eye.sea?'placeSwim':'placeWalk')
+    $('ea-tip').textContent=tr(eye.edge?'placeBoundary':handheld.matches?'placeNavigate':eye.walking?'placeFoot':eye.sea?'placeDiveTip':indoor?'placeTripodTip':'placeTip')
     $('ea-tip').classList.toggle('limit',eye.edge)
     $('ea-move').hidden=!eye.walking
     hud.classList.toggle('on-foot',eye.walking)
@@ -127,7 +139,10 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
     $('ea-region').textContent=nameOf(selected.region)
     $('ea-note').textContent=nameOf(selected.note)
     $('ea-home').hidden=!active
-    $('ea-visit').querySelector('span').textContent=tr(active?.site===selected?'placeHere':'placeVisit')
+    const here=active?.site===selected
+    $('ea-direct').hidden=selected.category!=='heritage'
+    $('ea-direct').querySelector('span').textContent=tr(here&&active.indoor?'placeOut':'placeEnter')
+    $('ea-visit').querySelector('span').textContent=tr(here?'placeHere':'placeVisit')
     for(const btn of list.children)btn.setAttribute('aria-pressed',String(btn.dataset.id===selected.id))
     globe.orient(selected,active?.site,visited,immediate)
  }
@@ -168,6 +183,7 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
     dialog.showModal();rows(true)
  }
  function close(){
+    previous=null
     generation++;loading=false
     globe?.stop()
     if(dialog.open)dialog.close()
@@ -184,31 +200,41 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
  function progress(index){
     stage=index
     const failed=index<0
-    $('ea-target').textContent=failed?nameOf(selected.title):tr('placeArrival',nameOf(selected.title))
+    const target=interior?tr('room_'+selected.id):nameOf(selected.title)
+    $('ea-target').textContent=failed?target:tr('placeArrival',target)
     $('ea-step').textContent=tr(failed?'placeFailed':labels[index])
     $('ea-progress').hidden=failed
     $('ea-progress').value=index+1
     $('ea-retry').hidden=!failed
     $('ea-loading').classList.toggle('failed',failed)
  }
- async function travel(){
+ function enter(){
+    if(loading||dialog.open||!active||active.site.category!=='heritage')return
+    prepare();clear();audio.cue('click');audio.level(false)
+    selected=active.site
+    dialog.showModal()
+    travel(!active.indoor)
+ }
+ async function travel(inside=false,retry=false){
     if(loading||!dialog.open||!enabled||blocked())return
-    if(active?.site===selected){close();return}
+    interior=inside&&selected.category==='heritage'
+    if(active?.site===selected&&active.indoor===interior){close();return}
+    if(!retry)previous=active?.site===selected?(active.indoor?active.previous:active.eye.snapshot()):null
     const ticket=++generation,site=selected
-    loading=true;globe.stop()
+    loading=true;globe?.stop()
     $('ea-map').hidden=true;$('ea-loading').hidden=false
     progress(0);$('ea-cancel').focus()
     let g
     try{
        await frame();await frame()
        if(ticket!==generation)return
-       const recipe=await recipeLoader(site)
+       const recipe=await recipeLoader(site,interior)
        if(ticket!==generation)return
        // Keep the expedition parked. Reclaim the old scene and its reflection
        // buffer before constructing the new one, even on a multi-stop tour.
        drop();suspend();progress(1);await frame()
        if(ticket!==generation)return
-       g=studio(site,recipe.config)
+       g=studio(site,interior?{...recipe.config,indoor:true}:recipe.config)
        recipe.build(g)
        progress(2);await frame()
        if(ticket!==generation)return
@@ -216,6 +242,7 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
        if(ticket!==generation)return
        g.flush()
        const eye=observation(g,cam,on,stick,refresh,audio)
+       if(!interior&&previous)eye.restore(previous)
        cam.aspect=innerWidth/innerHeight;eye.tick(0)
        progress(3);await frame()
        if(ticket!==generation)return
@@ -225,7 +252,7 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
        renderer.render(g.scene,cam)
        progress(4);await frame()
        if(ticket!==generation)return
-       active={site,eye,g};g=null
+       active={site,eye,g,indoor:interior,previous:interior?previous:null};g=null
        visited.add(site.id)
        try{localStorage.setItem(logKey,JSON.stringify([...visited]))}catch{/* session only */}
        notes.hidden=true;$('ea-info').setAttribute('aria-expanded','false')
@@ -240,7 +267,7 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
  }
  function photograph(){
     if(!active||dialog.open)return
-    const id=active.site.id
+    const id=active.site.id+(active.indoor?'-inside':'')
     try{
        renderer.render(active.g.scene,cam)
        renderer.domElement.toBlob(blob=>{
@@ -257,11 +284,12 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
     if(code==='KeyV'){show();return}
     if(!active)return
     const {eye}=active
+    if(code==='KeyI')return enter()
     if(code==='KeyR')returnHome()
     if(code==='KeyC'){clear();eye.toggle()}
     if(code==='KeyN'){clear();eye.next()}
     if(/^Digit[1-3]$/.test(code)){clear();eye.view(+code.at(-1)-1)}
-    if(code==='KeyH'&&!eye.sea)eye.beat()
+    if(code==='KeyH'&&!eye.sea&&!active.g.opt.closed)eye.beat()
     if(code==='KeyB')photograph()
  }
  for(const tab of $('ea-tabs').children)tab.onclick=()=>{
@@ -274,7 +302,10 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
     notes.hidden=!notes.hidden
     $('ea-info').setAttribute('aria-expanded',String(!notes.hidden))
  }
- $('ea-visit').onclick=$('ea-retry').onclick=travel
+ $('ea-visit').onclick=()=>travel(active?.site===selected&&active.indoor)
+ $('ea-retry').onclick=()=>travel(interior,true)
+ $('ea-direct').onclick=()=>travel(!(active?.site===selected&&active.indoor))
+ $('ea-door').onclick=enter
  $('ea-home').onclick=returnHome
  $('ea-close').onclick=$('ea-cancel').onclick=close
  dialog.oncancel=e=>{e.preventDefault();close()}

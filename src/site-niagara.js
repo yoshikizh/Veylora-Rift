@@ -1,17 +1,21 @@
+// https://www.niagaraparks.com/wp-content/uploads/2026/11/2026-27_NP_Study-Guide_EN_Digital.pdf#page=5
+// https://weather.metoffice.gov.uk/learn-about/weather/optical-effects/rainbows
 export const config={
- sky:0x2a79b3,haze:0xc3dae2,fog:.00248,soil:0x506c38,clouds:.29,radius:166,focus:[0,26,-19],
- sun:[.58,.78,.61],views:[[58,82,128,-9,28,-49,52],[-24,22,48,6,28,-74,61],[-138,156,53,-11,37,-48,53]],
- walk:[108,26,-39,39,-58,103,119,6,57,56.34]
+ sky:0x2a79b3,haze:0xc3dae2,fog:.00148,soil:0x506c38,clouds:.29,radius:304,focus:[0,26,-61],
+ sun:[.489,.821,.531],views:[[122,105,264,-9,28,-137,48],[18,19,21,32,27,-185,57],[-277,244,113,8,32,-91,47]],
+ walk:[226,26,-39,39,-58,221,237,6,57,56.34]
 }
 export function build(g){
  const {PI,sin,cos,abs,blend,rnd,fractal,noise,box,ball,rail,waterfall,water,plume,patch,grove}=g
+ // The Canadian brink is about 670 m along the curve and 57 m high.
+ const radius=670/PI
  const rim=u=>{
-    const a=PI*(u-.5),r=95+4.3*sin(a*5)+3.6*noise(u*29,8)
+    const a=PI*(u-.5),r=radius+4.3*sin(a*5)+3.6*noise(u*29,8)
     return [sin(a)*r,-cos(a)*r]
  }
- water(0,0,71,634,664,0x076778,1.76,1.73)
+ water(0,0,71,958,908,0x076778,1.76,1.73)
  // The upper river feeds the same irregular edge used by the falling sheet.
- const lip=u=>55.32+.47*noise(u*108,1)
+ const lip=u=>56.33+.47*noise(u*108,1)
  // Current converges on the brink. Shared vertices at the lip prevent a
  // gap between the rapids and the curved curtain at oblique angles.
  const sheet=g.grid(g.mobile?146:274,61,(u,b)=>{
@@ -40,7 +44,7 @@ export function build(g){
           float sun=pow(max(0.,dot(reflect(normalize(p-cameraPosition),N),dayDir)),81.);
           float d=length(p-cameraPosition);
           rgb=(rgb+sun*1.6)*(.33+.73*smoothstep(-.09,.41,dayDir.y));
-          gl_FragColor=vec4(mix(rgb,skyFog,1.-exp(-d*d*.00000615)),1.);
+          gl_FragColor=vec4(mix(rgb,skyFog,1.-exp(-d*d*.00000219)),1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
        }`})
@@ -51,75 +55,117 @@ export function build(g){
  },'strata')
  waterfall((u,v)=>{
     const [x,z]=rim(u),curl=9.64*Math.sqrt(v)+4.43*v+noise(u*78,8)*v*6
-    return [x*(1-curl*.01),lip(u)-58.41*v,z*(1-curl*.01)]
- },303,55,0x26857d,true)
+    return [x*(1-curl/radius),lip(u)-58.41*v,z*(1-curl/radius)]
+ },670,57,0x26857d,true)
  for(let i=0;i<(g.mobile?7:18);i++){
     const p=.031+.923*rnd(),span=.008+.034*rnd(),accel=22.82+6.68*rnd()
     waterfall((u,v)=>{
        const q=p+span*u,[x,z]=rim(q)
-       const curl=(accel*Math.sqrt(v)+1.62*sin(11*v+q*431)*v)*.01
+       const curl=(accel*Math.sqrt(v)+1.62*sin(11*v+q*431)*v)/radius
        return [x*(1-curl),lip(q)+.18-56.7*v,z*(1-curl)]
-    },span*303,55,0x86c4b0)
+    },span*670,57,0x86c4b0)
  }
- g.skyline(412,18,86,0x46623c,'turf')
+ g.skyline(682,18,59,0x46623c,'turf')
  for(const a of [-1,1]){
-    g.surface(156,211,(x,z)=>{
-       const edge=(abs(x)-95+4.4*sin(z*.051)+2.61*noise(.16*x,.13*z))
+    g.surface(156,278,(x,z)=>{
+       const edge=(abs(x)-radius+4.4*sin(z*.051)+2.61*noise(.16*x,.13*z))
        const h=-3+59*g.s(edge,-4,2.73)+13*g.s(edge,31,108)*fractal(.08*x,.11*z)
           -2.7*g.s(-z,0,12)
        return [h,blend(0x444341,0x687d42,g.s(h,51,60))]
-    },'strata',188*a,22,451)
-    grove(510,99,163,()=>52,{x:197*a,z:-31,min:9,max:27,kind:'forest',keep:(x,z)=>abs(x)>136})
+    },'strata',325*a,22,512)
+    grove(510,99,163,()=>52,{x:315*a,z:-31,min:9,max:27,kind:'forest',keep:(x,z)=>abs(x)>254})
     for(let i=0;i<186;i++){
-       const z=180*rnd()-11,x=a*(93+22*rnd()),r=1.61+5.2*rnd()
+       const z=180*rnd()-11,x=a*(211+22*rnd()),r=1.61+5.2*rnd()
        g.rock(x,.86,z,r,r*.68,r*.784,0x525852,'lichen',rnd()*PI,2)
     }
  }
- box(111,55.89,31,23,.81,58,0xb4a594,'flagstone')
- rail([100,56.31,2],[100,56.31,60],1.31,0x474b46,'steel')
- rail([100,56.31,2],[122,56.31,2],1.31,0x474b46,'steel')
- // Iron balusters, granite coping, lamps and the wooded river trail.
- for(let i=0;i<=24;i++){
-    const z=2+2.42*i
-    g.dressed(99.65,56.32,z,.65,.29,2.39,0x958c82,'slab')
-    if(i%6===0)g.lamp(119.93,56.29,z,4.26,0x26413c)
-    if(i<24)for(let j=1;j<8;j++)g.cyl(100,56.94,z+j*.301,.019,.019,1.176,0x284943,'steel',6)
- }
- g.shrubs(123,30,4.3,59,()=>56,57,1.04,0xeacd85)
- for(let i=0;i<22;i++){
-    const z=2+5.4*i
-    g.tree(126+7*rnd(),53.1,z,7+8*rnd(),'oak')
- }
- // Fine rainbow in droplets, visible only near the antisolar angle.
+ g.loc(118,0,0,0,()=>{
+    box(111,55.89,31,23,.81,58,0xb4a594,'flagstone')
+    rail([100,56.31,2],[100,56.31,60],1.31,0x474b46,'steel')
+    rail([100,56.31,2],[122,56.31,2],1.31,0x474b46,'steel')
+    // Iron balusters, granite coping, lamps and the wooded river trail.
+    for(let i=0;i<=24;i++){
+       const z=2+2.42*i
+       g.dressed(99.65,56.32,z,.65,.29,2.39,0x958c82,'slab')
+       if(i%6===0)g.lamp(119.93,56.29,z,4.26,0x26413c)
+       if(i<24)for(let j=1;j<8;j++)g.cyl(100,56.94,z+j*.301,.019,.019,1.176,0x284943,'steel',6)
+    }
+    g.shrubs(123,30,4.3,59,()=>56,57,1.04,0xeacd85)
+    for(let i=0;i<22;i++){
+       const z=2+5.4*i
+       g.tree(126+7*rnd(),53.1,z,7+8*rnd(),'oak')
+    }
+ })
+ // Integrate the line of sight through three soft spray plumes. A
+ // screen-filling ray field has no fixed shell edge or mirrored back face.
+ // Project the spray depth so nearby rails and people occlude the bow.
  const mist=new g.T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:g.T.DoubleSide,uniforms:g.u,
-    vertexShader:`varying vec3 ray;
+    transparent:true,depthWrite:false,uniforms:g.u,
+    vertexShader:`
+       varying vec3 ray;
+       varying vec2 clipAB;
        void main(){
-          ray=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+          ray=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.)*mat3(viewMatrix);
+          clipAB=.5*vec2(1.-projectionMatrix[2][2],projectionMatrix[3][2]);
+          gl_Position=vec4(position.xy,0.,1.);
        }`,
-    fragmentShader:`varying vec3 ray;uniform vec3 dayDir;
+    fragmentShader:`
+       varying vec3 ray;
+       varying vec2 clipAB;
+       uniform vec3 dayDir,skyFog;
+       uniform float earthTime;
+       uniform sampler2D detailMap;
+       vec2 spray(vec3 d,vec3 centre,vec3 radius){
+          vec3 p=(cameraPosition-centre)/radius,v=d/radius;
+          float m=dot(v,v),t=max(0.,-dot(p,v)/m);
+          vec3 r=p+v*t;
+          float cover=exp(-1.62*dot(r,r))*smoothstep(-.65,.74,-dot(p,v)*inversesqrt(m));
+          return vec2(cover,cover*max(3.5,t-.81*inversesqrt(m)));
+       }
+       vec3 band(float angle,float aa){
+          // Overlapping spectral responses, integrated over the pixel footprint.
+          float width=sqrt(.28+aa*aa);
+          vec3 k=(angle-vec3(.04,.98,1.84))/width;
+          return exp(-k*k)*(.529/width);
+       }
        void main(){
-          float a=dot(normalize(ray),-dayDir);
-          vec3 d=(a-vec3(.739,.748,.757))*124.;vec3 band=exp(-d*d);
-          float m=max(max(band.x,band.y),band.z);
-          gl_FragColor=vec4(band,.19*m*smoothstep(.08,.42,dayDir.y));
+          vec3 d=normalize(ray);
+          float deg=degrees(acos(clamp(-dot(d,dayDir),-.999999,.999999)));
+          float aa=.55*fwidth(deg);
+          vec2 fog=spray(d,vec3(0,29,-146),vec3(148,74,80));
+          fog+=spray(d,vec3(-132,20,-64),vec3(67,53,91));
+          fog+=spray(d,vec3(135,18,-61),vec3(63,46,79));
+          float t=fog.y/max(.00001,fog.x);
+          vec3 p=cameraPosition+d*t;
+          vec2 uv=(p.xy+p.z*vec2(.31,.04))*.008-vec2(.009,.023)*earthTime;
+          float billow=texture2D(detailMap,uv).g;
+          float vapor=(1.-exp(-1.98*fog.x))*(.86+.28*billow);
+          float daylight=smoothstep(-.09,.33,dayDir.y);
+          vec3 col=band(42.31-deg,aa)+.19*band((deg-50.58)*.65,aa);
+          float peak=max(max(col.r,col.g),col.b);
+          float scattering=.135*daylight;
+          float radiance=.55*daylight*peak;
+          float alpha=(scattering+radiance)*vapor;
+          if(alpha<.002)discard;
+          gl_FragDepth=clamp(clipAB.x+clipAB.y*length(ray)/max(2.,t),0.,1.);
+          vec3 hue=(col+.081*peak)/max(.001,peak);
+          gl_FragColor=vec4(mix(.4*skyFog+vec3(.57,.63,.72),hue*1.55,radiance/max(.0001,radiance+scattering)),alpha);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
        }`
  })
- const bow=new g.T.Mesh(new g.T.SphereGeometry(79,36,14),mist)
- bow.position.set(0,0,-4);bow.scale.y=.64;bow.renderOrder=5
+ const bow=new g.T.Mesh(new g.T.PlaneGeometry(2,2),mist)
+ bow.name='Horseshoe / refracted spray';bow.frustumCulled=false;bow.renderOrder=5
  g.scene.add(bow)
  const source=v=>{
     const [x,z]=rim(rnd())
     return [x*v,.34,z*v]
  }
- plume(()=>source(.838),{alpha:.52,count:2510,size:3.41,span:2.64,spread:8,flow:[1.77,10.1,1.45],gravity:8.3})
- plume(()=>source(.663),{alpha:.124,count:739,size:11.7,span:6.27,spread:5,flow:[1.7,5.23,2.9],color:0xd6f5f6})
- plume(()=>source(.51),{alpha:.65,count:1124,size:2.21,span:5.1,spread:5,flow:[.21,.056,5.9],color:0xebfffe})
+ plume(()=>source(.922),{alpha:.52,count:2510,size:3.41,span:2.64,spread:8,flow:[1.77,10.1,1.45],gravity:8.3})
+ plume(()=>source(.801),{alpha:.124,count:739,size:11.7,span:6.27,spread:5,flow:[1.7,5.23,2.9],color:0xd6f5f6})
+ plume(()=>source(.748),{alpha:.65,count:1124,size:2.21,span:5.1,spread:5,flow:[.21,.056,5.9],color:0xebfffe})
  // A small two-deck excursion boat in the foreground of the gorge.
- g.loc(-23,0,13,-.73,()=>{
+ g.loc(-23,0,-41,-.73,()=>{
     g.dressed(0,.64,0,6,1.77,19,0x214477,'steel')
     ball(0,.71,-9.39,3,.96,3.26,0x214477,'steel')
     box(0,1.67,0,6.09,.49,18.5,0xeeeeee,'steel')

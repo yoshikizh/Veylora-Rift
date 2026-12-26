@@ -13,7 +13,7 @@ function lake(scene,w,sun,clock){
  geo.setAttribute('bank',new T.BufferAttribute(bank,1))
  const mat=new T.ShaderMaterial({
     defines:lava?{LOKI:1}:{},
-    uniforms:{clock,sun:{value:sun},haze:{value:new T.Color(w.mist)},tile:{value:w.tile}},
+    uniforms:{clock,sun:{value:sun},haze:{value:new T.Color(w.mist)},weather:w.weather,tile:{value:w.tile}},
     vertexShader:`
        attribute float bank;
        varying float margin;
@@ -27,7 +27,7 @@ function lake(scene,w,sun,clock){
        varying vec3 P;
        uniform float clock;
        uniform vec3 sun,haze;
-       uniform sampler2D tile;
+       uniform sampler2D tile;uniform vec4 weather;
        void main(){
           if(margin<-.28)discard;
           vec3 view=normalize(cameraPosition-P);
@@ -54,6 +54,13 @@ function lake(scene,w,sun,clock){
              vec4 fine=texture2D(tile,q*vec2(.34,.86)+vec2(.03,.036)*clock+.13*swell.r);
              float d=length(P-cameraPosition);
              float wave=.011*swell.r+.003*fine.r+.002*sin(q.x*3.74+q.y*12.+clock*1.53+swell.r*5.);
+             if(weather.x>.001&&d<84.){
+                vec2 uv=q*2.912,cell=floor(uv);
+                float seed=texture2D(tile,(cell+.5)/256.).r;
+                float life=fract(seed*21.4+.869*clock);
+                float ring=length(fract(uv)-.5)-life*.396;
+                wave+=weather.x*.0097*(1.-life)*exp(-82.*abs(ring))*sin(88.*ring);
+             }
              vec3 waveP=P+vec3(0.,wave,0.);
              vec3 N=normalize(cross(dFdx(waveP),dFdy(waveP)));
              N=normalize(mix(N,vec3(0.,1.,0.),smoothstep(14.,105.,d)*.94));

@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.49**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
+**开发版 v0.1.50**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
 
 从地球附近驾驶星鸢号出发。近看太阳边缘升起的日珥，穿行土星环的冰岩，再穿过球形虫洞，飞向蓝白色的天狼星。在这个虚构的天狼星系中，你可以探索六处地表，潜入两颗气态行星的风暴，或挑战黑洞「寂渊」。
 
@@ -42,7 +42,7 @@
 
 1. 下载 ZIP 并解压，双击 **index.html**。也可以将单文件链接另存为 `index.html` 后打开。模型、纹理、动画和程序都在网页里，运行时无需联网或启动本地服务。
 2. 电脑端建议使用近期版本的 Chrome 或 Edge，开启图形加速。首次打开需要解压模型。按 **F** 切换全屏，**M** 开关飞行音效，**P** 暂停。
-3. 首次打开默认显示英文。点击右上角的 **EN / 日本語 / 中文** 可随时切换英文、日文和简体中文，不中断飞行。浏览器允许本地存储时，下次打开会沿用上次的选择。
+3. 首次打开默认显示英文。右上角的地球图标可以展开语言菜单，支持英语、日语、简体中文、繁体中文、西班牙语、法语、德语、巴西葡萄牙语、韩语和俄语。游玩中可随时切换，浏览器允许本地存储时会记住选择。
 4. 想先看一遍完整演示，选 **星球探索 → 着陆连播**。途中可点「手动接管」。想自己驾驶，从 **启动引擎** 开始。
 
 ### 手机飞行
@@ -89,13 +89,28 @@
 
 在**慕田峪长城**，沿石阶走进敌楼，穿过拱顶门洞。靠近垛口的射孔看山景，按 **H** 加快日照变化，观察砖墙上的光影。
 
-走近故宫看檐下彩绘，对比巴黎圣母院的彩窗与泰姬陵的石材镶嵌。在纽约切到第二个机位，可以看清铜像的衣褶。自然奇观中，可以沿尼亚加拉的急流望向瀑布边缘，也可以潜到大堡礁，在管状海绵和条纹鱼群之间游动。
+**走进建筑**　在 16 处人文地标的卡片上点「进入内部」，或在地标前按 **I**。室内按 **1～3** 或 **N** 切换位置，拖动环视，按 **C** 切换步行与定点观赏，按 **I** 返回室外。
+
+顺着[巴黎圣母院](https://www.notredamedeparis.fr/en/understand/architecture/plans/)的中殿走到唱诗席，再绕到后面的弧形回廊。在[泰姬陵](https://www.tajmahal.gov.in/the-taj-interiors.aspx)，透过镂空大理石屏风可以看到两座纪念棺。每个地标开放一处代表性厅室、廊道或观景层。场景为艺术重建，帕特农神庙和罗马斗兽场还原了部分历史空间。
+
+在尼亚加拉瀑布背向阳光，观察[水雾中的彩虹](https://weather.metoffice.gov.uk/learn-about/weather/optical-effects/rainbows)。彩虹弧度跟随日照角度，水雾变薄时颜色逐渐消退。富士山的第二机位可以俯瞰火山口。富士山、珠峰、大峡谷和盖朗厄尔峡湾采用重采样的高程数据，近处步道、瀑布、植被及建筑按游戏游览需要重建。
 
 **穿行星环**　按 **V** 打开星图，点木星、土星、天王星或海王星旁的「穿环」。**I** 优先选择附近的星环，远处默认前往土星。**Enter** 跳过接近。土星的 28 秒航线从外缘下降到 B 环，按 **C** 可从驾驶舱观察冰岩。再按 **I** 或转向即可接管，撞上大块碎片会损耗护盾。
 
-**潜入巨行星大气**　在星图中选择 **潜入大气**，或在近飞时按 **K**。也可以在 **宇宙奇观** 里直接选一颗巨行星。木星航线从大红斑上方进入雷暴云层，土星穿过北极六边形急流，天王星潜入青绿色雾层，海王星掠过暗斑周围的高速亮云。
+**潜入巨行星大气**　按 **V** 打开星图，直接选择现象，或在近飞时按 **K** 进入主航线。潜入后，**Y** 按钮显示下一项体验，按下切换区域。太阳系四颗巨行星各有三条路线，虚构的天狼星系还有两颗巨行星，每颗两条路线。
 
-按 **Enter** 可跳过接近航段。拖动或按方向键在云间操纵，按 **C** 切换驾驶舱，按 **R** 可提前爬升。约 47 秒后飞船会自动返回云顶上方。云层内部景象、气压和风速均为游戏模拟。
+| 行星 | 主航线 | 特殊气候 | 仪器视角或假说 |
+| --- | --- | --- | --- |
+| 木星 | [大红斑高速外环与缓慢内核](https://science.nasa.gov/asset/hubble/winds-in-jupiters-great-red-spot/) | [氨水冰雹](https://science.nasa.gov/photojournal/a-mushball-and-shallow-lightning-factory-illustration/)与浅层闪电 | [北极气旋群](https://science.nasa.gov/photojournal/cyclones-encircle-jupiters-north-pole/)红外观测 |
+| 土星 | [六边形急流与极地气旋](https://science.nasa.gov/mission/cassini/science/saturn/hexagon-in-motion/) | 大白斑风暴 | [氦雨](https://lasers.llnl.gov/news/experiments-validate-possibility-helium-rain-jupiter-saturn)模型 |
+| 天王星 | 季节性极冠 | 极区亮云对流 | [红外极光](https://www.esa.int/it/articoli/about-us/directorates/science/webb/webb-maps-uranus-s-mysterious-upper-atmosphere) |
+| 海王星 | [暗涡与伴生亮云](https://science.nasa.gov/missions/hubble/hubble-confirms-new-dark-spot-on-neptune/) | 急流中的甲烷冰云 | [钻石沉降](https://www6.slac.stanford.edu/news/2022-09-02-diamond-rain-giant-icy-planets-could-be-more-common)模型 |
+
+按 **Enter** 跳过接近，拖动或用方向键操纵，按 **C** 切座舱，按 **R** 提前爬升。接近结束后一条完整航线约 52 秒。飞行路径、色彩、比例与仪表读数用于演示。界面会标明伪彩色和假说，深部降水效果放大了实验研究中的微观过程。
+
+**地表气候**　停机或步行时点「气候」或按 **Y**，再次选择当前现象即可结束。可以追踪火星尘卷风、在土卫六淋甲烷雨，或近观土卫二冰粒喷流。无大气天体可以观察放大后的撞击抛射物。
+
+远程观测不会移动飞船，按 **R** 返回着陆点。火星南极可以对比[冬季干冰雪](https://www.jpl.nasa.gov/news/nasa-observations-point-to-dry-ice-snowfall-on-mars/)与[春季扇形尘迹](https://www.jpl.nasa.gov/images/pia22896-the-enduring-charm-of-martian-spiders/)。还可以观察[金星高空硫酸雾滴](https://www.esa.int/articles/about-us/directorates/science/venus-express/new-details-on-venusian-clouds-revealed)，或从轨道转动视角，通过模拟滤镜看[水星钠尾](https://science.nasa.gov/photojournal/first-simultaneous-measurements-of-sodium-and-calcium-in-mercurys-exosphere/)。
 
 **卫星着陆**　进入太阳系后按 **V** 或 **L**，选择 **卫星着陆**，按母星筛选，或搜索名称、临时编号和地貌。456 颗卫星均可着陆、步行、勘测、登船和起飞。太阳系的着陆连播只访问四颗类地行星。
 
@@ -138,7 +153,7 @@
 
 按 **H** 开启 18 倍光照延时，保持镜头不动，观察岩壁、机翼和宇航服的受光变化。再按一次恢复原速。按 **R** 自动返船，登船后按 **T** 起飞。
 
-**星环与风暴**　按 **I** 穿行赤霞星环，附近有其他星环时会优先选择近处的星环。也可以在星图中直接选赤霞星或云环的「穿环」。按 **2** 可转入赤霞星着陆。按 **7 / 8** 近飞云环或绯岚，按 **K** 潜入冰蓝双涡旋或绯红急流，按 **R** 爬升离开。
+**星环与风暴**　按 **I** 穿行赤霞星环，附近有其他星环时会优先选择近处的星环。也可以在星图中直接选赤霞星或云环的「穿环」。按 **2** 可转入赤霞星着陆。按 **7 / 8** 近飞云环或绯岚，按 **K** 潜入冰蓝双涡旋或绯红急流，按 **R** 爬升离开。按 **Y** 切换到等离子桥或余烬风暴。
 
 ### 04　近距离观测太阳和天狼星
 
@@ -170,6 +185,8 @@
 | 天狼星系黑洞 | **B** 绕飞或接管，**K** 俯冲，越过视界前按 **R** 逃逸 |
 | 视角与导航 | **C** 切换座舱，右键拖动自由观察，**G** 航线辅助，**V** 星图，**U** 恒星观测，**I** 星环穿行，**J** 虫洞，**L** 着陆 |
 | 地表 | **WASD** 移动，**Shift** 奔跑，**空格** 跳跃，**E** 下船或就近登船，**R** 自动返船，**T** 起飞 |
+| 地球漫游 | **V** 打开地球漫游，**I** 进出地标，**1～3 / N** 切换机位，**C** 步行或定点观赏 |
+| 气候 | **Y** 打开地表气候菜单或在潜入时切换区域，**R** 返回着陆点或爬升 |
 | 过场 | **Enter** 跳过当前动画，**P** 菜单中可重置航线或返回展台 |
 
 为便于现场演示，星际距离与轨道时间经过压缩。每个着陆点有半径约 63 米的步行区。切换窗口会自动暂停。
@@ -188,7 +205,7 @@ npm run build
 
 制作静态网页包时，先安装 ImageMagick，构建单文件后运行 `node tools/build.mjs --web`。通过 HTTP 或 HTTPS 提供整个 `public/web/` 目录，包含 `assets/`。手机优先加载轻量模型，岩石、驾驶舱贴图与黑洞音效按需加载。网址附加 `?perf=1` 可查看帧率、最慢一帧用时、纹理和几何体数量，支持的浏览器还会显示 JS 堆占用。
 
-离线版将 26 份建模脚本以未执行的文本内嵌在 HTML 里。网页版把每份脚本拆到 `assets/`，服务器需用 JavaScript 的 MIME 类型提供这些文件。前往目的地时才生成对应的三维场景，离开时释放几何体、阴影和反射缓冲。执行 `node tools/check-exploration.mjs --atlas` 可单独检查各地点模型与机位。
+离线版内嵌 42 份暂不执行的场景脚本，覆盖 26 处目的地和 16 个内部空间。静态网页版将它们作为独立的 JavaScript 模块存放在 `assets/`。高程数据随对应模块加载，离场时释放模型、阴影和反射目标。用 `node tools/check-exploration.mjs --atlas` 和 `node tools/check-systems.mjs --weather` 分别简测漫游场景与气候路线。
 
 地球漫游只解码目的地用到的贴图，离开时释放对应的显存。手机使用较小的贴图。桌面版长城的砖墙和步道使用 2K 颜色贴图，并分别读取法线与粗糙度。
 
@@ -201,16 +218,18 @@ npm run build
 | 想改什么 | 从哪里开始 |
 | --- | --- |
 | 启动页、展台与版本标识 | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
-| 界面语言与译文 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
+| 界面语言与译文 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) · [src/field-text.js](src/field-text.js) |
 | 飞行手感和驾驶舱 | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
-| 巨行星大气 | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) |
+| 巨行星大气 | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) · [src/atmospheric-paths.js](src/atmospheric-paths.js) · [src/storm-fields.js](src/storm-fields.js) · [src/planet-probes.js](src/planet-probes.js) |
+| 地表气候与远程观测 | [src/climate.js](src/climate.js) · [src/surface-weather.js](src/surface-weather.js) · [src/remote-weather.js](src/remote-weather.js) · [src/polar-vents.js](src/polar-vents.js) · [src/sodium-tail.js](src/sodium-tail.js) |
 | 卫星着陆与贴图 | [src/moon-sites.js](src/moon-sites.js) · [src/moon-land.js](src/moon-land.js) · [src/moon-effects.js](src/moon-effects.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
 | 六条星环、碎块和引导航线 | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | 轨道、虫洞、光速航行和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
 | 海岸地形与潮间带生物 | [src/coasts.js](src/coasts.js) · [src/island.js](src/island.js) · [src/outer-shore.js](src/outer-shore.js) · [src/strand.js](src/strand.js) |
-| 地球漫游、场景模型与光照 | [src/earth-travel.js](src/earth-travel.js) · [src/earth-catalog.js](src/earth-catalog.js) · [src/earth-studio.js](src/earth-studio.js) · [src/earth-light.js](src/earth-light.js) · [src/earth-paint.js](src/earth-paint.js) · `src/site-*.js` |
+| 地球漫游、场景模型与光照 | [src/earth-travel.js](src/earth-travel.js) · [src/earth-catalog.js](src/earth-catalog.js) · [src/earth-studio.js](src/earth-studio.js) · [src/earth-light.js](src/earth-light.js) · [src/earth-paint.js](src/earth-paint.js) · `src/site-*.js` · `src/room-*.js` · [src/earth-halls.js](src/earth-halls.js) |
+| 地形采样与可选生成工具 | [src/earth-elevations.js](src/earth-elevations.js) · [src/earth-relief.js](src/earth-relief.js) · [tools/terrain.mjs](tools/terrain.mjs) |
 | 景点细节、材质与水面 | [src/earth-details.js](src/earth-details.js) · [src/earth-craft.js](src/earth-craft.js) · [src/earth-ornament.js](src/earth-ornament.js) · [src/earth-surfaces.js](src/earth-surfaces.js) · [src/earth-water.js](src/earth-water.js) · [src/earth-garden.js](src/earth-garden.js) · [src/earth-fauna.js](src/earth-fauna.js) · [src/earth-coats.js](src/earth-coats.js) |
 | 海浪、倒影与脚印 | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
 | 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
@@ -225,6 +244,7 @@ npm run build
 - **探测器影像**包括[卡西尼号木星拼图](https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/)（NASA/JPL/Space Science Institute）、[USGS 行星地质中心](https://astrogeology.usgs.gov/search/)拼图及 [NASA Photojournal](https://science.nasa.gov/photojournal/) 照片。[构建脚本](tools/build.mjs)和离线 HTML 中列出了任务署名和影像编号。
 - **土星、天王星和海王星**还采用 NASA/ESA [哈勃 OPAL](https://doi.org/10.17909/T9G593) 计划 GO13937 的观测数据（负责人 A. Simon）。数据由 STScI 存档，AURA 根据 NASA 合同 NAS 5-26555 运营该机构。40 颗卫星的平均地表重力根据 [JPL 物理参数](https://ssd.jpl.nasa.gov/sats/phys_par/)计算，其余为游戏估算值。
 - 卫星名称和轨道数据来自 NASA/JPL [卫星发现名录](https://ssd.jpl.nasa.gov/sats/discovery.html)和[平均轨道根数表](https://ssd.jpl.nasa.gov/sats/elem/)。
+- 四处地形取自 [Mapzen 高程瓦片](https://registry.opendata.aws/terrain-tiles/)，其中 SRTM 与 3DEP 数据由美国地质调查局提供，挪威地形 © [Kartverket](https://www.kartverket.no/en/api-and-data/terms-of-use)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。游戏对高程网格进行了裁切、旋转和重采样。详见[来源说明](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)。
 - **自有程序代码** © 2026 yoshikizh，采用 [MIT License](LICENSE)。
 - **自有美术资产** 包括模型、角色动画和原创贴图，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。复用时请标注作者、作品和许可链接，说明做过的修改。署名可写为 [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
 - **寂渊航段的船体音效** 使用 OpenAI Sound 制作，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。

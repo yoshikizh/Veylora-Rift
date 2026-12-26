@@ -18,6 +18,23 @@
 #ea-place strong{font-size:clamp(21px,2vw,32px);font-weight:610;line-height:1.15;margin:5px 0 15px}
 .ea-row,.ea-tools,.ea-actions{display:flex;align-items:center;gap:7px}
 #earth-hud #ea-info{padding:0;width:37px}
+#earth-hud #ea-door,#earth-directory #ea-direct{background:#153a36ed;color:#cfffe9;border:1px solid #6bfac398;gap:7px}
+#earth-hud #ea-door{margin-top:7px}
+#earth-hud #ea-door:hover,#earth-directory #ea-direct:hover{background:#256352}
+#earth-hud #ea-door svg,#earth-directory #ea-direct svg{color:#8af5c3}
+#earth-directory #ea-direct{min-height:32px;padding:0 14px}
+#earth-directory #ea-direct svg{width:17px;height:17px}
+#ea-door[hidden],#ea-direct[hidden]{display:none!important}
+@media(max-width:950px),(max-height:600px){
+ #earth-directory .ea-actions:has(#ea-direct:not([hidden])) #ea-home span{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+ #earth-directory .ea-actions:has(#ea-direct:not([hidden])) #ea-home{flex:0 0 32px}
+ #earth-directory #ea-direct{flex:1;min-height:40px;padding:0 8px;font-size:12px;white-space:normal;line-height:1.15}
+ #earth-directory #ea-visit{white-space:normal;line-height:1.15}
+ .handheld #earth-hud #ea-door{margin-top:4px;max-width:100%;white-space:normal;line-height:1.1}
+ .handheld #earth-hud #ea-back{white-space:normal;line-height:1.12}
+ .handheld #earth-hud #ea-deck{max-width:94vw}
+ .handheld #earth-hud #ea-deck button{min-width:0;white-space:normal;line-height:1.12}
+}
 #ea-notes{max-width:320px;line-height:1.6;font-size:14px;background:#04152adc;border:1px solid #b8e5ff3d;padding:12px 16px;border-radius:14px;margin:10px 0}
 .ea-tools{position:absolute;top:calc(var(--gap) + 58px);right:var(--gutter);justify-content:flex-end}
 #ea-light svg{color:#ffce82}

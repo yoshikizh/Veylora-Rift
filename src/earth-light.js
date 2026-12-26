@@ -215,7 +215,7 @@ const relief=`
  vec2 slope=clamp(normalSlope,vec2(-.37),vec2(.37));
  normal=normalize(normal+tU*slope.x+tV*slope.y+mat3(viewMatrix)*mineralSlope);
 `
-export function materials(u,paint){
+export function materials(u,paint,indoor=false){
  const library=new Map()
  return (name,painted,projection=0)=>{
    const id=name+Number(painted)+projection
@@ -225,7 +225,10 @@ export function materials(u,paint){
       const mat=new T.MeshStandardMaterial({vertexColors:painted,roughness:.59,metalness:.083,
          side:T.DoubleSide,map:map||null,normalMap:bump||null,alphaTest:.37,alphaToCoverage:true})
       mat.name='Earth / '+name
-      if(glow&&map){mat.emissive.setScalar(glow);mat.emissiveMap=map}
+      if(glow&&map){
+          const glass=indoor&&['art/rose','art/stained'].includes(name)
+          mat.emissive.setScalar(glass?2.17:glow);mat.emissiveMap=map
+       }
       library.set(id,mat)
       return mat
    }
@@ -368,9 +371,13 @@ const atmosphere=`
 // surface estimate shelter at wall bases, under eaves and between rocks.
 // The direct shadow remains free to travel with the sun.
 export function captureRelief(g,renderer){
- const r=g.opt.radius??90,[x,y,z]=g.opt.focus||[0,0,0]
+ const r=g.opt.radius??90,[x,centre,z]=g.opt.focus||[0,0,0]
+ let y=centre
  const size=g.low?384:g.mobile?640:1024
  const top=new T.OrthographicCamera(-r,r,r,-r,0,6*r)
+ // Clip the ceiling during the indoor contact pass. Moving the camera
+ // instead of changing near/far preserves the linear depth reconstruction.
+ if(g.opt.indoor)y=2.41-3*r
  top.position.set(x,y+3*r,z);top.up.set(0,0,-1);top.lookAt(x,y,z)
  const depth=new T.DepthTexture(size,size,T.UnsignedIntType)
  const target=new T.WebGLRenderTarget(size,size,{depthTexture:depth})
@@ -400,6 +407,7 @@ export function captureRelief(g,renderer){
 export function daylightRig(scene,options){
  const {sky=0x3680c6,haze=0xffe2ba,soil=0x836245,fog=.0019,clouds=.4,
     sun=[-.58,.69,.54],radius=90,focus=[0,0,0],sea=false}=options
+ const enclosed=options.indoor&&!options.openAir
  const initial=new T.Vector3(...sun).normalize(),dir=initial.clone()
  const base=new T.Color(haze),blue=new T.Color(sky),air=base.clone(),warm=new T.Color(0xffa369),night=new T.Color(0x192e51)
  const u={earthTime:{value:0},dayDir:{value:dir},skyFog:{value:air},zenith:{value:blue},
@@ -467,6 +475,15 @@ export function daylightRig(scene,options){
    if(sea)fill.color.setHex(0x6ef5ff)
    fill.intensity=.17+(.52+.37*clouds)*rise
    scene.environmentIntensity=.083+.39*rise
+   if(enclosed){
+      // The size of the openings controls indirect skylight. Burial
+      // chambers are lit chiefly by their lamps.
+      const aperture=options.opening??(options.closed?.13:.36)
+      fill.intensity*=aperture
+      horizon.intensity*=.41*aperture
+      scene.environmentIntensity*=aperture
+      key.intensity*=options.closed?.063:.83
+   }
    return u
  }
  update(0,0)

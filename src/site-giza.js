@@ -1,6 +1,9 @@
+// https://egymonuments.gov.eg/monuments/the-great-sphinx/
+// https://egymonuments.gov.eg/monuments/pyramid-complex-of-khafre-khefren/
+// https://egymonuments.gov.eg/en/monuments/the-great-pyramid/
 export const config={
  sky:0x3580b9,haze:0xffda9f,fog:.00157,soil:0xce9252,clouds:.145,radius:198,focus:[-13,9,-50],
- sun:[-.88,.41,.72],views:[[68,29,126,-25,32,-45,46],[-12,13,71,14,11,27,40],[169,207,286,-69,40,-140,52]],
+ sun:[-.88,.41,.72],views:[[68,29,126,-25,32,-45,46],[-12,13,71,14,11,27,40],[367,338,388,-59,45,-181,50]],
  walk:[12,65,12,13,24,-46,59,46,93,0]
 }
 export function build(g){
@@ -29,11 +32,29 @@ export function build(g){
     }
     box(x,-5,z,w+3,10,w+3,buff)
  }
- pyramid(-92,-146,193,122,155)
- pyramid(75,-124,116,79,116,18)
- pyramid(-256,-141,89,55,70)
+ // Relative heights, the surviving casing on Khafre, and a diagonal
+ // complex rather than three equally spaced pyramids abreast.
+ pyramid(-179,-402,230,139,201)
+ pyramid(3,-151,215,136,193,27)
+ pyramid(193,-99,104,62,65)
+ for(let j=0;j<3;j++)pyramid(141+j*47,-12,38,23,31)
+ // The causeway joins the lower temple by the Sphinx. The lower courses
+ // and the T-shaped granite colonnade survive without their roof.
+ for(let i=0;i<43;i++){
+    const z=27-i*1.709,x=49-i*.869
+    for(const s of [-1,1])g.dressed(x+s*3.4,.18+.026*i,z,1.18,1.26+.045*i,1.94,buff,'limestone',.468)
+    box(x,.053+.04*i,z,6.44,.464,1.936,pale,'flagstone',.468)
+ }
+ for(const sign of [-1,1]){
+    box(63+sign*13.41,2.471,32,2.71,5.08,27.4,buff,'oldstone')
+    box(63,2.432,32+sign*13.41,27.4,5.1,2.71,buff,'oldstone')
+    for(let i=0;i<6;i++){
+       g.dressed(63+sign*3.4,2.052,23.218+i*3.52,1.41,4.106,1.43,0xa96d51,'basalt')
+       if(i<4)box(63+sign*3.4,4.716,24.949+i*3.52,1.419,1.279,3.479,0xb27759,'basalt')
+    }
+ }
  g.skyline(720,0,93,0xae7850,'sandstone')
- for(let i=0;i<3;i++)pyramid(-112-39*i,1,31,20,24)
+ for(let i=0;i<3;i++)pyramid(-330,-451+55*i,47,30,36)
  for(let j=0;j<16;j++)for(let i=0;i<6;i++){
     box(-62-j*6,rnd()*1.28,17+8*i,5.8,2.4,7.19,tint(buff,.83+.21*rnd()))
  }

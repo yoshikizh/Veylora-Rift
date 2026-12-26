@@ -1,51 +1,47 @@
+// https://science.nasa.gov/earth/earth-observatory/edmund-hillarys-everest-route-8396/
+// https://science.nasa.gov/earth/earth-observatory/exploring-mount-everests-ice-81823/
 export const config={
  sky:0x114285,haze:0xaccae3,soil:0x818ca6,clouds:.24,fog:.000682,sun:[-.8,.23,.13],radius:176,focus:[0,7,-32],
- views:[[2,9.4,83,0,36,-92,49],[-49,55,50,11,42,-122,55],[82,94,-298,0,218,-590,57]],
+ views:[[2,9.4,83,-3,42,-92,47],[-49,55,50,11,57,-122,55],[82,222,-298,0,249,-589,54]],
  walk:[-2,68,0,63,-77,-9,9,43,83]
 }
 export function build(g){
  const {PI,abs,s,cos,sin,rnd,fractal,blend,surface,patch,box,ball,line,plume}=g
  const ice=0xcbe5f0,coal=0x4a4a54,snow=0xf5f4ff
- // Build each face with long, anisotropic couloirs and sharp snow cornices.
- function massif(x,z,w,h,angle,seed,skew){
-    const n=g.mobile?129:241
-    patch(n,109,(u,v)=>{
-       const a=u*2*PI
-       const edge=seed+a+v*skew*.5
-       const q=.85+.18*sin(3*edge)+.091*cos(7*edge)-.044*cos(edge*11)
-       const buttress=.83*abs(sin(2*edge))+.31*abs(cos(5*edge))
-       const chop=fractal(7*sin(edge)+4.1*v,7*cos(edge)+3.4*v)
-       const ribs=fractal(13*cos(a)+1.9*v,21*sin(a)+4.6*v)
-       const fine=fractal(46*cos(a)+7*v,61*sin(a)+21*v)
-       const r=w*(.00001+v**(1.5-skew*.35))*(q+.38*(ribs-.5)+.137*(fine-.51))
-       const px=x+r*sin(a)+w*angle*(1-v)**1.53,pz=z+r*cos(a)*(1+.28*skew)
-       const cut=abs(sin(5*edge+1.57*v))
-       const bank=(buttress+.81*chop-1.16)*sin(PI*v)
-       const y=-36+h*(1-v**(1.18+.18*skew)+bank*.231)+(.74*cut+ribs-.84)*v*40+fine*5.13
-       const frost=s(.69*ribs+.55*fine+.51*cut-.31*v+.234*(1-v)-.91*bank+.52*chop,.84,1.33)
-       const c=blend(coal,snow,frost)
-       c.multiplyScalar(.64+.69*fine)
-       return [px,y,pz,c]
-    },'alpine',false,true)
- }
- // Offset summit, a steep dark face and a knife-edge ridge running to
- // the subsidiary summits. Vary the azimuth and erosion on each massif.
- massif(-11,-633,451,396,.107,.71,.28)
- massif(-203,-563,294,303,.153,1.58,.84)
- massif(271,-623,337,264,-.37,.31,-.56)
- massif(-372,-423,351,232,-.149,1.41,.59)
- massif(405,-559,337,312,.26,2.88,.12)
- massif(162,-289,219,158,.39,2.1,-.45)
- massif(-185,-206,206,122,-.21,3.18,.47)
+ // The summit, West Ridge, South Col and Lhotse share one measured
+ // massif. Keep the glacier camp and icefall traversable at the near edge.
+ const join=(x,z)=>Math.max(s(abs(x),53,166),s(-z,93,293))
+ g.viewFloor=(x,z)=>(g.opt.relief.at(x,z)+13)*join(x,z)-13
+ const ochre=new g.C(0xbb935e)
+ g.opt.relief.mesh(g,'alpine',(x,h,z,slope,cut,dx,dz)=>{
+    const fine=fractal(.168*x,.12*z),bank=fractal(.032*x,.047*z)
+    const plane=h+.092*(x+9)-.041*(z+633)+3*bank
+    const frost=s(.74*bank+.58*fine+.32*dx+.24*dz+1.21*cut-.94*slope,-.51,.32)
+    const c=blend(coal,snow,frost)
+    c.lerp(ochre,.75*s(plane,274,281)*(1-s(plane,294,299))*(1-frost))
+    c.multiplyScalar(.74+.44*fine-.13*s(cut,.032,.16))
+    const camp=join(x,z)
+    return [(h+(fine-.5)*2.126)*camp-13*(1-camp),c]
+ })
  const bed=(x,z)=>{
     const rim=s(abs(x),23,113),crack=s(-z,-29,68)
     const n=fractal(.044*x,.037*z)
     return 1.07*n+rim*(n*61-16)+crack*((n-.42)*25+3.7*Math.sin(.318*x+.06*z))-s(-z,254,482)*17
  }
  surface(234,769,(x,z)=>[bed(x,z),blend(0x75a9cb,snow,s(fractal(x*.067,z*.027),.13,.75))],'glacier',0,-208,716)
- g.skyline(698,-88,426,0xa3b4c1,'alpine',0,-111)
  surface(107,84,(x,z)=>[bed(x,z)+.164,blend(0xadaea8,snow,.58+.41*fractal(.34*x,.27*z))],'snow',0,62,43)
  g.ground=(x,z)=>bed(x,z)+.163
+ // Icefall: coherent bands of compressed seracs, crossing the valley.
+ for(let j=0;j<17;j++){
+    const z=-101-j*10.514
+    for(let k=-5;k<=5;k++){
+       const x=k*8.51+sin(j*.25)*11,p=z+7.4*cos(k*.32)+1.17*sin(9*x)
+       const h=bed(x,p)+Math.max(0,(-p-111)*.328)
+       const q=4+6*fractal(x*.083,z*.072)
+       g.rock(x,h-6,p,6.28,q+7,7.028,0x759fc0,'glacier',.173*k,2)
+       g.rock(x,h+q*.927,p+.41,6.43,2.724,6.421,ice,'snow',k*.378,2)
+    }
+ }
  for(let j=0;j<644;j++){
     const x=183*rnd()-98,z=31-rnd()*256,h=bed(x,z),a=.62+7*rnd()**2
     const height=a*(.67+1.36*rnd()),c=blend(0x4784ab,ice,.41+.59*rnd())
@@ -87,6 +83,6 @@ export function build(g){
     patch(6,8,(u,v)=>[x+.062+u*.62,y-.492*v+.047*sin(6*u)*v,39-.3*v+.073*sin(9*v+3*u+x),g.tint(hue,.83+.24*u)],'linen')
     for(const q of [-1,1])if(j%4===0)g.rock(x+q*.16,bed(x,39),39,.32,.31,.22,coal,'basalt')
  }
- plume(()=>[29+rnd()*13,357+rnd()*8,-637+22*rnd()],{color:0xffffff,alpha:.21,size:12,flow:[16,-1.6,1.34],span:9,spread:3.84,count:465})
+ plume(()=>[-13+rnd()*11,329+rnd()*6,-642+8*rnd()],{color:0xffffff,alpha:.21,size:12,flow:[16,-1.6,1.34],span:9,spread:3.84,count:465})
  plume(()=>[rnd()*162-98,12+22*rnd(),-51+rnd()*134],{size:.045,alpha:.6,flow:[3.6,-2.8,.21],span:11,spread:1.63,count:1460})
 }

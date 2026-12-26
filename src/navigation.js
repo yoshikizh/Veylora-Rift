@@ -2,6 +2,7 @@ import {tr,onLanguageChange,handheld} from './i18n.js'
 import {Vector3 as V} from 'three'
 import {systems,solarGap,solarWarning,nadir} from './systems.js'
 import {ringsOf,nearestRing} from './rings.js'
+import {events,stormNames,probes} from './atmospheric-paths.js'
 import {wellDisplay} from './nadir-ui.js'
 const by=id=>document.getElementById(id)
 const put=(el,v)=>{if(el.textContent!==v)el.textContent=v}
@@ -212,16 +213,29 @@ export function navigation(sim,cam,{jump,flyby,beginDive,openMoons,landMoon,land
        if(!layout&&!b.giant){items.append(row);continue}
        const group=document.createElement('div')
        group.className='giant-row';group.append(row)
-       const addAction=(key,action)=>{
+       const addAction=(key,action,weather=false)=>{
           const btn=document.createElement('button')
           btn.className='storm-launch'+(key==='ringsShort'?' ring-launch':'')
           btn.textContent=tr(key)
-          btn.title=tr(b.name)+' · '+tr(key==='ringsShort'?'ringFly':'stormEnter')
+          if(weather)btn.classList.add('climate-launch')
+          btn.title=tr(b.name)+' · '+tr(key==='ringsShort'?'ringFly':'stormEnter')+' · '+tr(key)
           btn.setAttribute('aria-label',btn.title)
           btn.onclick=action;group.append(btn)
        }
        if(layout)addAction('ringsShort',()=>belt(layout))
-       if(b.giant)addAction('stormEnter',()=>beginDive(j))
+       if(b.giant){
+          group.classList.add('weather-row')
+          addAction(stormNames[b.storm],()=>beginDive(j))
+          addAction(events[b.storm],()=>beginDive(j,true),true)
+          if(probes[b.storm]){
+             group.classList.add('has-probe')
+             addAction(probes[b.storm],()=>beginDive(j,2),true)
+             const probe=group.lastElementChild
+             probe.classList.add('probe-launch')
+             probe.title+=' · '+tr(b.storm%2?'modelHypothesis':'irModel')
+             probe.setAttribute('aria-label',probe.title)
+          }
+       }
        items.append(group)
     }
     if(handheld.matches)for(const label of items.querySelectorAll('button em'))put(label,'↗')

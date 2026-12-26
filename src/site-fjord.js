@@ -1,54 +1,86 @@
+// https://whc.unesco.org/en/list/1195/
+// https://www.visitnorway.com/listings/the-seven-sisters/234880/
+// https://www.visitnorway.com/listings/friaren/234636/
 export const config={
  sky:0x367ab8,haze:0xc6d8df,soil:0x4a673c,fog:.001245,sun:[-.31,.52,.86],clouds:.67,
- radius:226,focus:[-47,26,-63],views:[[52,30,149,-37,46,-142,52],[-7,5,74,-83,36,-147,56],[-109,173,72,10,29,-181,57]],
+ radius:226,focus:[-47,26,-63],views:[[52,30,149,-52,64,-142,52],[-7,5,74,-126,45,-167,44],[-39,129,14,-41,66,-194,71]],
  walk:[41,114,-48,32,-144,8,64,107,130]
 }
 export function build(g){
  const {PI,cos,sin,s,rnd,tint,blend,fractal,noise,box,loc,tree,patch,surface,waterfall,water,plume}=g
- const channel=z=>87*sin(z*.0066+.49)
- const shore=(a,z)=>channel(z)+a*(119+18*cos(z*.0163))
- const ridge=(a,t,z)=>{
-    const f=fractal(z*.018,t*4.76+3*a)
-    const cleft=(.5+.5*sin(.22*z+.93*sin(.12*z)+3.19*t))**4
-    const x=shore(a,z)+a*t*(56+63*f+296*t*t)+a*t*(13*sin(z*.23)+12*cleft)
-    const height=189+116*fractal(z*.014,3.6*a)
-    return [x,-4+t*height+53*t*(f-.58),z]
+ // Terrain from the Geiranger channel. Trace the contours at each
+ // cascade, rather than draping a vertical quad across the entire bank.
+ const ribbons=[[-218,4.46,100],[-209,2.31,84],[-199,3.19,94],[-183,6.31,105],[-177,1.56,68],[-159,4.41,89],[-146,2.36,76]]
+ const course=(i,v)=>ribbons[i][0]+1.96*sin(v*6.28+i*.37)+.56*cos(v*23+i*3.1)
+ const dem=g.opt.relief
+ g.viewFloor=(x,z)=>dem.at(x,z)-1.3
+ function contour(a,z,h){
+    let r=0
+    while(r<588&&dem.at(a*r,z)<h)r+=8
+    let lo=r-8
+    for(let j=0;j<6;j++){
+       const mid=(lo+r)*.5
+       if(dem.at(a*mid,z)<h)lo=mid
+       else r=mid
+    }
+    return a*r
  }
+ const shore=(a,z)=>contour(a,z,1.92)
+ function ridge(a,t,z){
+    const height=115*t
+    const x=contour(a,z,height+1.92)
+    return [x,height,z]
+ }
+ dem.mesh(g,'alpine',(x,h,z,slope,cut)=>{
+    const v=fractal(x*.06,z*.048),f=fractal(x*.021,z*.017)
+    const c=blend(0x46505b,0x587735,s(v-.34*slope+.05*sin(h*.244),.07,.49))
+    c.lerp(new g.C(0xf5fcff),s(h+59*f-38*slope+27*cut,246,297))
+    if(x<0&&h<138&&z> -247&&z< -113){
+       // Dark, water-stained channels continue above the visible spray.
+       let wet=0
+       for(let i=0;i<7;i++){
+          const [,d,high]=ribbons[i]
+          wet=Math.max(wet,1-s(Math.abs(z-course(i,1-h/high)),d*.46,d*1.34+4.2))
+       }
+       c.lerp(new g.C(0x20333c),wet*.61*(1-s(h,94,135)))
+    }
+    const detail=(v-.5)*1.97*s(h,126,205)
+    return [h-1.92+detail,c.multiplyScalar(.72+.48*v-.15*s(cut,.03,.13))]
+ })
  water(0,0,-166,1744,1986,0x115c7d,.629,.126)
  for(const a of [-1,1]){
-    patch(g.mobile?171:313,86,(u,t)=>{
-       const z=413-u*1351
-       const [x,y]=ridge(a,t,z)
-       const v=fractal(x*.06,z*.048),c=blend(0x4c535c,0x66833a,s(v+sin(t*14)*.15,.32,.69))
-       c.lerp(new g.C(0xf5fcff),s(y+41*v,207,254))
-       return [x,y,z,c]
-    },'alpine',a<0)
-    patch(g.mobile?171:313,29,(u,t)=>{
-       const z=413-u*1351,[x,y]=ridge(a,1,z)
-       const crest=fractal(z*.017+3*a,t*3.14)
-       const height=y+sin(PI*t)*(91+217*(crest-.31))-t**3*308
-       return [x+a*t*226,height,z,blend(0x4b5961,0xddebf2,s(height+.37*crest*100,209,288))]
-    },'alpine',a<0)
     for(let j=0;j<365;j++){
        const z=-373+527*rnd(),x=shore(a,z)+a*(17*rnd()-6),size=.62+6.37*rnd()**2
        g.rock(x,.11,z,size,size*(.49+1.82*rnd()),size*1.61,blend(0x43473f,0x767266,rnd()),'lichen',rnd()*PI,2)
     }
     for(let j=0;j<610;j++){
-       const z=rnd()*821-594,t=.03+noise(.035*z,1)*.34*rnd()
+       const z=rnd()*713-594,t=.03+noise(.035*z,1)*.5*rnd()
        const [x,y]=ridge(a,t,z)
        tree(x,y-.46,z,4+12*rnd(),'forest',tint(0x315c32,.59+.66*rnd()))
     }
  }
- g.skyline(732,125,368,0x95a4ad,'alpine',0,-107)
+ // The head of the valley recedes around the measured bend.
  // Seven narrow falls run along the same shaped cliff that receives them.
  for(let i=0;i<7;i++){
-    const z=-209+i*12.37,d=i%3===0?6.22:3.6
+    const [z,d,high]=ribbons[i]
     waterfall((u,v)=>{
-       const [x,y,p]=ridge(-1,.765*(1-v),z+d*(u-.5)+3*sin(v*6.28+i*6.21))
-       return [x+3.16+1.34*v+(2.67+i%3)*sin(PI*v),y,p]
-    },d,202,0xc3e1ea)
+       const w=d*(.39+.63*s(v,0,.17)+.43*v+.126*sin(v*21+i))
+       const [x,y,p]=ridge(-1,high/115*(1-v),course(i,v)+w*(u-.5))
+       return [x+.29+s(v,0,.08)*(2.27+1.34*v+(1.94+i%3)*sin(PI*v)),y,p]
+    },d,high,0xc3e1ea)
+    const [mx,my,mz]=ridge(-1,high*.00337,course(i,.612))
+    plume(()=>[mx+4+rnd()*3,my+4.1*rnd(),mz+(rnd()-.5)*d],{count:39,size:2.17,span:2.54,flow:[1.71,-4.7,1.23],alpha:.113})
     plume(()=>[shore(-1,z)+5,0,z+4*rnd()],{count:108,size:3.62,span:3.64,flow:[1.79,1.45,.24],alpha:.29})
  }
+ // Friaren faces the Seven Sisters on the opposite bank. A central
+ // rock splits the falling stream, leaving a bottle-shaped dark island.
+ for(const side of [-1,1])waterfall((u,v)=>{
+    const split=sin(PI*s(v,.32,.96))**.482,spray=sin(PI*v)
+    const Z=-181+side*(u*(4.38+4.77*v)+6.86*split)+3.64*sin(v*4.71)
+    const [x,y,z]=ridge(1,.897*(1-v),Z)
+    return [x-3.31-6.49*spray,y,z]
+ },9,103,0xe0f6f7)
+ plume(()=>[shore(1,-181)-4,.12,-187+14*rnd()],{count:226,size:4.37,flow:[-1.43,2.13,.91],alpha:.33,span:4.1})
  const land=(x,z)=>-5+7.16*s(z+.033*x+2.61*sin(.131*x),82,99)+2.13*fractal(x*.08,z*.11)
  surface(114,280,(x,z)=>[land(x,z),blend(0x587239,0x92a944,fractal(x*.06,z*.18))],'turf',30,159,198)
  g.ground=land

@@ -62,6 +62,7 @@ const fragment=surface+`
  uniform bool receiveShadow;
  #include <shadowmask_pars_fragment>
  uniform vec3 sun,haze;
+ uniform vec4 siteWeather;
  uniform sampler2D windTile,tideAtlas,bedView,bedDepth,islandView;
  uniform float viewStrength;
  uniform mat4 coastVP;
@@ -312,8 +313,23 @@ const fragment=surface+`
        vec3 lights=colour*(glow+surge*(.39+.64*lace+.55*drift.r));
        lights+=vec3(.23,1.55,1.37)*sparks*(.47*colony+1.28*surge+.52*foamGlow);
        col=mix(water,vec3(.135,.37,.536),.41*cover)+lights;
+       if(siteWeather.z>1.5){
+          float pulse=.76+.42*cos(1.7*t-.43*r+3.8*drift.r);
+          col+=colour*pulse*(glow*1.85+1.36*surge+.76*veins+.93*foamGlow+.26*colony);
+       }
     #endif
-    col=mix(col,haze,1.-exp(-d*d*.0000098));
+    if(siteWeather.x>.001){
+       // Expand the rings in world coordinates, varying the phase per cell.
+       vec2 grid=2.35*q;
+       vec2 cell=floor(grid);
+       vec3 seed=fract(sin(vec3(1.4,4.6,8.9)+dot(mod(cell,256.),vec2(17.4,41.95)))*2542.7);
+       float age=fract(t*2.3+seed.x);
+       float ring=length(fract(grid)-.34*seed.yz-.33)-.32*age;
+       float scatter=exp(-46.*abs(ring))*(1.-age)*(1.-smoothstep(.07,.37,length(fwidth(grid))));
+       col=mix(col,col*.59+vec3(.02,.059,.081)+.41*scatter+siteWeather.w*vec3(.33,.39,.48),siteWeather.x);
+    }
+    float fogExt=.0000098+siteWeather.y*.00049+siteWeather.x*.000034;
+    col=mix(col,haze,1.-exp(-d*d*fogExt));
     gl_FragColor=vec4(col,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

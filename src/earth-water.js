@@ -179,7 +179,7 @@ export function hydrology(g){
  const {T,scene,u,low,mobile,cleanup,grid}=g
  const boils=Array.from({length:8},()=>new T.Vector4()),boilCount={value:0}
  const splash=(x,z,w,d)=>{if(boilCount.value<8)boils[boilCount.value++].set(x,z,w,d)}
- function water(x,y,z,w,d,color=0x126072,chop=1,drift=.32){
+ function water(x,y,z,w,d,color=0x126072,chop=1,drift=.32,centre=null){
     const id=scene.name.split(' / ')[1]
     const [amp,r,spume,clarity,angle]=profiles[id]||[.069,99,.33,.82,.2]
     const long=low?75:mobile?119:198
@@ -191,7 +191,11 @@ export function hydrology(g){
        const k=2*v/span
        return span<400?v:v*(.32+.68*k*k)
     }
-    for(let i=0;i<pos.count;i++)pos.setXY(i,warp(pos.getX(i),w),warp(pos.getY(i),d))
+    for(let i=0;i<pos.count;i++){
+       const X=warp(pos.getX(i),w)
+       // After the -90 degree rotation plane Y points towards world -Z.
+       pos.setXY(i,X,warp(pos.getY(i),d)+(centre?z-centre(x+X):0))
+    }
     const reflect=!low&&!g.opt.sea
     let plane
     if(reflect){
@@ -278,6 +282,13 @@ export function hydrology(g){
           rgb=mix(rgb,vec3(1.37,1.42,1.4),foam*thread.r*.81);
           float edgeFade=smoothstep(.0,.174,min(st.x,1.-st.x)-.061*veil.r);
           float coverage=clamp(broad+edgeFade*(.45+.84*thread.r),0.,1.);
+          if(broad<.5){
+             // Thin tributaries begin as intermittent rivulets and fan out
+             // into drifting droplets before they reach the plunge pool.
+             coverage*=smoothstep(.0,.143,st.y+.04*(veil.g-.54));
+             coverage*=mix(1.,.43+.57*thread.b,smoothstep(.61,.98,st.y));
+             rgb*=.62+.39*rill.r+.145*thread.g;
+          }
           gl_FragColor=vec4(mix(rgb,skyFog,1.-exp(-d*d*density*density)),coverage);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

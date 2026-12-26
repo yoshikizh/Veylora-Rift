@@ -13,29 +13,40 @@ import {drives} from '../src/particles.js'
 // A short, renderer-free check for the optional Earth models only.
 if(process.argv.includes('--atlas')){
  const {destinations}=await import('../src/earth-catalog.js')
+ const {locales}=await import('../src/i18n.js')
  const {studio}=await import('../src/earth-studio.js')
+ const {elevations}=await import('../src/earth-elevations.js')
+ const {decodeRelief}=await import('../src/earth-relief.js')
  const {observation}=await import('../src/earth-eye.js')
  assert.equal(new Set(destinations.map(p=>p.id)).size,destinations.length)
  const camera=new PerspectiveCamera(50,16/9),stick={x:0,z:0,reset(){}}
  for(const site of destinations){
-    for(const labels of [site.title,site.region,site.note])assert(labels.length===3&&labels.every(Boolean),site.id)
-    const {config,build}=await import('../src/site-'+site.id+'.js')
-    const g=studio(site,config)
-    try{
-       build(g);g.flush()
-       assert(g.scene.children.some(m=>m.isMesh&&m.receiveShadow),site.id)
-       const lens=observation(g,camera,()=>false,stick,()=>{},{cue(){}})
-       assert.equal(config.views.length,3)
-       for(let i=0;i<4;i++){
-          if(i===3)lens.toggle()
-          else lens.view(i)
-          assert.equal(lens.tick(.02).scene,g.scene)
-          assert(camera.matrixWorld.elements.every(Number.isFinite),site.id+' camera '+i)
-       }
-    }finally{g.dispose()}
-    assert.equal(g.scene.children.length,0)
+    for(const labels of [site.title,site.region,site.note])assert(labels.length===locales.length&&labels.every(Boolean),site.id)
+    const parts=site.category==='heritage'?['site','room']:['site']
+    for(const part of parts){
+       const {config,build}=await import('../src/'+part+'-'+site.id+'.js')
+       if(elevations[site.id])config.relief=await decodeRelief(elevations[site.id])
+       const g=studio(site,config)
+       try{
+          build(g);g.flush()
+          assert(g.scene.children.some(m=>m.isMesh&&m.receiveShadow),site.id)
+          const lens=observation(g,camera,()=>false,stick,()=>{},{cue(){}})
+          assert.equal(config.views.length,3)
+          if(part==='room')for(const [x,,z] of config.views){
+             const [l,r,n,s]=config.bounds
+             assert(x>=l&&x<=r&&z>=n&&z<=s&&g.room.clear(x,z),site.id+' blocked view '+[x,z])
+          }
+          for(let i=0;i<4;i++){
+             if(i===3)lens.toggle()
+             else lens.view(i)
+             assert.equal(lens.tick(.02).scene,g.scene)
+             assert(camera.matrixWorld.elements.every(Number.isFinite),site.id+' camera '+i)
+          }
+       }finally{g.dispose()}
+       assert.equal(g.scene.children.length,0)
+    }
  }
- console.log('Earth atlas checked',destinations.length,'sites, camera presets, ground view and disposal')
+ console.log('Earth atlas checked',destinations.length,'sites, indoor routes, camera presets, ground view and disposal')
  process.exit(0)
 }
 

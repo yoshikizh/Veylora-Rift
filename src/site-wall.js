@@ -1,3 +1,4 @@
+// https://english.beijing.gov.cn/travellinginbeijing/attractions/202603/t20260325_4566115.html
 // Mutianyu study. All dimensions are in local metres. The same alignment
 // drives the masonry, its running texture coordinates and the walking path.
 export const config={
@@ -246,6 +247,13 @@ export function build(g){
           const phi=PI*a
           return [opening*cos(phi),spring+opening*sin(phi),10.4*(b-.5),0x69675f,a*PI*opening,b*10.4]
        },'brick',true)
+       if(near)for(const pos of [-3.12,-.96,1.19,3.36]){
+          // Projecting transverse voussoirs tie the walls of the pass.
+          g.archStones(0,spring,pos,opening-.115,.212,.268,kerb,'slab',23)
+          for(const side of sides){
+             for(let j=0;j<9;j++)g.dressed((opening-.014)*side,(j+.5)*spring/9,pos,.193,spring/9-.012,.274,tint(kerb,.917+.053*cos(j*1.52)),'slab')
+          }
+       }
        box(0,4.873,0,11.84,.224,10.62,kerb,'slab')
        box(0,5.124,0,12.13,.332,10.84,stone,'slab')
        box(0,5.334,0,12.29,.122,10.96,cap,'slab')
@@ -255,6 +263,12 @@ export function build(g){
           box(0,6.044,z,w*2+.602,.105,.612,stone,'slab')
           const n=f%2?6:7
           for(let i=0;i<n;i++)merlon((i-n*.5)*w*2/n,6.075,z,0,tint(brick,.9+.17*rnd()),near,false)
+          if(near)for(let i=0;i<n;i++){
+             const x=(i+.5-n*.5)*w*2/n
+             block(x,5.489,z+.394,.466,.189,.894,kerb)
+             block(x,5.548,z+.862,.224,.062,.031,0x4b4742)
+             for(const sign of sides)block(x+sign*.171,5.604,z+.442,.098,.112,.937,cap)
+          }
        })
        if(z===-26||z===-154||z===59)pavilion()
     })

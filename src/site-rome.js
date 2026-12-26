@@ -1,3 +1,4 @@
+// https://colosseo.it/en/marvels/the-underground-levels-of-the-colosseum/
 export const config={
  sky:0x3176b7,haze:0xffe5c0,soil:0xbc8c62,fog:.00197,clouds:.42,sun:[-.41,.47,.93],radius:134,focus:[0,12,0],
  views:[[-127,45,158,0,21,3,42],[57,89,76,0,13,-8,63],[7,5,69,0,11,28,69]],
@@ -81,19 +82,37 @@ export function build(g){
        box(0,high-.177,-1,w*1.19,1.21,9,stone)
     })
  })
- // Travertine seats and radial aisles around the exposed hypogeum.
+ // Break up the modern surviving wedges of travertine and keep the
+ // exposed underground galleries visible between them.
+ const steps=(j,a)=>j<4||Math.cos(a+.39)<-.728||Math.sin(2*a-.171)<-.67&&j<14
  for(let j=0;j<24;j++){
     const a=44+j*1.116,b=27+j*1.116,y=2.1+j*.884
-    patch(112,3,(u,v,i,k)=>{
-       const l=u*TAU,r=[0,0,1.14,1.14][k]
-       const c=i%7===1?earth:tint(stone,.74+.35*rnd())
-       return [(a+r)*sin(l),y+[-1,0,0,.94][k],(b+r)*cos(l),c]
-    },'ashlar',false,true)
+    for(let sector=0;sector<40;sector++){
+       const t=(sector+.5)*TAU/40
+       if(!steps(j,t))continue
+       const point=(u,k)=>{
+          const l=TAU*(sector+.038+.924*u)/40,r=[0,0,1.121,1.121][k]
+          return [(a+r)*sin(l),y+[-1,0,0,.88][k],(b+r)*cos(l),tint(light,.74+.23*cos(3*j+7*t))]
+       }
+       patch(5,3,(u,v,i,k)=>point(u,k),'limestone')
+       if(j>3){
+          const [x,z,turn]=ellipse(TAU*sector/40,a+.629,b+.629)
+          box(x,y-.157,z,.637,.408,1.093,stone,'oldstone',turn)
+       }
+    }
+ }
+ for(const s of [-1,1])for(let i=-7;i<=7;i++){
+    const x=i*5.01,z=s*3.12
+    loc(x,.07,z,0,()=>{
+       box(0,1.871,0,4.946,3.68,.667,earth,'brick')
+       g.arch(0,0,.38,1.139,1.831,.248,.356,stone,'oldstone',0,0x362c25,.342)
+       g.archStones(0,1.831,.622,1.127,.232,.317,stone,'limestone',13)
+    })
  }
  for(let i=-9;i<=9;i++){
     const x=i*4.31,h=1.53+2.46*rnd(),d=47*Math.sqrt(1-(x/43)**2)
-    box(x,h/2,0,.991,h,d,earth)
-    for(let j=-d*.49;j<d*.49;j+=6.8)box(x+1.9,h*.36,j,4.23,.72*h,1.14,tint(stone,.81))
+    for(const side of [-1,1])if(d>8)box(x,h/2,side*(d+6)*.25,.991,h,d*.5-3,earth,'brick')
+    for(let j=-d*.49;j<d*.49;j+=6.8)if(Math.abs(j)>4.12)box(x+1.9,h*.36,j,4.23,.72*h,1.14,tint(stone,.81),'brick')
  }
  for(let i=0;i<98;i++){
     const a=TAU*rnd()

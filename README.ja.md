@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.49** · Three.js / WebGL 2 · 2 つの恒星系と 466 か所の着陸地点
+**開発版 v0.1.50** · Three.js / WebGL 2 · 2 つの恒星系と 466 か所の着陸地点
 
 地球の近くから KITE-07 で出発します。太陽の縁に立ち上るプロミネンスを観察し、土星の環で氷塊の間を抜けたら、球状のワームホールを通って青白いシリウスへ。架空のシリウス星系では、6 つの天体に着陸し、2 つの巨大ガス惑星の嵐やブラックホール「寂淵」に飛び込めます。
 
@@ -41,7 +41,7 @@
 ## はじめてのフライト
 
 1. ZIP を展開し、**index.html** をダブルクリックします。単体版のリンクを `index.html` という名前で保存しても遊べます。グラフィックアクセラレーションを有効にした PC 版の新しい Chrome または Edge をお使いください。オフラインで動作します。初回はモデルの展開に少し時間がかかります。
-2. 初回は英語で表示されます。画面右上のボタンで、飛行中でも英語・日本語・簡体字中国語を切り替えられます。ブラウザーでローカルストレージが有効な場合は、次回も選んだ言語で開きます。
+2. 最初の表示は英語です。右上の地球マークから英語、日本語、中国語（簡体字・繁体字）、スペイン語、フランス語、ドイツ語、ポルトガル語（ブラジル）、韓国語、ロシア語を選べます。プレイ中も切り替えられ、ローカルストレージが使える環境では選択が保存されます。
 3. 自動で巡るには **「惑星探査」→「着陸ツアー」** を選びます。途中で「手動操縦」を押すと、自分で操縦できます。
 4. 自分で出発する場合は **「エンジン始動」** を選びます。**F** で全画面表示、**M** で飛行音のオン・オフ、**P** で一時停止を切り替えられます。
 
@@ -89,13 +89,28 @@ WebGL 2 対応ブラウザでゲームを開き、**「エンジン始動」** �
 
 **慕田峪の万里の長城**では石段を上り、望楼のアーチをくぐれます。狭間から山並みを眺めたり、**H** で日を早送りして、れんがの壁を移る影を観察したりできます。
 
-故宮では軒下の彩色を見上げ、ノートルダム大聖堂のステンドグラスやタージ・マハルの象嵌にも近づいてみてください。ニューヨークでは 2 番目の視点から銅像の衣のひだを観察できます。ナイアガラでは急流が滝に変わる様子を眺め、グレートバリアリーフでは壺状の海綿や縞模様の魚の群れの間を泳げます。
+**建物の中を歩く**　16 か所の建築スポットでは、カードの「中へ」を選ぶか、現地で **I** を押します。内部では **1～3** または **N** で観覧位置を切り替え、ドラッグで見回せます。**C** で歩行と定点観賞を切り替え、**I** で外に戻ります。
+
+[ノートルダム大聖堂](https://www.notredamedeparis.fr/en/understand/architecture/plans/)では身廊を進み、内陣の奥の半円形の周歩廊を巡れます。[タージ・マハル](https://www.tajmahal.gov.in/the-taj-interiors.aspx)では大理石の透かし彫り越しに二つの記念棺が見えます。各地の代表的な広間、回廊、展望台を一つずつ、資料をもとに再現しました。パルテノン神殿やコロッセオには歴史的な姿を復元した部分があります。
+
+ナイアガラの滝では太陽を背にして[水しぶきに架かる虹](https://weather.metoffice.gov.uk/learn-about/weather/optical-effects/rainbows)を探してみてください。太陽の角度に合わせて弧が移動し、霧の薄いところでは淡くなります。富士山の視点 **2** では火口を見下ろせます。富士山、エベレスト、グランドキャニオン、ガイランゲルフィヨルドの地形は標高データから作成し、歩道や滝、植生、周辺の建物は観賞用に整えました。
 
 **環を飛ぶ**　**V** で星図を開き、木星、土星、天王星、海王星の「環飛行」を選びます。**I** は近くの環を優先し、遠方では土星に向かいます。**Enter** で接近区間を省略できます。土星では 28 秒かけて外縁から B 環へ降ります。**C** で操縦席から氷塊を観察できます。もう一度 **I** を押すか機体を操作すると手動操縦に戻ります。大きな破片に衝突するとシールドが消耗します。
 
-**巨大惑星の大気に突入**　星図で **「突入」** を選ぶか、接近観測中に **K** を押します。**「宇宙の絶景」** からも各惑星へ直行できます。木星の大赤斑と雷雲、土星の北極の六角形、天王星の青緑の霞、海王星の暗い渦と白雲を体験できます。
+**巨大惑星の雲の中へ**　**V** の星図で現象を選ぶか、接近したときに **K** を押すと基本コースへ進みます。飛行中は **Y** ボタンに次の現象が表示され、押すと別の領域へ移ります。太陽系の巨大惑星には各 3 コース、架空のシリウス星系の巨大惑星 2 つには各 2 コースがあります。
 
-**Enter** で接近を省略し、ドラッグまたは矢印キーで雲の間を操縦します。**C** で操縦席に切り替え、**R** で早めに離脱できます。約 47 秒で自動的に雲の上へ戻ります。雲の内部、気圧、風速はゲーム用のシミュレーションです。
+| 惑星 | 基本コース | 特殊な気象 | 観測機器の視点・仮説 |
+| --- | --- | --- | --- |
+| 木星 | [大赤斑の高速の外縁と穏やかな中心部](https://science.nasa.gov/asset/hubble/winds-in-jupiters-great-red-spot/) | [アンモニアと水のひょう](https://science.nasa.gov/photojournal/a-mushball-and-shallow-lightning-factory-illustration/)と浅い層の雷 | [北極の低気圧群](https://science.nasa.gov/photojournal/cyclones-encircle-jupiters-north-pole/)の赤外線観測 |
+| 土星 | [六角形のジェット気流と極の低気圧](https://science.nasa.gov/mission/cassini/science/saturn/hexagon-in-motion/) | 大白斑の嵐 | [ヘリウムの雨](https://lasers.llnl.gov/news/experiments-validate-possibility-helium-rain-jupiter-saturn)のモデル |
+| 天王星 | 季節で変わる極冠 | 極域の明るい対流雲 | [赤外線で見たオーロラ](https://www.esa.int/it/articoli/about-us/directorates/science/webb/webb-maps-uranus-s-mysterious-upper-atmosphere) |
+| 海王星 | [暗い渦と隣の明るい雲](https://science.nasa.gov/missions/hubble/hubble-confirms-new-dark-spot-on-neptune/) | ジェット気流のメタン氷雲 | [ダイヤモンドの沈降](https://www6.slac.stanford.edu/news/2022-09-02-diamond-rain-giant-icy-planets-could-be-more-common)のモデル |
+
+**Enter** で接近を省略します。ドラッグまたは矢印キーで操縦し、**C** で操縦席に切り替え、**R** で上昇を開始します。接近後の 1 コースは約 52 秒です。航路、色、縮尺、計器の値は演出用です。疑似カラーや仮説は画面に明記しました。深部の降水は実験で研究されている微細な現象を拡大して表現しています。
+
+**着陸地点の気象**　着陸後、船内か徒歩で「気候」を選ぶか **Y** を押します。同じ現象をもう一度選ぶと終了します。火星の塵旋風、タイタンのメタンの雨、エンケラドゥスの氷の噴流などを体験できます。大気のない天体では隕石の衝突で舞い上がる破片を拡大して表示します。
+
+遠隔観測では船はその場に残ります。**R** で着陸地点に戻ります。火星の南極で[冬のドライアイスの雪](https://www.jpl.nasa.gov/news/nasa-observations-point-to-dry-ice-snowfall-on-mars/)と[春の扇状の砂塵の跡](https://www.jpl.nasa.gov/images/pia22896-the-enduring-charm-of-martian-spiders/)を見比べたり、[金星の雲の中の硫酸のしずく](https://www.esa.int/articles/about-us/directorates/science/venus-express/new-details-on-venusian-clouds-revealed)や、フィルター越しに見える[水星のナトリウムの尾](https://science.nasa.gov/photojournal/first-simultaneous-measurements-of-sodium-and-calcium-in-mercurys-exosphere/)を観察したりできます。
 
 **衛星に着陸する**　太陽系で **V** または **L** を押し、**「衛星着陸」** を選びます。母惑星で絞り込むか、衛星名・仮符号・地形で検索できます。登録した 456 個の衛星すべてで着陸、歩行、調査、再搭乗、離陸が可能です。4 地点のツアーは岩石惑星を巡ります。
 
@@ -138,7 +153,7 @@ WebGL 2 対応ブラウザでゲームを開き、**「エンジン始動」** �
 
 **H** を押すと太陽の動きだけが 18 倍速になります。カメラを固定して、岩壁や翼、宇宙服の上を影が移動する様子を観察できます。もう一度 **H** を押すと元の速さに戻ります。**R** で自動的に船に戻り、搭乗後に **T** で離陸します。
 
-**環と嵐**　**I** で赤霞星の環に向かいます。近くに別の環があればそちらを優先します。星図で赤霞星か雲環の「環飛行」を選ぶこともできます。**2** で赤霞星に着陸します。**7 / 8** で雲環か緋嵐に接近し、**K** で青い双子の渦や紅のジェット気流に突入します。**R** で上昇します。
+**環と嵐**　**I** で赤霞星の環に向かいます。近くに別の環があればそちらを優先します。星図で赤霞星か雲環の「環飛行」を選ぶこともできます。**2** で赤霞星に着陸します。**7 / 8** で雲環か緋嵐に接近し、**K** で青い双子の渦や紅のジェット気流に突入します。**R** で上昇します。**Y** でプラズマの橋や火の粉の嵐に切り替えられます。
 
 ### 04　太陽とシリウスを間近で観測する
 
@@ -170,6 +185,8 @@ WebGL 2 対応ブラウザでゲームを開き、**「エンジン始動」** �
 | シリウス星系のブラックホール | **B** で周回または手動操縦、**K** で降下、地平面の手前で **R** を押して離脱 |
 | 視点と航法 | **C** でコックピット視点、右ドラッグで周囲を見渡す。**G** で飛行補助、**V** で星図、**U** で恒星観測，**I** で環を飛行、**J** でワームホール、**L** で着陸先を選択 |
 | 地表 | **WASD** で歩行、**Shift** で走行、**スペース** でジャンプ。**E** で乗り降り、**R** で自動帰船、**T** で離陸 |
+| 地球マップ | **V** 地図、**I** 建物への出入り、**1～3 / N** 観覧位置、**C** 歩行と定点観賞の切り替え |
+| 気象 | **Y** 現地の気象メニュー、または大気圏内での現象の切り替え。**R** で帰還または上昇 |
 | 演出とメニュー | **Enter** で演出をスキップ。**P** で一時停止し、コースのやり直しやモデル表示への切り替えが可能 |
 
 短時間で体験できるよう、天体間の距離と公転周期を縮めています。各着陸地点では半径約 63 メートルの範囲を歩けます。別のウィンドウに切り替えると飛行は一時停止します。
@@ -188,7 +205,7 @@ npm run build
 
 Web 配信用には ImageMagick を用意し、単体版のビルド後に `node tools/build.mjs --web` を実行します。`assets/` を含む `public/web/` を HTTP または HTTPS で配信してください。スマートフォンでは軽量モデルを使用し、岩肌、操縦席、降下音を必要に応じて読み込みます。`?perf=1` で FPS、最大フレーム時間、テクスチャ数、ジオメトリ数、対応環境では JS ヒープ使用量を表示できます。
 
-オフライン版は 26 か所のモデル生成スクリプトを実行せずに格納します。Web 版では個別のモジュールを `assets/` に出力するので、JavaScript の MIME タイプで配信してください。選んだ場所だけを立体化し、離れるとメッシュ、シャドウマップ、反射用バッファを解放します。`node tools/check-exploration.mjs --atlas` で各地のモデルとカメラを確認できます。
+オフライン版には目的地 26 か所と内部空間 16 か所の計 42 本のスクリプトを未実行の状態で格納します。Web 版では `assets/` 内の個別の JavaScript モジュールとして配信します。標高データは該当するモジュールと一緒に読み込まれます。退出時にモデル、影、反射用の描画領域を解放します。`node tools/check-exploration.mjs --atlas` と `node tools/check-systems.mjs --weather` で観光と気象の動作を個別に確認できます。
 
 地球マップでは訪問先で使うテクスチャだけをデコードし、移動時に GPU 上のテクスチャを解放します。スマートフォンでは小さい画像を使います。PC 版の長城のれんがと石畳には、2K のカラー画像と法線、粗さのマップを使っています。
 
@@ -201,16 +218,18 @@ Web 配信用には ImageMagick を用意し、単体版のビルド後に `node
 | 変更したい箇所 | 関連ファイル |
 | --- | --- |
 | スタート画面、モデル表示、バージョン表示 | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
-| 表示言語と翻訳 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
+| 表示言語と翻訳 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) · [src/field-text.js](src/field-text.js) |
 | 操縦とコックピット | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
-| 巨大惑星の大気 | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) |
+| 巨大惑星の大気 | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) · [src/atmospheric-paths.js](src/atmospheric-paths.js) · [src/storm-fields.js](src/storm-fields.js) · [src/planet-probes.js](src/planet-probes.js) |
+| 着陸地点の気象と遠隔観測 | [src/climate.js](src/climate.js) · [src/surface-weather.js](src/surface-weather.js) · [src/remote-weather.js](src/remote-weather.js) · [src/polar-vents.js](src/polar-vents.js) · [src/sodium-tail.js](src/sodium-tail.js) |
 | 衛星着陸と画像 | [src/moon-sites.js](src/moon-sites.js) · [src/moon-land.js](src/moon-land.js) · [src/moon-effects.js](src/moon-effects.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
 | 6 つの環と破片、誘導航路 | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | 軌道、ワームホール、光速航行、シールド | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | ブラックホール、飛行、計器 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光源、地形 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
 | 海岸の地形と潮間帯の生き物 | [src/coasts.js](src/coasts.js) · [src/island.js](src/island.js) · [src/outer-shore.js](src/outer-shore.js) · [src/strand.js](src/strand.js) |
-| 地球マップ、各地のモデルと光源 | [src/earth-travel.js](src/earth-travel.js) · [src/earth-catalog.js](src/earth-catalog.js) · [src/earth-studio.js](src/earth-studio.js) · [src/earth-light.js](src/earth-light.js) · [src/earth-paint.js](src/earth-paint.js) · `src/site-*.js` |
+| 地球マップ、各地のモデルと光源 | [src/earth-travel.js](src/earth-travel.js) · [src/earth-catalog.js](src/earth-catalog.js) · [src/earth-studio.js](src/earth-studio.js) · [src/earth-light.js](src/earth-light.js) · [src/earth-paint.js](src/earth-paint.js) · `src/site-*.js` · `src/room-*.js` · [src/earth-halls.js](src/earth-halls.js) |
+| 標高データと再生成用ツール | [src/earth-elevations.js](src/earth-elevations.js) · [src/earth-relief.js](src/earth-relief.js) · [tools/terrain.mjs](tools/terrain.mjs) |
 | 各地の造形、質感と水面 | [src/earth-details.js](src/earth-details.js) · [src/earth-craft.js](src/earth-craft.js) · [src/earth-ornament.js](src/earth-ornament.js) · [src/earth-surfaces.js](src/earth-surfaces.js) · [src/earth-water.js](src/earth-water.js) · [src/earth-garden.js](src/earth-garden.js) · [src/earth-fauna.js](src/earth-fauna.js) · [src/earth-coats.js](src/earth-coats.js) |
 | 波、水面の反射と足跡 | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
 | 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
@@ -225,6 +244,7 @@ Web 配信用には ImageMagick を用意し、単体版のビルド後に `node
 - **探査機の観測画像**　[カッシーニによる木星の合成画像](https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/)（NASA/JPL/Space Science Institute）、[USGS Astrogeology](https://astrogeology.usgs.gov/search/) の地図、[NASA Photojournal](https://science.nasa.gov/photojournal/) の写真を使用しています。各ミッションのクレジットと画像番号は[ビルドスクリプト](tools/build.mjs)と単体版 HTML に記載しています。
 - **土星、天王星、海王星**には NASA/ESA の[ハッブル宇宙望遠鏡 OPAL](https://doi.org/10.17909/T9G593) 計画 GO13937（研究代表者 A. Simon）の観測データも使用しています。データは NASA との契約 NAS 5-26555 に基づき AURA が運営する STScI が保管しています。衛星 40 個の平均表面重力は [JPL の物理データ](https://ssd.jpl.nasa.gov/sats/phys_par/)から求め、残りはゲーム用の推定値としています。
 - 衛星名と軌道データは NASA/JPL の[衛星発見記録](https://ssd.jpl.nasa.gov/sats/discovery.html)と[平均軌道要素](https://ssd.jpl.nasa.gov/sats/elem/)に基づいています。
+- 4 か所の地形に [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) の標高を使用しました。SRTM と 3DEP は米国地質調査所の提供です。ノルウェーの地形 © [Kartverket](https://www.kartverket.no/en/api-and-data/terms-of-use) は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) に従い使用しています。範囲を切り出して回転し、再サンプリングしました。[出典一覧](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)。
 - **独自のプログラムコード** © 2026 yoshikizh。[MIT ライセンス](LICENSE) で公開しています。
 - **オリジナルの美術素材**（モデル、キャラクターアニメーション、自作テクスチャ）は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開しています。再利用の際は作者名、作品名、ライセンスへのリンクを記載し、変更した場合はその旨を明記してください。クレジット表記例は「[Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)」です。
 - **寂淵での船体の効果音** は OpenAI Sound で制作し、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開しています。

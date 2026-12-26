@@ -1,3 +1,4 @@
+// https://www.dpm.org.cn/explore/building/236465.html
 export const config={
  sky:0x2677bd,haze:0xffe2b8,soil:0x967553,fog:.00215,clouds:.27,radius:116,focus:[0,9,-4],sun:[.72,.59,.67],
  views:[[57,27,101,0,16,-4,42],[-36,18,36,-17,20,9,54],[1,68,117,0,9,-44,53]],
@@ -52,7 +53,20 @@ export function build(g){
     for(const a of [-1,1]){
        const x=a*w*.262
        lathe(x,24.45,0,[[.74,0],[.78,.68],[.44,1.3],[.48,1.81],[.15,2.5]],gild,'tile',12)
-       for(let j=0;j<6;j++)cyl(a*(w*.469-j*1.09),19+j*.26,d*.5-j*1.36,.079,.28,.82,gild,'gold')
+       if(large)for(const b of [-1,1])for(let j=0;j<10;j++){
+          // Follow the actual slope of the hip, including the raised lip.
+          const v=.055+.048*j,X=a*w*.483*(1-.47*v),Z=b*d*.53*(1-v)
+          const Y=16.53+8.2*(.53*v+.47*v*v+.295*(1-v)**1.78)+.42
+          loc(X,Y,Z,Math.atan2(a*w*.227,b*d*.53),()=>{
+             ball(0,.209,0,.22,.289,.377,gild,'tile')
+             ball(0,.517,.263,.215,.217,.21,tile,'tile')
+             for(const s of [-1,1]){
+                cyl(s*.109,.108,0,.067,.091,.316,tile,'tile',7)
+                g.line([s*.094,.612,.215],[s*.137,.81,.078],.073,gild,'tile',6,.011)
+             }
+             g.pipe([[0,.16,-.256],[0,.34,-.48],[0,.55,-.378]],.059,gild,'tile')
+          })
+       }
     }
  }
  for(let j=0;j<3;j++){

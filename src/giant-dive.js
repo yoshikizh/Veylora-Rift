@@ -1,18 +1,20 @@
 import {Vector3 as V,Quaternion as Q,Euler,MathUtils as M,Color} from 'three'
 import {systems,heading,corridor,maxSpeed,cruiseSpeed} from './systems.js'
 
+import {atmosphere,events,stormNames,probes} from './atmospheric-paths.js'
+
+export {events,stormNames}
 export const stormRoutes=['jupiter','saturn','uranus','neptune','halo','crimson']
-export const stormNames=['redSpot','hexJet','polarMist','darkSpot','twinVortex','crimsonShear']
 const {damp,smoothstep:ramp,lerp,clamp}=M
-const cruise=38
+const cruise=43
 const weather=[
  // Wind scale (m/s) and pressure envelope (bar) are illustrative, not measurements.
- {jet:165,bar:9,light:0xffac75,bursts:[12.8,19.3,24.5,28.1,34.2,37]},
- {jet:127,bar:7,light:0xffd088,bursts:[19,26.4,31,36.2]},
- {jet:205,bar:5,light:0x91ede5,bursts:[]},
- {jet:510,bar:6,light:0x879fff,bursts:[]},
- {jet:345,bar:8,light:0x7fddff,bursts:[11.4,17.6,18.8,25.2,34.9]},
- {jet:435,bar:12,light:0xff98cc,bursts:[10.5,16.1,22.9,24.5,29.5,33.1,36.3]}
+ {jet:186,bar:9,light:0xffac75},
+ {jet:151,bar:7,light:0xffd088},
+ {jet:205,bar:5,light:0x91ede5},
+ {jet:510,bar:6,light:0x879fff},
+ {jet:345,bar:8,light:0x7fddff},
+ {jet:435,bar:12,light:0xff98cc}
 ]
 const axis=new V(1,0,0)
 const tau=2*Math.PI
@@ -20,7 +22,10 @@ const tau=2*Math.PI
 // The approach uses orbital coordinates. Within the clouds we integrate in
 // a moving local frame to resolve metres without losing precision at orbital scale.
 export class GiantDive{
- constructor(sim,body){
+ constructor(sim,body,special=false){
+   this.mode=Number(special)
+   this.eye=new V();this.course=new V()
+   this.sweep=this.change=this.sleet=0
    this.body=body
    this.kind=body.storm
    this.profile=weather[this.kind]
@@ -29,7 +34,8 @@ export class GiantDive{
    const pole=new V(0,1,0).applyAxisAngle(axis,body.tilt)
    const sun=body.star.centre.clone().sub(body.centre).normalize()
    const equator=sun.clone().addScaledVector(pole,-sun.dot(pole)).normalize()
-   const lat=[-.33,.999,.82*Math.sign(sun.dot(pole)||1),-.25,.38,-.46][this.kind]
+   const season=Math.sign(sun.dot(pole)||1)
+   const lat=(this.probe?[.999,.24,.74*season,-.37]:special?[.18,.56,.67*season,-.43,.46,-.15]:[-.33,.999,.82*season,-.25,.38,-.46])[this.kind]
    this.normal=equator.clone().multiplyScalar(Math.sqrt(1-lat*lat)).addScaledVector(pole,lat)
    this.entry=this.normal.clone().multiplyScalar(body.r*1.48).add(body.centre)
    this.route=corridor(systems[sim.system],sim.pos,this.entry).route
@@ -39,7 +45,7 @@ export class GiantDive{
    this.rotation=new Q();this.euler=new Euler()
    // Phase the rotating spot onto the sunlit entry meridian during cruise.
    this.phase=body.phaseOffset||0
-   if(this.kind===0||this.kind===3){
+   if(!special&&(this.kind===0||this.kind===3)){
      const longitude=equator.applyAxisAngle(axis,-body.tilt)
      this.spot=Math.atan2(longitude.x,longitude.z)+Math.asin(.13/Math.sqrt(1-lat*lat))
    }
@@ -53,9 +59,38 @@ export class GiantDive{
  }
  get approaching(){return this.t<this.duration}
  skip(){if(this.approaching){this.t=this.duration;this.snap=true}}
+ get special(){return this.mode===1}
+ get probe(){return this.mode===2}
+ get next(){return (this.mode+1)%(this.kind<probes.length?3:2)}
+ get title(){return [stormNames,events,probes][this.mode][this.kind]}
+ get action(){return [stormNames,events,probes][this.next][this.kind]}
+ get legend(){
+    if(this.kind>=4)return 'fictionModel'
+    if(this.probe)return this.kind%2?'modelHypothesis':'irModel'
+    return this.special&&this.kind===0?'modelHypothesis':'stormSim'
+ }
+ get probeInfo(){return ['irScan','pressureModel','highLayer','pressureModel'][this.kind]}
+ get changing(){return this.change>0}
+ toggleWeather(){
+    if(this.done||this.leave||this.changing)return
+    if(this.age<=3.55)this.mode=this.next
+    else this.change=.001
+ }
+ updateWeather(dt){
+    if(!this.change)return
+    const last=this.change
+    this.change+=dt
+    if(last<1&&this.change>=1){
+       // Change region inside a bank of completely opaque cloud.
+       this.mode=this.next
+       this.age=7.05;this.burst=0;this.track.setScalar(0)
+    }
+    this.sweep=ramp(this.change,0,.82)*(1-ramp(this.change,1.12,2.07))
+    if(this.change>=2.07)this.change=0
+ }
  ascend(){
    if(this.abort||this.leave)return
-   this.abort=true
+   this.abort=true;this.change=this.sweep=0
    if(this.approaching||!this.age)this.done=true
    else this.startExit()
  }
@@ -89,12 +124,12 @@ export class GiantDive{
       return
    }
    this.age+=dt
-   if(this.age>=cruise&&!this.leave)this.startExit()
+   if(!this.leave)this.updateWeather(dt)
+   if(this.age>=cruise&&!this.leave&&!this.changing)this.startExit()
    const a=this.age,exit=this.exit=this.leave?ramp(a-this.leave,0,this.exitTime):0
    this.depth=this.leave?this.fromDepth*(1-exit):ramp(a,4,cruise)
    this.radius=this.leave?lerp(this.fromRadius,1.41,exit):1.48-.477*ramp(a,0,8)-.014*this.depth
    this.cover=1-ramp(this.radius,1.058,1.341)
-   this.stage=this.leave?'stormRise':a<7?'cloudEntry':a<21?stormNames[this.kind]:a<30?'shearZone':'deepDeck'
    const input=controls.brake?-.95:controls.boost?1.55:controls.accel||0
    this.power=damp(this.power,input,3,dt)
    this.time+=dt*(1+this.power*.45)
@@ -104,21 +139,12 @@ export class GiantDive{
    const flow=1+this.power*.49
    this.track.x=clamp(this.track.x+this.yaw*flow*dt*1.32,-4,4)
    this.track.y=clamp(this.track.y+this.pitch*flow*dt*.62,-1.36,1.36)
-   this.track.z-=dt*(.64+.79*this.depth)*flow
-   const f=this.time,beat=.5+.28*Math.sin(f*1.6)+.22*Math.cos(f*3.8)
-   this.gust=this.cover*(.15+.85*ramp(a,7,21))*(.42+.58*beat)
-   this.wind=this.cover*(.26+.73*this.gust+.32*this.depth)
-   this.pressure=.09*(this.profile.bar/.09)**this.depth
-   this.jet=this.profile.jet*(.26+.38*this.depth+.36*this.gust)
-   const bursts=this.profile.bursts
-   if(!this.leave&&a>=bursts[this.burst]){
-     this.burst++;this.thunder=true
-   }
-   const delay=a-(bursts[this.burst-1]??-10)
-   this.flash=(Math.exp(-delay*7.8)+.52*Math.exp(-Math.abs(delay-.24)*17))*this.cover*(this.gentle?.21:1)
+   this.track.z=clamp(this.track.z-this.power*dt*.39,-2.81,2.81)
+   atmosphere(this)
+   const f=this.time
    sim.pos.copy(this.normal).multiplyScalar(this.body.r*this.radius).add(this.body.centre)
-   const roll=-.35*this.yaw-.77*this.bank+.24*Math.sin(f*.72)*this.gust
-   const pitch=.32*this.pitch+.072*this.gust*Math.cos(2.8*f)
+   const roll=-.35*this.yaw-.77*this.bank+(this.gentle?.036:.247)*Math.sin(f*.72)*this.gust
+   const pitch=.32*this.pitch+(this.gentle?.009:.072)*this.gust*Math.cos(2.8*f)
    const yaw=-.45*this.yaw+.12*Math.sin(f*.43)*this.gust
    this.euler.set(pitch*this.cover,yaw*this.cover+1.19*exit,roll*this.cover,'YXZ')
    sim.q.copy(this.base).multiply(this.rotation.setFromEuler(this.euler))

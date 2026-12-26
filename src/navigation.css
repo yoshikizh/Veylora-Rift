@@ -238,17 +238,24 @@
  #flight:has(#field-warning:not([hidden])) #f-toast{top:max(28%,184px)}
 }
 
-/* The same segmented language control is available in the viewer, HUD and dialogs. */
-:lang(en) .identity :is(.brandcn,i){display:none}
+/* One native language menu for the viewer, HUD and dialogs. */
+html:not(:is(:lang(zh),:lang(ja),:lang(ko))) .identity :is(.brandcn,i){display:none}
+html:lang(zh-TW){--font:"Segoe UI","Microsoft JhengHei","PingFang TC",sans-serif}
+html:lang(ko){--font:"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
 html:lang(ja){--font:"Segoe UI","Yu Gothic UI","Meiryo",sans-serif}
 html:lang(ja) .brandcn{font-size:12px;letter-spacing:.04em}
 html:lang(en) :is(#subtitle,.tag,.kicker){letter-spacing:.06em}
 .languages,.sheet-tools,.pause-head{display:flex;align-items:center}
 .sheet-tools,.pause-head{gap:12px;justify-content:space-between}
-.languages{padding:3px;gap:1px;border:1px solid #a2c5e739;background:#071426c9;border-radius:24px;flex-shrink:0}
-.languages button,#flight .languages button{font:600 12px/1 var(--font);height:30px;width:auto;min-width:34px;padding:0 9px;color:#b6c9dd;letter-spacing:0;border-radius:20px}
-.languages button:hover,#flight .languages button:hover{color:white;background:#b5d6f326}
-.languages button[aria-pressed=true],#flight .languages button[aria-pressed=true]{color:#ffd5bd;background:#f8773536;box-shadow:inset 0 0 0 1px #ff8c5063}
+.languages{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 11px;flex-shrink:0;border:1px solid #a2c5e745;background:#071426d9;border-radius:24px;color:#e6f4ff;pointer-events:auto;line-height:1}
+.languages>span{font:650 12px/1 var(--font);letter-spacing:.02em;white-space:nowrap}
+.languages::before{content:"";width:15px;height:15px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' stroke='%2381ddff' stroke-width='1.7' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cellipse cx='12' cy='12' rx='4.4' ry='10'/%3E%3Cpath d='M2.8 9H21M2.8 15H21'/%3E%3C/svg%3E")}
+.languages::after{content:"";width:5px;height:5px;border:solid #b9d1e8;border-width:0 1.6px 1.6px 0;transform:translateY(-1px) rotate(45deg)}
+.languages select{position:absolute;inset:0;height:100%;width:100%;min-width:0;opacity:0;cursor:pointer;touch-action:manipulation;font:500 16px var(--font);color-scheme:dark}
+.languages:hover,.languages:focus-within{color:white;background:#254864;box-shadow:0 0 0 1px #78d5ff}
+.languages option{background:#102239;color:white}
+@media(forced-colors:active){.languages select{opacity:1;position:static;width:auto}.languages :not(select,option),.languages::before,.languages::after{display:none}}
+html:not(:lang(zh),:lang(ja),:lang(en)) :is(.kicker,.fly-top,.map-row,.ea-head,.dest,.tag,#f-status strong){letter-spacing:normal}
 #flight .f-buttons .languages{margin-right:4px;background:#07111e70;border:0}
 #flight:has(#f-menu:not([hidden])) .fly-top .languages{visibility:hidden}
 #flight .route-h{gap:12px}
@@ -279,7 +286,7 @@ html:lang(en) :is(#subtitle,.tag,.kicker){letter-spacing:.06em}
  #flight #sky-layout{grid-template-columns:minmax(0,1.7fr) minmax(265px,1fr)}
 }
 @media(max-width:1020px){
- .languages button,#flight .languages button{font-size:11px;height:28px;min-width:28px;padding:0 6px}
+ .languages{min-height:32px;padding:0 9px;gap:5px}
  #flight .f-buttons .languages{margin-right:0}
  #flight #f-camera{padding:0 8px;font-size:12px}
  #compass{width:17vw}
@@ -383,7 +390,7 @@ html:lang(en) :is(#subtitle,.tag,.kicker){letter-spacing:.06em}
  #actions button{padding:0 8px;font-size:12px}
  #actions button svg{display:none}
  #detail{max-width:115px;letter-spacing:0}
- .languages button,#flight .languages button{padding:0 5px}
+ .languages>span{font-size:11px}
  #flight .dest{grid-template-columns:28% 1fr auto}
  #flight #f-camera kbd{display:none}
  #flight #f-status strong{font-size:15px}
@@ -422,4 +429,37 @@ html:lang(en) :is(#subtitle,.tag,.kicker){letter-spacing:.06em}
 @media(max-width:700px) and (min-width:611px),(max-width:390px){
  #flight .touch-keys button{padding-inline:4px;gap:2px}
  #flight .touch-keys button:not(.roll) kbd{display:none}
+}
+
+/* Keep route choices next to their planet as translated names wrap. */
+#flight .weather-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 5px;margin-bottom:4px}
+#flight .weather-row .map-row{grid-column:1/-1}
+#flight .weather-row:has(.ring-launch) .map-row{grid-column:1}
+#flight .weather-row:has(.ring-launch) .map-row small{display:none}
+#flight .weather-row .storm-launch:not(.ring-launch){
+  display:flex;align-items:center;justify-content:center;white-space:normal;line-height:1.13;overflow-wrap:anywhere;
+  height:auto;min-height:34px;min-width:0;padding:5px 6px;font-size:12px;text-align:center;
+}
+#flight .weather-row .ring-launch{justify-self:end}
+#flight .weather-row.has-probe{grid-template-columns:repeat(3,minmax(0,1fr))}
+#flight .weather-row.has-probe .map-row{grid-column:1/3}
+#flight .weather-row.has-probe .probe-launch{color:#f2ddff;border-color:#e7b8ff88;background:#342345cc}
+#flight .weather-row.has-probe .probe-launch:hover{background:#563b70}
+#flight.diving #f-distance{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+#flight .weather-row .climate-launch,#flight #f-bottom #f-weather{
+  background:#0a3045df;color:#abf7ff;border:1px solid #7fdaf696
+}
+#flight .weather-row .climate-launch:hover,#flight #f-bottom #f-weather:hover{background:#205569}
+#flight #f-weather kbd{font:600 11px Consolas;border:1px solid #8ae0ed88;padding:1px 4px;border-radius:4px}
+#flight #f-weather:disabled{opacity:.61}
+#flight:not(.diving) #f-weather,#flight #f-weather[hidden]{display:none!important}
+#flight.diving #f-target{white-space:normal;overflow-wrap:anywhere;line-height:1.22}
+.handheld #flight.diving #f-bottom #f-weather{flex:1.75 1 0;overflow-wrap:anywhere}
+.handheld #flight.diving #f-bottom #f-weather .touch-glyph{display:none}
+@media(min-width:1080px){
+ #flight #sky-layout{grid-template-columns:minmax(0,1.41fr) minmax(390px,1fr)}
+}
+@media(max-width:680px){
+ #flight .weather-row .storm-launch:not(.ring-launch){min-height:39px}
+ #flight .weather-row:has(.ring-launch) .map-row em{display:none}
 }

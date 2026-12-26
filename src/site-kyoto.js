@@ -1,3 +1,4 @@
+// https://inari.jp/en/map/spot_08/
 export const config={
  sky:0x386594,haze:0xcaddac,fog:.0109,soil:0x413a23,clouds:.41,radius:40,focus:[0,3,-6],sun:[.21,.68,.94],
  views:[[.42,2.17,20.34,1.18,3.25,4,57],[1.55,1.79,9,.3,2.34,-1,60],[12,10,14,1,3.1,-3,45]],
@@ -52,6 +53,32 @@ export function build(g){
  for(let i=0;i<48;i++){
     const z=10-i*1.35
     loc(path(z),hill(z),z,Math.atan2(path(z+.25)-path(z-.25),.5),()=>gate(i),i===0?1.45:1-.016*sin(i*.53))
+ }
+ // A pair of stone kitsune flank the approach. Their turned ears,
+ // red bibs, raised tails and key refer to the Inari shrine guardians.
+ for(const s of [-1,1]){
+    const x=path(13.18)+s*2.367,z=13.18
+    loc(x,ground(x,z),z,-s*.368,()=>{
+       for(const [y,r,h] of [[.138,.96,.274],[.62,.748,.716],[1.043,.918,.139]])g.dressed(0,y,0,r,h,r*1.296,granite,'lichen')
+       ball(0,1.564,0,.269,.494,.419,granite,'basalt',0,.29)
+       ball(0,1.952,.247,.229,.46,.214,granite,'basalt',0,.331)
+       ball(0,2.292,.357,.264,.231,.268,granite,'basalt')
+       line([0,2.252,.43],[0,2.202,.807],.16,granite,'basalt',10,.061)
+       ball(0,2.211,.806,.064,.047,.046,ink,'basalt')
+       for(const p of [-1,1]){
+          line([p*.151,2.391,.336],[p*.193,2.746,.25],.141,granite,'basalt',8,.009)
+          line([p*.152,1.844,.277],[p*.149,1.12,.404],.117,granite,'basalt',10,.068)
+          ball(p*.136,2.314,.569,.047,.023,.029,ink,'basalt')
+       }
+       g.pipe([[0,1.217,-.231],[s*.207,1.353,-.41],[s*.25,1.75,-.53],[s*.137,2.07,-.495]],.136,granite,'lichen')
+       g.ring(0,2.042,.264,.25,.046,red,'linen')
+       box(0,1.878,.513,.432,.344,.043,red,'linen',0,-.133)
+       if(s===1){
+          line([-.286,2.138,.691],[.292,2.138,.691],.024,brass,'brass')
+          g.ring(.314,2.138,.692,.072,.017,brass,'brass',0,0)
+          box(-.228,2.092,.692,.073,.086,.052,brass,'brass')
+       }
+    })
  }
  for(const a of [-1,1])for(let j=0;j<11;j++){
     const z=17-j*6.92,x=path(z)+a*3.42

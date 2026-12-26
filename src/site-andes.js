@@ -1,6 +1,7 @@
+// https://smarthistory.org/machu-picchu/
 export const config={
  sky:0x277db6,haze:0xd1e0d9,soil:0x5b7936,clouds:.57,fog:.00216,radius:136,focus:[0,6,-13],
- sun:[.74,.59,.27],views:[[-24,59,82,1,16,-46,55],[31,22,57,-8,10,-7,53],[84,82,-9,4,11,-20,57]],
+ sun:[.74,.59,.27],views:[[-24,59,82,1,16,-46,55],[24,17,34,9,11,5,51],[84,82,-9,4,11,-20,57]],
  walk:[-6,72,-5,19,-50,-32,24,-52,81,28]
 }
 export function build(g){
@@ -82,9 +83,21 @@ export function build(g){
       }
    })
  }
+ // Torreón, where the fitted wall follows the summit of a natural rock.
+ loc(14.65,8,7.98,.029,()=>{
+    rock(0,.76,0,5.78,2.937,5.77,wall,'lichen',.25,3)
+    for(let j=-5;j<=5;j++)loc(0,0,0,j*Math.PI/11,()=>{
+       for(let k=0;k<7;k++){
+          if(k>=2&&k<5&&(j===-2||j===3))continue
+          g.dressed(0,2.184+k*.447,4.614-k*.04,1.423-.013*k,.445,.79,tint(0xb7a996,.791+.18*rnd()),'sandstone')
+       }
+    })
+    for(const s of [-1,1])for(let j=0;j<3;j++)for(let i=0;i<7;i++)g.dressed(s*(4.51-i*.042),2.184+i*.447,-.87-j*1.54,.81,.45,1.537,tint(0xb4a68d,.81+.18*rnd()),'sandstone')
+    box(0,3.333,-4.57,9.44,3.19,.824,wall,'oldstone')
+ })
  for(let i=0;i<10;i++)for(let j=0;j<4;j++){
     const x=-16+j*10.61,z=-68+i*9.62
-    if((i>0&&j===1)||rnd()<.14)continue
+    if((i>0&&j===1)||rnd()<.14||i===8&&j===3)continue
     const w=5+3*rnd(),d=6+1.79*rnd(),h=2.07+rnd()*2.64,angle=rnd()*.32-.16
     hut(x,z,w,d,h,angle)
     if(j===2&&i===8||j===0&&i===7||j===3&&i===4){

@@ -1,3 +1,5 @@
+// https://whc.unesco.org/en/tentativelists/6526
+// https://varanasi.nic.in/tourist-place/ganga-ghat/
 export const config={
  sky:0x587da0,haze:0xf6bf82,fog:.0045,clouds:.231,soil:0xc59861,radius:116,focus:[0,14,-38],sun:[-.96,.26,.42],
  views:[[-49,10,62,1,15,-19,43],[18,4,19,-21,13,-16,56],[66,43,4,-22,6,-21,48]],
@@ -79,6 +81,25 @@ export function build(g){
        g.each(12,a=>line([x,7.42,-7],[x+1.98*sin(a),6.144,-7+1.98*cos(a)],.028,0x895230,'timber'))
        if(k!==1)g.dressed(x,3.21,-6.589,1.923,.473,1.01,0xb8824f,'timberDeck')
     }
+ }
+ // Stepped brass lamp trees, marigold loops and the timber platforms
+ // at the water's edge. The river remains visible between the plinths.
+ for(let j=-3;j<=3;j++){
+    const x=4.81*j
+    g.dressed(x,.399,.83,3.17,.782,2.47,0xa3572e,'timberDeck')
+    g.panel('rug',x,.81,.843,2.94,2.211,0,-PI/2)
+    g.lathe(x,.806,1.347,[[.296,0],[.23,.171],[.092,.258],[.058,1.389],[.027,1.678]],0xd2923c,'brass',16)
+    for(let n=0;n<4;n++){
+       const r=.491-.092*n,h=1.411+.264*n
+       cyl(x,h,1.347,r,r*.41,.096,0xd69243,'brass',16)
+       g.each(10-n*2,a=>{
+          const X=x+r*.909*sin(a),Z=1.347+r*.909*cos(a)
+          g.panel('beacon',X,h+.162,Z,.092,.177)
+          ball(X,h+.077,Z,.063,.031,.066,0xd89845,'brass')
+       })
+    }
+    for(const s of [-1,1])for(let i=0;i<21;i++)
+       ball(x+s*1.302,.392+.21*(i/10-1)**2,.87+i*.106,.104,.117,.092,i%3?0xfc9c22:0xd34c19,'linen')
  }
  g.ground=(x,z)=>-.78+Math.ceil((3.9-z)/.6)*9.47/45
  for(let j=0;j<17;j++){

@@ -74,6 +74,9 @@ export function daylight(scene,w){
  if(w.solarIndex===1){sky.color.set(0xffba64);sky.intensity=1.02;s.radius=4}
  scene.add(sun,sky,sun.target)
  const r=new V(),v=new V(),pitch=radius*2/s.mapSize.x
+ const path=new V(),tint=sun.color.clone()
+ const disk=w.feature==='loki'?new V(Math.sin(w.skyBody[0]),Math.tan(w.skyBody[1]),-Math.cos(w.skyBody[0])).normalize():null
+ const cooling=new T.Color(0xffa680)
  const dusk=w.solarIndex===2&&[w.sun,0xffa05c,0xb5e3ff,0xffd1bb,w.mist,0xf4b697].map(c=>new T.Color(c))
  let time=0
  function update(dt,focus,clock=0){
@@ -97,6 +100,22 @@ export function daylight(scene,w){
       sky.intensity=.61-.26*gold
       scene.environmentIntensity=.52-.23*gold
       scene.fog?.color.lerpColors(dusk[4],dusk[5],gold)
+   }
+   const skyEvent=w.celestial?.value
+   if(w.solarIndex===3){
+      const evening=skyEvent?.x||0
+      direction.lerp(path.set(-.611,.046,-.79).normalize(),evening).normalize()
+      sun.intensity*=1-.49*evening
+      sun.color.copy(tint).lerp(cooling,evening)
+      sky.intensity=.69-.38*evening
+   }else if(disk){
+      // Move the Sun behind the same Jupiter disc as the sky renderer.
+      const occult=skyEvent?.y||0
+      direction.lerp(path.copy(disk).setX(disk.x+.329*(1.-occult)).normalize(),Math.min(1,occult*5.)).normalize()
+      const dark=T.MathUtils.smoothstep(occult,.53,.693)
+      sun.intensity*=1-.986*dark
+      sky.intensity=.17-.078*dark
+      scene.environmentIntensity=.19-.112*dark
    }
    // Stabilize the shadow projection on a light-space texel when walking.
    r.crossVectors(up,direction).normalize();v.crossVectors(direction,r)

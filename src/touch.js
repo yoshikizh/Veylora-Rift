@@ -11,6 +11,7 @@ export function arrangeDeck(){
    'f-camera':'M3 18v-5a9 9 0 0 1 18 0v5H3Zm0-5 6 1 2 4m10-5-6 1-2 4M12 4v4',
    'f-assist':'M12 2 3 21l9-5 9 5L12 2Z',
    'f-dive':'M4 6l8 7 8-7M4 12l8 7 8-7',
+   'f-weather':'M2 9h14a3 3 0 1 0-3-3M2 13h18a2 2 0 1 1-2 2M3 17h7a2 2 0 1 1-2 2',
    'f-climb':'M4 18l8-7 8 7M4 12l8-7 8 7',
    'bh-dive':'M4 6l8 7 8-7M4 12l8 7 8-7',
    'bh-escape':'M4 18l8-7 8 7M4 12l8-7 8 7'

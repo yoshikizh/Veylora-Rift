@@ -1,3 +1,5 @@
+// https://www.bas.ac.uk/news/brunt-ice-shelf-in-antarctica-calves-giant-iceberg/
+// https://www.bas.ac.uk/about/education-and-schools/antarctic-wildlife/
 export const config={
  sky:0x3971a8,haze:0xc3d9f3,clouds:.65,soil:0x88b1c8,fog:.00242,sun:[-.58,.29,.73],
  radius:163,focus:[0,13,-32],views:[[-15,9.9,92,8,18,-47,46],[1.39,.93,2.48,0,.527,0,34],[85,61,52,8,16,-51,48]],
@@ -56,6 +58,30 @@ export function build(g){
        const y=r*([-.54,-.21,.014,.089,.146,.16,.174][j]+.034*sin(a*3.14)*extent)
        return [x+1.54*radius*sin(a),y,z+radius*cos(a),blend(blue,pale,s(v,.17,.68))]
     },'glacier',true,true)
+ }
+ // A recently separated, flat-topped slab among the low brash ice.
+ for(const [x,z,width,height,depth,az] of [[-95,-44,49,13.4,28,-.21],[118,-58,31,11.7,15,.51],[-103,-5,28,9.3,19,.235]]){
+    g.loc(x,0,z,az,()=>{
+       patch(112,22,(u,v)=>{
+          const a=u*2*PI,dx=sin(a),dz=cos(a)
+          const square=n=>Math.sign(n)*Math.abs(n)**.53
+          const notch=Math.abs(sin(11*a+.211*sin(5*a)))**42
+          const split=sin(63*a+v*2.31)*.28+1.44*fractal(dx*9,dz*11)-notch*2
+          const r=1-.061*s(v,.06,.27)+.048*s(v,.29,.62)-s(v,.9,1)
+          const X=square(dx)*width*r,Z=square(dz)*depth*r
+          const h=Math.min((v-.22)/.683,1)*height+.426*noise(X*.32,Z*.15)
+          const melt=s(v,.61,.864)*s(v,.969,.998)
+          const c=blend(0x1f7290,snow,s(v,.24,.76)-notch*.34*(1-melt))
+          return [X+dx*split*r,h-r*1.43*notch,Z+dz*split*r,c]
+       },'glacier',true,true)
+       for(let i=-6;i<=6;i++){
+          const X=i*width/7
+          g.pipe(Array.from({length:13},(_,k)=>{
+             const z=depth*(.81-.072*k)
+             return [X+sin(i*1.31+k*.487),height+.199+.26*noise(z,i),z]
+          }),.088,0x578ea2,'ice',false,1)
+       }
+    })
  }
  // Scalloped calving faces, a blue waterline undercut and a rounded
  // snow shelf. The same crevices continue from the wall onto the cap.

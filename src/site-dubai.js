@@ -1,3 +1,5 @@
+// https://www.som.com/projects/burj-khalifa/
+// https://www.burjkhalifa.ae/experiences/observation-decks/
 export const config={
  sky:0x376cb4,haze:0xf8cf9e,clouds:.165,fog:.000579,soil:0xb09a7a,
  radius:413,focus:[0,276,0],sun:[.86,.235,.17],
@@ -38,6 +40,21 @@ export function build(g){
           for(const h of [1,16.23,31.38]){
              box(0,h,length*.5,2.28*r,1.03,length,steel,'steel')
              cyl(0,h,length,r*1.14,r*1.14,1.03,steel,'steel',20)
+          }
+          if(k===13&&j===0){
+             // Exposed observation terrace on the setback.
+             const deck=30.91,R=r*1.431
+             cyl(0,deck,length,R,R*.987,.737,steel,'steel',52)
+             for(let m=-11;m<=11;m++)loc(0,0,length,m*.136,()=>{
+                box(0,deck+2.137,R,1.8,3.78,.151,0xc0d6d9,'glass')
+                cyl(-.845,deck+2.018,R+.127,.086,.089,3.914,steel,'steel',8)
+                for(const h of [1.41,4.053])box(0,deck+h,R+.071,1.87,.092,.161,steel,'steel')
+             })
+          }
+          if(k%3===2)for(const side of [-1,1]){
+             const W=r*.921
+             box(side*W*.487,32.42,length-r,W,.497,r*1.29,0x657588,'steel')
+             for(let n=-2;n<=2;n++)box(side*W*.5,32.719,length-r+n*r*.209,.771*W,.107,.421,0x323e42,'steel')
           }
        })
     }

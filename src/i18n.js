@@ -5,8 +5,13 @@ export const handheld=typeof matchMedia==='function'
   ? matchMedia('(pointer:coarse), (max-width:740px) and (orientation:portrait)')
   : {matches:false}
 
-export const locales=['en','ja','zh-CN']
-const options=[['EN','English'],['日本語','日本語'],['中文','简体中文']]
+// Column order also applies to place names and touch controls.
+const options=[
+ ['en','English','EN'],['ja','日本語','日本語'],['zh-CN','简体中文','简中'],['zh-TW','繁體中文','繁中'],
+ ['es','Español','ES'],['fr','Français','FR'],['de','Deutsch','DE'],['pt-BR','Português (Brasil)','PT-BR'],
+ ['ko','한국어','한국어'],['ru','Русский','RU']
+]
+export const locales=options.map(([code])=>code)
 const storageKey='veylora-rift.language'
 const listeners=[]
 export let language='en'
@@ -24,23 +29,33 @@ export function tr(key,...values){
 export function onLanguageChange(fn){listeners.push(fn)}
 export function bindUI(root=document){
  for(const group of root.querySelectorAll('.languages')){
-   group.setAttribute('role','group')
-   group.setAttribute('aria-label',tr('language'))
-   if(!group.childElementCount){
-     options.forEach(([label,name],i)=>{
-       const btn=document.createElement('button')
-       btn.type='button';btn.lang=locales[i];btn.title=name
-       btn.textContent=label;btn.setAttribute('aria-label',name)
-       btn.onclick=e=>{
-         setLanguage(btn.lang)
-         if(e.detail)btn.blur()
-       }
-       group.append(btn)
-     })
-     // Space and Enter belong to the focused picker, not the ship.
-     group.onkeydown=e=>{if(e.code==='Space'||e.code==='Enter')e.stopPropagation()}
+   let select=group.querySelector('select')
+   if(!select){
+     const icon=document.createElement('span')
+     icon.setAttribute('aria-hidden','true')
+     select=document.createElement('select')
+     for(const [code,name] of options){
+        const option=new Option(name,code)
+        option.lang=code;select.add(option)
+     }
+     // Native lists support touch, type-ahead and assistive technology.
+     // Arrow keys and type-ahead must not steer or start the ship.
+     let pointer=false
+     select.onpointerdown=()=>{pointer=true}
+     select.onkeydown=e=>{
+       pointer=false;e.stopPropagation()
+       if(e.key==='Escape')select.blur()
+     }
+     select.onchange=()=>{
+       setLanguage(select.value)
+       if(pointer)select.blur()
+     }
+     group.replaceChildren(icon,select)
    }
-   for(const btn of group.children)btn.setAttribute('aria-pressed',String(btn.lang===language))
+   select.value=language
+   select.setAttribute('aria-label',tr('language'))
+   group.firstElementChild.textContent=options[column][2]
+   group.title=tr('language')+' · '+options[column][1]
  }
  for(const el of root.querySelectorAll('[data-t]'))el.textContent=tr(el.dataset.t)
  for(const el of root.querySelectorAll('[data-label]'))el.setAttribute('aria-label',tr(el.dataset.label))

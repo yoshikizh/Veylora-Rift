@@ -1,3 +1,4 @@
+// https://www.ktb.gov.tr/EN-113785/sultanahmet-blue-mosque.html
 export const config={
  sky:0x286dae,haze:0xf2ceb0,fog:.00218,clouds:.6,radius:124,focus:[0,16,1],sun:[.83,.369,.18],
  views:[[92,45,132,0,26,6,39],[0,7,69,0,25,-4,49],[-75,77,35,1,21,-3,53]],
@@ -23,14 +24,25 @@ export function build(g){
     })
     if(r>7)each(26,a=>loc(x,y,z,a,()=>g.panel('screen',0,.139*r,1.019*r,.131*r,.191*r)))
  }
- cyl(0,21.66,-17,12.54,15.76,14.11,stone,'limestone',12)
+ cyl(0,20.07,-17,16.42,19.17,7.72,stone,'limestone',24)
  each(4,a=>loc(0,0,-17,a,()=>{
     g.arch(0,13.7,11.52,8.87,6.6,1.23,2.94,stone,'limestone',.24,true)
  }))
- dome(0,28.7,-17,12.48)
+ // 33.4 m diameter, 43 m to the crown above the prayer floor.
+ dome(0,23.71,-17,16.7)
+ each(32,a=>loc(0,0,-17,a,()=>{
+    g.arch(0,22.211,17.011,1.249,3.798,.272,.471,stone,'marble',.367,0x23384a)
+    g.panel('iznik',0,21.796,17.219,3.276,.573,0,0,0,5)
+    cyl(1.626,25.654,16.995,.228,.31,6.483,limestone,'marble')
+    g.ball(1.626,28.972,16.993,.376,.598,.376,stone,'marble')
+ }))
  for(const i of [-1,1])for(const j of [-1,1])dome(i*19.7,16.28,-17+j*19,9.25)
  each(4,a=>loc(0,0,-17,a,()=>{
-    dome(0,21,16,11.88)
+    dome(0,18.293,16,13.461)
+    for(const s of [-1,1]){
+       cyl(s*13.1,20.63,14.47,2.14,2.616,10.1,stone,'limestone',12)
+       cupola(s*13.1,25.61,14.47,2.54,3.26,lead,'steel')
+    }
     for(const j of [-1,0,1])dome(j*8.9,16.62,25.51,5.64)
     const face=29.5+Math.abs(sin(a))
     for(let i=-6;i<=6;i++){

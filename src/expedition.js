@@ -7,6 +7,7 @@ import {approachRoute} from './return-path.js'
 import {landscape} from './landscape.js'
 import {spaceFar} from './systems.js'
 import {atmosphere} from './weather.js'
+import {climateControl} from './climate.js'
 import {earthTravel} from './earth-travel.js'
 import {landingUI} from './landing-ui.js'
 import {jetStream} from './particles.js'
@@ -50,8 +51,9 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  const micro=[-1,1].map(s=>jetStream(jets,[s*.359,3.596,-.516],[s*.133,-1,-.095],.084,1.42,381,127+s))
  jets.visible=false
  let m='',choosing=false,site,level,pass,walker,t=0,span=0,force=0,boost=0,wind=0
+ const climate=climateControl({renderer,cam,audio,clear,blocked,prepare(){stop();hideGuide()}})
  const atlas=earthTravel({renderer,cam,on,clear,audio,blocked,notify:ui.toast,
-    prepare(){stop();hideGuide()},suspend(){level.shore?.release()}})
+    prepare(){stop();hideGuide();climate.stop()},suspend(){level.shore?.release()}})
  const walkTilt=.077
  let parkTilt=.224,parkAngle=-2.39
  let yaw=0,tilt=0,zoom=0,jumpQueued=false,pose='',lastTouch=-5
@@ -62,6 +64,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  }
  function phase(name,seconds=0){
    t=0;m=name;span=seconds;clear();view.mode(m,site)
+   climate.phase(site,level,m)
    atlas.available(site?.solarIndex===2&&(m==='park'||m==='walk'))
    if(!m||m==='in'||m==='out'){fastSun=false;view.solar(false)}
    if(m==='walk'&&head>=0)rig.bones[head].add(visor)
@@ -147,7 +150,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
        offset.copy(cam.position);offset.y-=pad
        departure.setFromVector3(offset);phase('out',level.shore?11.8:10.1);audio.cue('ignition')
     }else if(id==='eva'&&m==='park'){
-       startCam.copy(cam.position);startFocus.set(0,pad,0)
+       startCam.copy(cam.position);startFocus.copy(target)
        phase('exit',liftDuration);audio.cue('hatch')
     }else if(id==='board'&&m==='walk'){
        if(!walker.ground){ui.toast('groundFirst',1.6);return}
@@ -161,6 +164,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     }
  }
  function key(k){
+   if(!atlas.active&&m&&climate.key(k))return
    if(atlas.active||atlas.enabled&&k==='KeyV')return atlas.key(k)
    if(m){
      if(['KeyW','KeyA','KeyS','KeyD','KeyT','KeyE','KeyR','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Space'].includes(k))stop()
@@ -180,12 +184,14 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    if(/^Digit[1-6]$/.test(k))begin(sites()[+k.at(-1)-1])
  }
  function look(dx,dy){
+    if(climate.remote)return climate.look(dx,dy)
     if(atlas.active)return atlas.look(dx,dy)
     stop()
     if(m==='park'){yaw-=dx*.006;tilt=clamp(tilt+dy*.005,.035,1.34)}
     else if(m==='walk'){yaw+=dx*.005;tilt=clamp(tilt+dy*.004,-PI/2,1.23)}
  }
  function wheel(d){
+   if(climate.remote)return climate.wheel(d)
    if(atlas.active)return atlas.wheel(d)
    stop()
    if(m==='park')zoom=clamp(zoom+d*.009,11.5,31)
@@ -207,6 +213,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     target.set(0,pad,0)
     cam.position.setFromSphericalCoords(dist,PI/2-tilt,yaw).add(target)
     if(site.satellite)cam.position.y=Math.max(cam.position.y,sampleHeight(site,cam.position.x,cam.position.z)+.65)
+    target.y+=climate.lift*dist
     camera(48)
  }
  function spaceLeg(u,out,clock){
@@ -421,6 +428,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  }
  function tick(dt,clock){
    if(atlas.active)return atlas.tick(dt)
+   if(climate.remote)return climate.tick(dt)
    t+=dt;force=boost=wind=0
    if(dt>0&&autoplay>=0){
       if(m==='park'&&t>1.74)button(walked?'lift':'eva')
@@ -437,9 +445,10 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
       const ptr=pilotPos||frame.position,alt=frame.position.y-pad
       const power=m==='in'||m==='out'?s(alt,0,.49)*(1-(level.shore?s(alt,4.7,12):s(alt,2.8,7.3))):0
       level.tick(clock,dt,cam,ptr,power,localSample,frame.position,pilotPos,fastSun?18:1)
+      climate.tick(dt)
       level.shore?.capture(renderer,cam,actor)
    }
-   return {scene:local?level.scene:space,force,boost,wind,surf:local?level.shore?.surf:0,quiet:m!=='in'&&m!=='out'}
+   return {scene:local?level.scene:space,force,boost,wind:Math.max(wind,climate.wind),surf:local?Math.max(level.shore?.surf||0,climate.surf):0,quiet:m!=='in'&&m!=='out'}
  }
  let aimed=null
  const tempDir=new V()
@@ -487,6 +496,6 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    moon:w=>{stop();begin(surfacesFor(sim.system)[4+w.index])},get aimingMoon(){return !!aimed?.satellite},
    releaseTouch(){view.stick.reset();atlas.releaseTouch();jumpQueued=false},
    get touring(){return autoplay>=0},
-   get directory(){return atlas.open},get earth(){return atlas.active?'atlas':atlas.enabled?'earth':false},
+   get weatherPanel(){return !atlas.active&&climate.open},get directory(){return atlas.open},get earth(){return atlas.active?'atlas':atlas.enabled?'earth':false},
    get active(){return !!m},get choosing(){return choosing||atlas.open},get mode(){return atlas.active?'walk':m}}
 }

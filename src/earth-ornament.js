@@ -31,7 +31,7 @@ function bevel(image,n){
 }
 
 export function ornament(name){
- const n=quality.modest?256:quality.mobile?512:['imperial','rose','stained','inlay','tiles','khmer','plaque'].includes(name)?1024:512
+ const n=quality.modest?256:quality.mobile?512:['imperial','rose','stained','inlay','tiles','khmer','procession','iznik','plaque'].includes(name)?1024:512
  const color=sheet(n),ctx=color.getContext('2d',{willReadFrequently:true})
  const rng=seeded(6344),gold='#e9b958',indigo='#143651',paper='#f1e2bf'
  const {PI,sin,cos}=Math
@@ -109,6 +109,27 @@ export function ornament(name){
     ctx.fillStyle=gold;ctx.textAlign='center';ctx.textBaseline='middle'
     ctx.font='bold 132px "KaiTi","Yu Mincho","Songti SC","Noto Serif CJK SC",serif'
     for(let i=0;i<label.length;i++)ctx.fillText(label[i],256,256+(i-(label.length-1)*.5)*137)
+ }else if(name==='jali'){
+    // Openwork marble. Gaps transmit the actual light and the view behind.
+    const ink='#eee1c7',shade='#ad9c81'
+    for(let i=0;i<5;i++)for(let j=0;j<5;j++)at(i*128,j*128,0,1,()=>{
+       for(let k=0;k<4;k++)at(0,0,k*PI/2,1,()=>{
+          path('M0 0 L-27 -64 L0 -128 L27 -64 Z',null,shade,13)
+          path('M0 0 L-27 -64 L0 -128 L27 -64 Z',null,ink,9)
+          path('M-26 -64 L0 -88 L26 -64 L0 -40 Z',null,ink,7)
+       })
+       disk(0,0,14,ink,shade,2)
+    })
+ }else if(name==='rug'){
+    base('#9c3027')
+    edge(4,10,'#dda45b');edge(18,12,'#2d4b61');edge(31,6,paper)
+    for(const x of [54,456])for(let i=0;i<7;i++)bloom(x,63+i*64,22,8,indigo,gold,paper)
+    path('M94 442V195Q103 151 256 61Q409 151 418 195V442Z','#76292a','#d49c5d',9)
+    path('M114 421V211Q127 160 256 88Q385 160 398 211V421Z',null,'#e3bc82',4)
+    bloom(256,243,106,12,'#25516b','#e4aa62',paper)
+    bloom(256,243,63,9,'#c1472e',paper,gold)
+    ribbon(470)
+    for(let i=0;i<512;i+=3)rect(0,i,512,1,'#20092328')
  }else if(name==='rosette'){
     // Carved stone medallions with carnelian buds and branching jade leaves.
     // Transparent spaces between the leaves reveal the wall beneath.
@@ -168,6 +189,35 @@ export function ornament(name){
        edge(7,13,'#955c35');edge(22,6,paper)
        for(let i=1;i<5;i++)rect(102*i,0,5,512,frame)
     }
+ }else if(name==='procession'){
+    // Cut relief with figures, spears and lotus border in a single stone.
+    const ink='#473e31',edge='#8c7d60',sand='#b09b7b'
+    base('#695d48')
+    for(const y of [17,494])for(let i=0;i<16;i++)bloom(i*32,y,16,5,ink,sand,edge)
+    for(let j=0;j<2;j++)for(let i=0;i<3;i++)at(i*170.66+80,146+j*222,-.027,.91,()=>{
+       path('M-22 33L-42 77 -88 84 -68 97 -34 93 1 42 34 78 37 112 68 112 50 100 48 67 17 23Z',edge,ink,4)
+       path('M-43 -27 Q-18 -56 18 -39L27 18 43 58 -22 46 -39 14 -27 -4Z',sand,ink,4)
+       for(let k=0;k<7;k++)path('M'+(-29+k*8)+' 13l14 33',null,ink,2)
+       path('M-45 -68L-18 -95 16 -74 23 -62 30 -54 21 -49 17 -33 -5 -29 -27 -46Z',sand,ink,4)
+       path('M-39 -70 L-21 -106 -4 -87 14 -78 22 -69Z',edge,ink,3)
+       for(let k=0;k<3;k++)path('M-28 '+(-44+k*5)+'q17 18 40 9',null,ink,2)
+       disk(11,-59,3,ink);disk(-18,-54,6,edge,ink)
+       path('M32 65L62 -68 60 -89 71 -106 74 -85 66 -67 36 71Z',sand,ink,3)
+       path('M-26 -21Q4 6 28 2L58 -28 53 -44 44 -41 21 -14 -15 -34Z',sand,ink,3)
+       if(i===1)disk(-39,5,30,edge,ink,6)
+    })
+ }else if(name==='iznik'){
+    base('#d7e2e1')
+    edge(0,7,'#356685');edge(14,4,'#11998b')
+    for(let j=0;j<4;j++)at(256,256,j*PI/2,1,()=>{
+       path('M-26 -58Q-111 -125 -193 -99Q-229 -73 -193 -38Q-143 -16 -164 -65',null,'#01878a',8)
+       path('M-136 -83Q-102 -127 -133 -175Q-171 -116 -136 -83','#128776',indigo,3)
+       path('M0 -65Q-48 -142 -41 -218L-17 -186L0 -228L17 -186L41 -218Q48 -142 0 -65Z','#1a5383',indigo,4)
+       path('M0 -90L-19 -170L0 -185L19 -170Z','#b14536',paper,4)
+       bloom(-183,-182,51,9,'#306890',paper,'#b84d30')
+    })
+    bloom(256,256,103,12,'#167576',paper,'#194d77')
+    bloom(256,256,67,9,'#1a5281',paper,'#bf5638')
  }else if(name==='khmer'||name==='frieze'){
     base(name==='khmer'?'#64553f':'#938672')
     const rim=name==='khmer'?'#bfac84':'#e3d0ab'

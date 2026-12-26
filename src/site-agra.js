@@ -1,3 +1,5 @@
+// https://www.tajmahal.gov.in/the-taj-interiors.aspx
+// https://www.tajmahal.gov.in/taj-garden.aspx
 export const config={
  sky:0x3174b5,haze:0xf6ddbf,fog:.00181,soil:0xb9a687,clouds:.21,sun:[.43,.51,.78],radius:119,focus:[0,25,10],
  views:[[.4,9.6,164,0,26,2,39],[-13.9,18.7,57,-.48,20.18,25.45,57],[34,65,48,0,41,0,48]],
@@ -210,12 +212,29 @@ export function build(g){
  cyl(0,39.34,0,13.74,14.5,9.66,pearl,'marble',48)
  for(const h of [36.81,38.2,43.26])ring(0,h,0,14.2,.279,inlay,'marble')
  cupola(0,43.11,0,16.11,25.12,pearl,'marble',true)
+ // The fluted drum carries an interlaced lotus frieze. The little
+ // glazed arches around the corner domes are a separate colonnade.
+ each(48,(a,i)=>loc(0,0,0,a,()=>{
+    const R=14.251
+    g.panel('inlay',0,39.837,R,1.668,2.603)
+    if(i%2===0)g.arch(0,40.972,14.042,1.561,.412,.109,.254,pearl,'marble',.39)
+    g.line([0,37.1,14.519],[0,43,13.932],.097,warm,'marble',9)
+ }))
+ g.pipe(Array.from({length:36},(_,j)=>{
+    const a=(j/35-.5)*4.49
+    return [1.591*Math.sin(a),73.23-1.463*Math.cos(a),0]
+ }),.132,0xdfa446,'brass')
+ g.lathe(0,70.48,0,[[.28,0],[.28,.927],[.62,1.11],[.65,1.853],[.351,2.028],[.267,3.27],[.011,4.32]],0xd6a547,'brass',24)
  for(const i of [-1,1])for(const j of [-1,1]){
     const x=i*17.35,z=j*17.35
     cyl(x,36.66,z,5.241,5.751,2.06,pearl,'marble',12)
     each(8,a=>cyl(x+4.416*Math.sin(a),40.141,z+4.416*Math.cos(a),.28,.416,5.21,pearl,'marble',10))
     cyl(x,42.721,z,5.444,5.81,.96,pearl,'marble',12)
     cupola(x,43.02,z,4.74,5.694,pearl,'marble',true)
+    each(8,a=>loc(x,0,z,a+PI/8,()=>{
+       arch(0,40.564,4.137,1.448,0,.282,.413,pearl,'marble',.258)
+       g.panel('inlay',0,42.746,5.733,3.893,.516,0,0,0,4)
+    }))
  }
  // Repeated lotus petals follow the base of the gilded finial.
  each(23,a=>{
@@ -224,6 +243,19 @@ export function build(g){
  })
  for(const side of [-1,1]){
     for(let j=0;j<21;j++)g.dressed(side*5.413,.34,51.43+j*6.56,.674,.141,6.471,pearl,'marble')
+ }
+ // North end of the divided garden. The cross-axis is behind the
+ // camera in the long frontal shot and accessible from the walking path.
+ for(const s of [-1,1]){
+    box(s*75,.008,183,127,.386,10,0xb77b56,'limestone')
+    box(s*75,.233,183,127,.117,2.3,0x208285,'glass')
+    for(const z of [180.91,185.13])box(s*76,.319,z,128,.354,.467,pearl,'marble')
+    for(let j=0;j<10;j++)tree(s*(21+10*j),0,190,7.21+2*rnd(),'cypress')
+    for(let j=0;j<6;j++){
+       const x=s*(39+j*16.21)
+       g.shrubs(x,62,13,2.34,()=>0,18,1.22,0xb42530)
+       g.shrubs(x,174.5,13,3.54,()=>0,18,.851,0xfbd297)
+    }
  }
  g.grove(536,242,231,()=>0,{kind:'forest',min:7,max:18,keep:(x,z)=>Math.abs(x)>139||z<-83})
  g.birds(28,53,-26,36,9)

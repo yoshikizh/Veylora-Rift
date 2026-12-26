@@ -11,6 +11,7 @@ import {wildlife} from './earth-garden.js'
 import {fauna} from './earth-fauna.js'
 import {hydrology} from './earth-water.js'
 import {builders} from './earth-craft.js'
+import {hall} from './earth-halls.js'
 
 // Only expose the constructors and flags that site recipes actually use.
 // Passing the entire namespace here would bundle every Three.js export.
@@ -40,7 +41,7 @@ export function studio(site,opt){
  const rnd=seeded(42971+site.index*313)
  const scene=new T.Scene()
  scene.name='Earth / '+site.id
- const rig=daylightRig(scene,opt),{u}=rig,paint=sitePaint(),material=materials(u,paint)
+ const rig=daylightRig(scene,opt),{u}=rig,paint=sitePaint(),material=materials(u,paint,opt.indoor)
  const templates=new Map(),batches=new Map(),callbacks=[],release=[],deferred=[]
  const mobile=quality.mobile,low=quality.modest
  const object=new T.Object3D(),white=new C(0xffffff)
@@ -240,5 +241,6 @@ export function studio(site,opt){
    material,prepare,flush,update,dispose,capture:renderer=>{captureRelief(g,renderer);g.captureBanks?.(renderer)},animate:fn=>callbacks.push(fn),cleanup:fn=>release.push(fn)}
  const defer=fn=>deferred.push(fn)
  fauna(g,defer);wildlife(g);hydrology(g);builders(g);details(g,defer)
+ if(opt.indoor)hall(g)
  return g
 }

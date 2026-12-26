@@ -1,3 +1,5 @@
+// https://whc.unesco.org/en/list/998
+// https://science.nasa.gov/earth/earth-observatory/meeting-of-the-waters-79111/
 export const config={
  sky:0x559dd0,haze:0xd0e2a6,soil:0x475929,clouds:.735,fog:.0092,sun:[.58,.64,-.431],
  radius:79,focus:[0,8,-12],views:[[-4,4.2,38,4,5,-19,54],[18,24,42,-7,7,-16,56],[-4,2.34,19,4,1,7,51]],
@@ -10,7 +12,31 @@ export function build(g){
  const bank=(x,z)=>abs(x-mid(z))-gap(z)
  const forest=(x,z)=>-1.33+s(bank(x,z),-1,3)*(1.83+1.72*noise(.13*x,.14*z))+14*s(bank(x,z),3,62)*fractal(.037*x,.062*z)
  g.surface(g.mobile?177:245,282,(x,z)=>[forest(x,z),blend(0x54361e,0x476022,fractal(.31*x,.28*z))],'mossfloor',0,-44,371)
- water(0,0,-48,304,388,0x2c5945,.718,.591)
+ // Blackwater flooded forest near Manaus. A sediment-free, tannin-rich
+ // side channel has dark still water right under the high water line.
+ water(0,0,-48,304,388,0x30271e,.38,.28)
+ for(let j=0;j<19;j++){
+    const z=21-j*3.35,x=mid(z)+(gap(z)-1.397)*(j%2?-1:1),h=5+rnd()*9
+    tree(x,-1.18,z,h,'jungle')
+    for(let k=0;k<7;k++){
+       const a=TAU*k/7
+       g.pipe([[x,h*.236,z],[x+.272*sin(a),1.041,z+.24*cos(a)],[x+1.24*sin(a),.27,z+1.02*cos(a)],[x+1.77*sin(a),-1.189,z+1.47*cos(a)]],.094,0x62452b,'timber',false,2)
+    }
+    if(j<5)g.splash(x,z,1.46,1.35)
+    for(let k=0;k<9;k++){
+       const yaw=TAU*k/9,Y=h*.32+.164*sin(yaw)
+       ball(x+.367*sin(yaw),Y,z+.367*cos(yaw),.113,.548,.049,0x69852d,'leaf',yaw,.89)
+       if(k%3===1)ball(x+.221*sin(yaw),Y+.18,z+.221*cos(yaw),.064,.269,.051,0xce4a24,'leaf',yaw,.63)
+    }
+ }
+ // Overhanging lianas weave between opposite layers of the canopy.
+ for(let j=0;j<14;j++){
+    const z=-36+j*3.25,s=j%2?1:-1,X=mid(z),h=10+5*sin(.482*z)
+    g.pipe(Array.from({length:20},(_,k)=>{
+       const u=k/19
+       return [X+s*(14-u*9+sin(u*7.34)),h+4.1*cos(6.28*u),z+14*u]
+    }),.052,0x4f5425,'timber',false,2)
+ }
  grove(871,104,135,forest,{kind:'forest',max:32,min:14,z:-9,keep:(x,z)=>bank(x,z)>11})
  for(const a of [-1,1])for(let j=0;j<62;j++){
     if(g.mobile&&j%3===2)continue

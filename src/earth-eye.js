@@ -3,7 +3,7 @@ const {clamp,damp}=T.MathUtils
 const {cos,sin,PI,hypot,atan2}=Math
 
 export function observation(g,cam,on,stick,refresh,audio){
- const {views,sea}=g.opt
+ const {views,sea,indoor}=g.opt
  const ambience=g.scene.name.slice(8)
  const surf=({niagara:.86,fjord:.23,liberty:.15,fuji:.071,amazon:.11,ghats:.119,antarctica:.219,dubai:.156})[ambience]||0
  const route=g.walk||g.opt.walk
@@ -18,12 +18,19 @@ export function observation(g,cam,on,stick,refresh,audio){
     focus.set(X,Y,Z);offset.set(x-X,y-Y,z-Z)
     distance=offset.length();fov=lens
     yaw=atan2(offset.x,offset.z);tilt=atan2(offset.y,hypot(offset.x,offset.z))
-    settle=reduced?0:1;stick.reset();refresh()
+    if(indoor){
+       // Three floor-level viewpoints. Turning never orbits through walls.
+       eye.set(x,footing(x,z)+1.63,z)
+       yaw=atan2(X-x,z-Z);tilt=atan2(eye.y-Y,hypot(X-x,Z-z))
+       walking=true
+    }
+    settle=reduced||indoor?0:1;stick.reset();refresh()
  }
  function ground(){
     if(walking)return
     const [x,z,X,Y,Z]=route
     walking=true;edge=false;zoom=1
+    if(indoor){refresh();return}
     eye.set(x,footing(x,z)+1.63,z)
     yaw=atan2(X-x,z-Z);tilt=atan2(eye.y-Y,hypot(X-x,Z-z))
     settle=0;refresh()
@@ -31,13 +38,17 @@ export function observation(g,cam,on,stick,refresh,audio){
  function look(dx,dy){
     settle=0
     yaw+=dx*(walking?.0046:-.0057)
-    tilt=clamp(tilt+dy*.0047,walking?-PI*.495:-.65,1.457)
+    tilt=clamp(tilt+dy*.0047,walking||indoor?-PI*.495:-.65,1.457)
  }
  function wheel(delta){
     settle=0
     zoom=clamp(zoom*Math.exp(.000902*delta),walking?.45:.33,walking?1.33:1.74)
  }
- function toggle(){if(walking)view(shot);else ground()}
+ function toggle(){
+    if(indoor){walking=!walking;stick.reset();edge=false;refresh()}
+    else if(walking)view(shot)
+    else ground()
+ }
  function beat(){fast=!fast;refresh()}
  function observe(dt){
     settle=Math.max(0,settle-dt*.39)
@@ -61,6 +72,7 @@ export function observation(g,cam,on,stick,refresh,audio){
     if(cam.position.x>=xmin&&cam.position.x<=xmax&&cam.position.z>=zmin&&cam.position.z<=zmax){
        cam.position.y=Math.max(cam.position.y,footing(cam.position.x,cam.position.z)+.71)
     }
+    if(g.viewFloor)cam.position.y=Math.max(cam.position.y,g.viewFloor(cam.position.x,cam.position.z)+1.45)
     cam.position.y=Math.max(.62,cam.position.y)
     if(sea)cam.position.y=Math.min(11.96,cam.position.y)
     cam.lookAt(focus)
@@ -83,7 +95,7 @@ export function observation(g,cam,on,stick,refresh,audio){
     cam.position.copy(eye)
     cam.position.y+=sea?.19*sin(age*1.08):reduced?0:.031*sin(steps*7.52)
     cam.rotation.set(-tilt,-yaw,0,'YXZ')
-    cam.fov=clamp(61*zoom,25,80)
+    cam.fov=clamp((indoor?fov:61)*zoom,25,88)
  }
  function tick(dt){
     age+=dt;solar+=dt*(fast?18:1)
@@ -92,15 +104,25 @@ export function observation(g,cam,on,stick,refresh,audio){
     if(dt>0&&(x||z))ground()
     // Keep depth precision on distant facades during orbit and optical
     // zoom, while preserving the close focus needed on the walking trail.
-    cam.near=walking?.094:clamp(distance*.006,.084,1.28)
+    cam.near=indoor?.036:walking?.094:clamp(distance*.006,.084,1.28)
     cam.far=3400;cam.up.set(0,1,0)
     if(walking)step(dt,x,z)
+    else if(indoor)step(0,0,0)
     else observe(dt)
     cam.updateProjectionMatrix();cam.updateMatrixWorld()
     g.update(age,solar,cam,walking,!walking&&g.track?.shot===shot?focus:null)
     return {scene:g.scene,force:0,boost:0,quiet:true,ambience,surf:surf*(.92+.08*sin(age*1.8))}
  }
- const api={tick,look,wheel,beat,toggle,next:()=>view(shot+1),view,
+ // Keep the visitor's location without retaining an inactive GPU scene.
+ function snapshot(){
+    return {shot,walking,age,solar,fast,yaw,tilt,zoom,xyz:eye.toArray()}
+ }
+ function restore(state){
+    view(state.shot)
+    eye.fromArray(state.xyz);walking=state.walking;age=state.age;solar=state.solar
+    fast=state.fast;yaw=state.yaw;tilt=state.tilt;zoom=state.zoom;settle=0
+ }
+ const api={snapshot,restore,tick,look,wheel,beat,toggle,next:()=>view(shot+1),view,
     get shot(){return shot},get walking(){return walking},get edge(){return edge},get fast(){return fast},get sea(){return sea}}
  view(0)
  return api

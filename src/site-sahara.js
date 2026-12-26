@@ -1,3 +1,5 @@
+// https://science.nasa.gov/earth/earth-observatory/sandy-sculptures-in-moroccos-erg-chebbi-153562/
+// https://science.nasa.gov/photojournal/star-dunes-morocco/
 export const config={
  sky:0x245e9e,haze:0xffc998,soil:0xae5831,clouds:.04,fog:.00124,sun:[-.95,.209,.297],radius:174,focus:[0,5,-4],
  views:[[-43,37,83,13,10,-80,46],[2.394,1.662,4.526,0,1.197,0,38],[127,102,60,9,5,-67,49]],
@@ -15,10 +17,21 @@ export function build(g){
     const crest=8.75+24*noise(x*.0071,z*.0098)
     const lip=1.3*Math.exp(-(((phase-.727)*26)**2))*(.43+noise(.13*x,.08*z))
     const primary=crest*ridges+lip+5.72*(sin(.032*z-.034*x)+1)
+    // Slip faces converge into irregular star dunes at Erg Chebbi.
+    // The straight lee slopes give way to longer, curved windward aprons.
+    const star=(dx,dz,R,H,rot)=>{
+       const r=Math.hypot(dx,dz)/R
+       if(r>=1)return 0
+       const a=3*Math.atan2(dz,dx)+rot+1.4*r+.39*warp
+       const spur=(.5+.5*cos(a))**2.8
+       return H*Math.max(0,(1-r)*(1-r*(.42-.89*spur)))
+    }
+    const high=star(x-36,z+225,173,72,.3)+star(x+201,z+151,129,66,1.51)+star(x-261,z+316,141,64,-1.7)
     const q=fractal(x*.043,z*.021)
     const low=1.03+6.12*q+1.27*sin(x*.088+z*.063)
     const near=s(Math.hypot(x*.88,z*.97),54,118)
-    return lerp(-3,lerp(low,primary+q*7.57,near),s(basin(x,z),14,36))
+    const dunes=lerp(primary+q*7.57,high+9+.22*primary,s(high,0,33))
+    return lerp(-3,lerp(low,dunes,near),s(basin(x,z),14,36))
  }
  function surface(n,outer,inner=0){
     const m=g.mobile?Math.round(n*.69):n
@@ -26,7 +39,10 @@ export function build(g){
        const a=TAU*u,d=inner+(outer-inner)*v
        const x=sin(a)*d,z=cos(a)*d,h=terrain(x,z)
        const sand=blend(0xb75d2d,0xffc27b,.32+.39*fractal(x*.047,z*.053)+h*.009)
+       // Sand ripples fade before they become subpixel on the far escarpments.
+       const swept=x+.49*z+1.31*sin(z*.32)+.69*noise(.41*x,.28*z)
        const c=blend(sand,0x977443,(1-s(h,-.2,2.94))*(1-s(basin(x,z),20,29)))
+       c.multiplyScalar(1+.067*sin(2.64*swept)*(1-s(d,32,83)))
        return [x,h-.18*s(d,251,450),z,c]
     },'sand',false,true)
  }

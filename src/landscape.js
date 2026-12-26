@@ -53,10 +53,12 @@ function ground(scene,w){
  soil.onBeforeCompile=shader=>{
     minerals(shader)
     shader.uniforms.footprints={value:shadows}
+    shader.uniforms.siteWeather=w.weather
+    shader.uniforms.celestial=w.celestial
     shader.uniforms.beaconXZ={value:new T.Vector2(...(w.beacon||stationXZ))}
     shader.uniforms.walker=walker;shader.uniforms.flyer=flyer
     shader.vertexShader='varying vec3 floorPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n floorPos=position;')
-    shader.fragmentShader='varying vec3 floorPos;uniform vec3 walker, flyer;uniform vec2 beaconXZ;uniform sampler2D footprints;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    shader.fragmentShader='varying vec3 floorPos;uniform vec3 celestial;uniform vec4 siteWeather;uniform vec3 walker, flyer;uniform vec2 beaconXZ;uniform sampler2D footprints;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
        vec2 delta=floorPos.xz-flyer.xz;
        float lift=max(0.,flyer.y-1.56);
        vec2 wing=vec2(abs(delta.x),delta.y)-vec2(2.6,2.);
@@ -69,6 +71,20 @@ function ground(scene,w){
        float base=length(floorPos.xz-beaconXZ);
        outgoingLight*=1.-.69*max(max(block,contact),exp(-base*base*.74));
        outgoingLight*=1.-texture2D(footprints,.5+floorPos.xz/144.).r;
+       // On Io the thin SO2 atmosphere condenses onto the cool regolith.
+       // Keep the incandescent floor of Loki Patera free of frost.
+       if(celestial.z>.001){
+          float relief=dot(outgoingLight,vec3(.23,.66,.11));
+          float streak=.31*sin(.476*floorPos.x+1.3*sin(.275*floorPos.z))+.23*cos(.76*floorPos.z);
+          float cover=smoothstep(.079,.91,celestial.z+.3*streak+.42*min(.5,relief));
+          vec3 crystals=vec3(.97,.824,.624)*(.11+1.91*relief)*(.93+.24*streak);
+          outgoingLight=mix(outgoingLight,crystals,cover*.91);
+       }
+       float rain=siteWeather.x;
+       if(rain>.001){
+          float glaze=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+          outgoingLight=mix(outgoingLight,outgoingLight*.69+glaze*vec3(.21,.236,.269),rain);
+       }
        #include <opaque_fragment>
     `)
  }
@@ -79,6 +95,10 @@ export function landscape(w){
  if(w.satellite)w={...w,tile:rockMap(w)}
  if(w.ember)w={...w,lavaClock:{value:0}}
  if(w.coast)w={...w,tidal:{}}
+ // x: precipitation, y: suspended dust, z: luminous effects, w: sheet lightning
+ const weather={value:new T.Vector4()}
+ const celestial={value:new T.Vector3()} // sunset, occultation path and frost coverage
+ w={...w,weather,celestial}
  const scene=new T.Scene(),k=w.type,rnd=seeded(w.satellite?14852+w.seed:w.solarIndex!=null?9343+w.solarIndex*319:w.ember?42015:w.azure?85012:w.reef?83174:57154+17*k)
  const solids=[[...(w.beacon||stationXZ),w.solarIndex===3?1.18:w.satellite||w.solarIndex===2?.26:.69]]
  const solar=daylight(scene,w)
@@ -115,8 +135,8 @@ export function landscape(w){
    if(w.ember)w.lavaClock.value=clock
    if(effects)effects(clock)
    contact(ship,pilot)
-   sky(clock,cam);updateBeacon(clock,sampled)
-   solar.update(dt*sunRate,focus,clock)
+    solar.update(dt*sunRate,focus,clock)
+    sky(clock,cam);updateBeacon(clock,sampled)
     const wet=shore?.tick(clock,dt,focus,ship,thrust)??0
     wash(clock,dt,ship,thrust*(1-wet))
    if(!motes.parent)return
@@ -152,5 +172,5 @@ export function landscape(w){
    for(const resource of owned)resource.dispose()
    owned.clear()
  }
- return {scene,solids,tick,dispose,shore}
+ return {scene,solids,tick,dispose,shore,weather,celestial}
 }

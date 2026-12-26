@@ -11,6 +11,7 @@ export function lagoon(scene,direction,w){
  const {coast,tidal}=w
  const tide=tideField(scene,coast),tile=swellTile()
  const u={
+    siteWeather:w.weather||{value:new T.Vector4()},
     seconds:{value:0},jet:{value:new T.Vector3()},sun:{value:direction},haze:{value:scene.fog.color},
     windTile:{value:tile},tideAtlas:{value:tide.map},
     sheenMap:{value:null},islandView:{value:null},bedView:{value:null},bedDepth:{value:null},viewStrength:{value:0},

@@ -1,3 +1,5 @@
+// https://apsaraauthority.gov.kh/2021/06/14/angkor-wat/
+// https://apsaraauthority.gov.kh/2025/06/24/prepares-the-risk-map-of-the-naga-balustrades-around-angkor-wat/
 export const config={
  sky:0x2977a7,haze:0xf8c08e,clouds:.72,fog:.00237,soil:0x536540,sun:[-.86,.336,.48],
  radius:127,focus:[0,14,-2],views:[[-28,9.45,156,0,22,-1,40],[4.6,5.8,66,0,30,-21,45],[55,68,65,0,22,-7,59]],
@@ -21,6 +23,16 @@ export function build(g){
           const end=[x+1.519*sin(angle),4.52+1.83*cos(angle),z]
           g.pipe([[x,3.98,z-1.95],[x,4.18,z-1.36],[x,4.51,z-.91],end],.157,stone,'lichen')
           g.ball(...end,.22,.32,.357,ochre,'sandstone')
+          const [hx,hy,hz]=end
+          for(const b of [-1,1]){
+             g.ball(hx+.172*b,hy+.018,hz+.197,.076,.068,.089,stone,'basalt')
+             g.line([hx+.11*b,hy+.119,hz-.182],[hx+.29*b,hy+.669,hz-.213],.091,ochre,'sandstone',7,.013)
+          }
+          g.dressed(hx,hy-.197,hz+.232,.328,.084,.423,ochre,'lichen')
+          if(i<3){
+             const u=angle+.419
+             g.line([hx,hy-.21,hz-.119],[x+1.519*sin(u),4.31+1.83*cos(u),hz-.119],.169,ochre,'lichen')
+          }
        }
     }
     for(let i=0;i<55;i++){
@@ -66,6 +78,11 @@ export function build(g){
        box(x,6.189,42.44,4.43,5.804,.735,stone,'mosswall')
        for(let p=-2;p<=2;p++)g.cyl(x+p*.651,6.11,42.979,.117,.178,4.93,ochre,'lichen',8)
        column(x,3.17,44,5.91,.52,ochre,'mosswall')
+       if(j%3===2)g.panel('procession',x+2.15,6.269,43.232,3.283,3.665)
+       for(let n=0;n<4;n++){
+          const size=1.019+n*.184
+          g.dressed(x,8.435+n*.169,44,size,.161,size,tint(ochre,.95),'lichen')
+       }
        box(x,9.68,40,4.48,1.23,10.65,stone)
        box(x,10.7,40,4.48,1.1,7.97,ochre)
        box(x,11.71,40,4.48,1.1,4.74,stone)

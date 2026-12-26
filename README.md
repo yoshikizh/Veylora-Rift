@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.49** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.50** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
@@ -41,7 +41,7 @@ In the Nadir flight, the ship crosses the event horizon at **0:26**. The final 1
 ## First flight
 
 1. Extract the ZIP and double-click **index.html**. You can also save the standalone link as `index.html`. The game runs offline in a recent desktop version of Chrome or Edge with graphics acceleration enabled. Give the models a moment to unpack.
-2. The interface starts in English. Use the buttons at the top right to switch between English, Japanese and Simplified Chinese without interrupting your flight. Your browser remembers the choice if local storage is available.
+2. English is the default. The globe menu at the top right also offers Japanese, Simplified and Traditional Chinese, Spanish, French, German, Brazilian Portuguese, Korean and Russian. You can switch during play. The browser remembers your choice when local storage is available.
 3. For the guided tour, select **Explore** → **Landing tour**. Select **Take over** on the tour counter to fly manually.
 4. To fly yourself, choose **Start engines**. Press **F** for full screen, **M** for flight audio and **P** to pause.
 
@@ -89,13 +89,28 @@ Select view **2** in the Sahara to follow the camel caravan, or in Antarctica to
 
 At **Mutianyu**, follow the stone stairs through the vaulted watchtower. Look through a narrow opening in the battlements, then press **H** to watch the shadows move across the brickwork.
 
-Look up at the painted beams in the Forbidden City, then compare the stained glass at Notre-Dame with the stone inlay at the Taj Mahal. In New York, switch to the second view to see the folds in the copper robe. Follow the rapids over the lip of Niagara Falls or swim past vase sponges and schools of striped fish on the reef.
+**Step inside.** Choose **Enter** on any of the 16 architecture cards or press **I** at the site. **1–3** and **N** move between viewpoints inside. Drag to look around. Use **C** to switch between walking and a fixed camera. Press **I** again to go outside.
+
+Walk down the nave at [Notre-Dame](https://www.notredamedeparis.fr/en/understand/architecture/plans/) and follow the curve behind the choir. At the [Taj Mahal](https://www.tajmahal.gov.in/the-taj-interiors.aspx), look through the pierced marble screen for the two cenotaphs. Each site has one representative room, gallery or observation deck. These are artistic interpretations. The Parthenon and the Colosseum include reconstructed spaces.
+
+At Niagara, turn away from the Sun to find the [rainbow in the spray](https://weather.metoffice.gov.uk/learn-about/weather/optical-effects/rainbows). Its arc follows the angle of the sunlight and fades where the mist thins. View 2 at Mount Fuji looks down into the crater. Terrain around Fuji, Everest, the Grand Canyon and Geirangerfjord uses resampled elevation data. Paths, waterfalls, vegetation and nearby buildings are modeled for the tour.
 
 **Fly through the rings.** On the **V** chart choose **Rings** next to Jupiter, Saturn, Uranus or Neptune. **I** selects a nearby ring or defaults to Saturn. **Enter** skips the approach. Saturn’s 28-second course descends into its B ring. Use **C** to see ice fragments sweep past the canopy. Press **I** again or steer to take over. Large fragments can damage the shield.
 
-**Dive into a giant planet.** Select **Dive** on the chart or press **K** during a flyby. You can also choose a giant in **Cosmic wonders**. Follow the spiral of Jupiter's Great Red Spot into thunderclouds, skim Saturn's polar hexagon, descend into the blue-green haze of Uranus or chase bright clouds around a dark vortex on Neptune.
+**Fly into the clouds.** Open the **V** chart and choose a named encounter, or use **K** near a giant to start its main flight. During a dive, the **Y** button names the next encounter. Press it to change regions. The four Solar System giants offer three routes each. Halo and Crimson Mist in the fictional Sirius system add two each.
 
-Press **Enter** to skip the approach. Drag or use the arrow keys to steer among the clouds. Use **C** for the cockpit and **R** to climb out early. The ship returns above the clouds automatically after about 47 seconds. The interiors, pressures and wind speeds are artistic simulations.
+| Planet | Main flight | Weather encounter | Instrument view or hypothesis |
+| --- | --- | --- | --- |
+| Jupiter | [Fast rim and slower interior of the Great Red Spot](https://science.nasa.gov/asset/hubble/winds-in-jupiters-great-red-spot/) | [Ammonia and water hail](https://science.nasa.gov/photojournal/a-mushball-and-shallow-lightning-factory-illustration/) with shallow lightning | [North polar cyclones](https://science.nasa.gov/photojournal/cyclones-encircle-jupiters-north-pole/) in infrared |
+| Saturn | [Hexagonal jet and polar cyclone](https://science.nasa.gov/mission/cassini/science/saturn/hexagon-in-motion/) | Great white storm | [Helium rain](https://lasers.llnl.gov/news/experiments-validate-possibility-helium-rain-jupiter-saturn) model |
+| Uranus | Seasonal polar cap | Bright polar cloud cells | [Infrared aurora](https://www.esa.int/it/articoli/about-us/directorates/science/webb/webb-maps-uranus-s-mysterious-upper-atmosphere) |
+| Neptune | [Dark vortex and companion clouds](https://science.nasa.gov/missions/hubble/hubble-confirms-new-dark-spot-on-neptune/) | Methane ice clouds in a jet | [Diamond precipitation](https://www6.slac.stanford.edu/news/2022-09-02-diamond-rain-giant-icy-planets-could-be-more-common) model |
+
+**Enter** skips the approach. Drag or use the arrow keys to steer, **C** switches to the cockpit and **R** starts the climb out. A full route lasts about 52 seconds after approach. Flight paths, colours, scale and instruments are illustrative. The display identifies false colour and hypotheses. Deep precipitation sequences magnify processes studied in the laboratory.
+
+**Try local weather.** At a landing site, choose **Climate** or press **Y** from the parked ship or on foot. Select the same event again to end it. Try a dust devil on Mars, methane rain on Titan or an ice jet on Enceladus. Airless bodies offer an enlarged simulation of impact ejecta.
+
+**R** returns from remote observations without moving the ship. Compare [winter CO₂ snowfall](https://www.jpl.nasa.gov/news/nasa-observations-point-to-dry-ice-snowfall-on-mars/) and [spring dust fans](https://www.jpl.nasa.gov/images/pia22896-the-enduring-charm-of-martian-spiders/) at the Martian south pole. For a change of scale, view [droplets in the clouds of Venus](https://www.esa.int/articles/about-us/directorates/science/venus-express/new-details-on-venusian-clouds-revealed) or orbit Mercury to see its [sodium tail](https://science.nasa.gov/photojournal/first-simultaneous-measurements-of-sodium-and-calcium-in-mercurys-exosphere/) through a simulated filter.
 
 **Land on a moon.** In the Solar System, press **V** or **L** and choose **Moon landings**. Filter by planet or search by name, designation or terrain. You can walk, collect a sample and take off on all 456 moons. The four-stop tour covers the rocky planets.
 
@@ -138,7 +153,7 @@ In the Sirius system, press **L** to choose a destination or use the number keys
 
 Press **H** to speed up the sun’s apparent motion by 18×. Hold the camera still to see shadows move across the cliffs, wings and spacesuit. Press **H** again to restore normal lighting speed. Press **R** to return to the ship automatically, then **T** to take off.
 
-**Rings and storms.** Press **I** for Chixia’s rocks or use the chart to choose Chixia or Halo. A nearby ring takes priority. Press **2** to land on Chixia. **7 / 8** start flybys of Halo and Crimson Mist. Press **K** to dive into Halo’s paired vortices or the red jet streams of Crimson Mist. **R** climbs out.
+**Rings and storms.** Press **I** for Chixia’s rocks or use the chart to choose Chixia or Halo. A nearby ring takes priority. Press **2** to land on Chixia. **7 / 8** start flybys of Halo and Crimson Mist. Press **K** to dive into Halo’s paired vortices or the red jet streams of Crimson Mist. **R** climbs out. Use **Y** to cross a plasma bridge on Halo or enter an ember squall on Crimson Mist.
 
 ### 04 · Skim the Sun and Sirius
 
@@ -170,6 +185,8 @@ Distances use the horizon radius (Rs). Light bending uses a non-rotating black h
 | Black hole in the Sirius system | **B** orbit or take over, **K** dive, **R** escape before crossing the horizon |
 | View and navigation | **C** cockpit view, right-drag to look around, **G** flight assist, **V** star map, **U** stellar observation, **I** ring flight, **J** wormhole, **L** landing menu |
 | Surface | **WASD** walk, **Shift** run, **Space** jump, **E** disembark or board nearby, **R** return automatically, **T** take off |
+| Earth atlas | **V** atlas, **I** enter or leave a landmark, **1–3 / N** viewpoints, **C** walk or hold position |
+| Climate | **Y** open the local menu or change encounters during a dive, **R** return from remote observation or climb out |
 | Sequences | **Enter** skip the current sequence. Press **P** to restart the route or return to the model viewer from the pause menu |
 
 Distances and orbital periods are compressed for the demo. Each landing site has a walkable radius of about 63 metres. Switching windows pauses the flight.
@@ -188,7 +205,7 @@ npm run build
 
 For static hosting, install ImageMagick and run `node tools/build.mjs --web` after the standalone build. Serve `public/web/` over HTTP or HTTPS, including `assets/`. Phones get smaller models and load surface maps, cockpit finishes and dive audio on demand. Append `?perf=1` to view frame rate, slowest frame, texture and geometry counts and JS heap size where available.
 
-The offline file contains 26 dormant model scripts. The web build writes each as a separate JavaScript module in `assets/`. Serve those files with a JavaScript MIME type. Each visit builds one 3D scene and releases its geometry, shadows and reflection targets on departure. Run `node tools/check-exploration.mjs --atlas` for a quick model and camera check.
+The offline file embeds 42 inactive scene scripts for 26 destinations and 16 interiors. Static hosting serves them as separate JavaScript modules in `assets/`. The selected module supplies any regional elevation grid. The game releases geometry, shadows and reflection targets on departure. For focused checks run `node tools/check-exploration.mjs --atlas` and `node tools/check-systems.mjs --weather`.
 
 The atlas decodes only the texture sets used by the selected site and releases the GPU textures on departure. Phones use smaller maps. The Great Wall uses 2K color maps on desktop, with separate normal and roughness data for brickwork and paving.
 
@@ -201,16 +218,18 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | To change | Start here |
 | --- | --- |
 | Model viewer, start screen and version | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
-| Interface language and translations | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
+| Interface language and translations | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) · [src/field-text.js](src/field-text.js) |
 | Flight controls and cockpit | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
-| Giant planet atmospheres | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) |
+| Giant planet atmospheres | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) · [src/atmospheric-paths.js](src/atmospheric-paths.js) · [src/storm-fields.js](src/storm-fields.js) · [src/planet-probes.js](src/planet-probes.js) |
+| Surface and remote observations | [src/climate.js](src/climate.js) · [src/surface-weather.js](src/surface-weather.js) · [src/remote-weather.js](src/remote-weather.js) · [src/polar-vents.js](src/polar-vents.js) · [src/sodium-tail.js](src/sodium-tail.js) |
 | Moon landings and imagery | [src/moon-sites.js](src/moon-sites.js) · [src/moon-land.js](src/moon-land.js) · [src/moon-effects.js](src/moon-effects.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
 | Six rings, debris and flight paths | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | Orbits, wormhole, light speed and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | Black hole, flight and instruments | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
 | Coastlines and shore life | [src/coasts.js](src/coasts.js) · [src/island.js](src/island.js) · [src/outer-shore.js](src/outer-shore.js) · [src/strand.js](src/strand.js) |
-| Earth atlas, destinations and lighting | [src/earth-travel.js](src/earth-travel.js) · [src/earth-catalog.js](src/earth-catalog.js) · [src/earth-studio.js](src/earth-studio.js) · [src/earth-light.js](src/earth-light.js) · [src/earth-paint.js](src/earth-paint.js) · `src/site-*.js` |
+| Earth atlas, destinations and lighting | [src/earth-travel.js](src/earth-travel.js) · [src/earth-catalog.js](src/earth-catalog.js) · [src/earth-studio.js](src/earth-studio.js) · [src/earth-light.js](src/earth-light.js) · [src/earth-paint.js](src/earth-paint.js) · `src/site-*.js` · `src/room-*.js` · [src/earth-halls.js](src/earth-halls.js) |
+| Terrain data and optional grid generator | [src/earth-elevations.js](src/earth-elevations.js) · [src/earth-relief.js](src/earth-relief.js) · [tools/terrain.mjs](tools/terrain.mjs) |
 | Atlas geometry, surfaces and water | [src/earth-details.js](src/earth-details.js) · [src/earth-craft.js](src/earth-craft.js) · [src/earth-ornament.js](src/earth-ornament.js) · [src/earth-surfaces.js](src/earth-surfaces.js) · [src/earth-water.js](src/earth-water.js) · [src/earth-garden.js](src/earth-garden.js) · [src/earth-fauna.js](src/earth-fauna.js) · [src/earth-coats.js](src/earth-coats.js) |
 | Waves, reflections and footprints | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
 | Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
@@ -225,6 +244,7 @@ The build bundles the core game and Three.js into a script that runs directly fr
 - **Spacecraft imagery** includes [Cassini's Jupiter mosaic](https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/) (NASA/JPL/Space Science Institute), [USGS Astrogeology](https://astrogeology.usgs.gov/search/) mosaics and [NASA Photojournal](https://science.nasa.gov/photojournal/) images. Mission credits and image IDs are in [the build script](tools/build.mjs) and the standalone HTML.
 - **Saturn, Uranus and Neptune** also use [Hubble OPAL](https://doi.org/10.17909/T9G593) data from NASA/ESA, program GO13937 (PI A. Simon), archived at STScI, operated by AURA under NASA contract NAS 5-26555. Mean surface gravity for 40 moons is derived from [JPL physical parameters](https://ssd.jpl.nasa.gov/sats/phys_par/). The remaining values are game estimates.
 - Satellite names and orbital data come from the NASA/JPL [discovery catalog](https://ssd.jpl.nasa.gov/sats/discovery.html) and [mean elements](https://ssd.jpl.nasa.gov/sats/elem/).
+- The four relief grids derive from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). SRTM and 3DEP data courtesy of the US Geological Survey. Norwegian terrain © [Kartverket](https://www.kartverket.no/en/api-and-data/terms-of-use), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The grids were cropped, rotated and resampled. See [source attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - **Original code** © 2026 yoshikizh, under the [MIT License](LICENSE).
 - **Original artwork**, including models, character animations and original textures, is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the author and work, link to the license and indicate any changes. Suggested credit — [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - The **Nadir hull sound effects** were created with OpenAI Sound and are included under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

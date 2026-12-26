@@ -6,7 +6,8 @@ const skyVert=`
 varying vec3 p;
 void main(){
  p=position;
- gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+ gl_Position.z=gl_Position.w;
 }`
 const end=`
  #include <tonemapping_fragment>
@@ -17,6 +18,8 @@ varying vec3 p;
 uniform int kind,planetId;uniform bool dusk,ember,titan,exposed,twilight;
 uniform sampler2D satelliteMap;
 uniform vec3 zenith, haze, sun;
+uniform vec4 siteWeather;
+uniform vec3 celestial;
 uniform float tm;
 float starlight(vec3 d){
   // One longitude wrap contains exactly 1200 cells. Vary both the position
@@ -76,6 +79,22 @@ void main(){
     float veil=filteredFbm(d*vec3(4.,36.,4.)+vec3(.013*tm,4.,0.),.045);
     col=mix(zenith,haze,air)*(.91+.20*veil);
     col=mix(col,vec3(.44,.59,.72),.67*exp(-dist*5.5));
+    if(celestial.x>.001){
+       // The streaks converge on the setting sun, independent of the camera.
+       vec3 basin=mix(vec3(.433,.143,.066),vec3(.043,.051,.126),1.-exp(-4.34*h));
+       float elevation=d.y-sun.y;
+       float tangent=dot(d,normalize(vec3(sun.z,0.,-sun.x)));
+       float azimuth=atan(tangent,elevation+.000001);
+       vec3 high=d/max(.107,d.y+.106);
+       float cirrus=filteredFbm(high*vec3(.79,1.46,2.92)+vec3(.019*tm,-.19,.037*tm),.03);
+       float wisps=filteredFbm(high*vec3(1.73,.511,8.1)+cirrus*1.78+.019*tm,.092);
+       float band=smoothstep(.426,.739,.64*cirrus+.36*wisps)*smoothstep(.03,.19,h);
+       float opening=noise3(vec3(22.*sin(azimuth),14.*cos(azimuth),.051*tm));
+       float shafts=smoothstep(.31,.71,opening)*exp(-2.9*dist)*smoothstep(-.11,.03,elevation);
+       basin+=mix(vec3(.49,.213,.116),vec3(.42,.52,.73),exp(-3.56*dist))*band;
+       basin+=vec3(.32,.58,.883)*(.76*exp(-7.3*dist)+.58*shafts);
+       col=mix(col,basin,celestial.x);
+    }
  }else if(titan){
     float layers=filteredFbm(d*vec3(3.8,27.,3.8)+vec3(.008*tm,.35,.001*tm),.035);
     col=mix(zenith,haze,exp(-h*2.61))*(.86+.26*layers);
@@ -190,7 +209,37 @@ void main(){
  else if(planetId==3)col+=vec3(.58,.76,1.)*(.56*exp(-dist*9.)+7.*(1.-smoothstep(.007,.01,dist)));
  else if(twilight)col+=vec3(.46,.78,1.)*(.33*exp(-dist*9.)+1.13*exp(-dist*29.)+6.2*(1.-smoothstep(.021,.025,dist)));
  else col+=disc*(kind==2?.38:1.)*(.49*exp(-dist*3.)+1.56*exp(-dist*14.)+9.*(1.-smoothstep(.025,.028,dist)));
- if(kind==2&&h>.035&&h<.84)col+=aurora(d);
+ if(h>.035&&h<.84&&(kind==2||siteWeather.z<0.)){
+    vec3 ribbons=aurora(d);
+    if(siteWeather.z<0.){
+       // Ganymede's UV emission shown as two false-colour oval arcs.
+       float drift=.032*sin(tm*.72+2.*d.x)+.017*cos(4.2*d.z+.5*tm);
+       float belts=abs(h-.276-.093*d.x-drift);
+       float glow=exp(-26.*abs(belts-.102))*(.32+noise3(vec3(d*7.+tm*.18)));
+       col+=vec3(.14,.33,1.65)*(glow+ribbons.g*.49);
+    }else col+=ribbons*(1.+siteWeather.z*1.7);
+ }
+ if(siteWeather.x>.001||siteWeather.y>.001){
+    vec3 bank=d/max(.08,h+.046)+vec3(.089*tm,2.,-.049*tm);
+    float shelf=filteredFbm(bank*vec3(1.46,1.,.64),.042);
+    float fringe=filteredFbm(bank.zxy*3.68+2.9*shelf,.13);
+    float depth=.67*shelf+.33*fringe;
+    if(siteWeather.x>.001){
+       vec3 clouds=titan?vec3(.41,.195,.063):vec3(.18,.247,.318);
+       vec3 overcast=clouds*(.39+1.07*smoothstep(.28,.67,depth)+.32*exp(-h*11.));
+       col=mix(col,overcast,siteWeather.x*.98);
+       if(siteWeather.w>.001){
+          float filament=abs(d.x+.22*d.z+.035*sin(48.*h)+.085*(fringe-.48));
+          float strike=exp(-355.*filament)*(1.-smoothstep(.19,.32,h))*smoothstep(.005,.04,h);
+          col+=vec3(.67,.78,1.)*siteWeather.w*(.22+1.52*depth+strike*4.1);
+       }
+    }
+    if(siteWeather.y>.001){
+       float streak=filteredFbm(d*vec3(4.1,54.,4.1)+vec3(tm*.23,.48,.63),.062);
+       float fade=siteWeather.y*(.29+.77*exp(-1.9*h)+.62*(depth-.45));
+       col=mix(col,haze*(.55+depth*.52+.36*streak),clamp(fade,0.,.965));
+    }
+ }
  gl_FragColor=vec4(col,1.);
 `+end
 // Water and terrain share the same irregular shore coordinate. The shoaling wave
@@ -292,7 +341,7 @@ export function landscapeSky(scene,w,direction){
  const sun={value:direction}
  const time={value:0},noise={value:texture()}
  const mat=new T.ShaderMaterial({
-   uniforms:{sun,exposed:{value:!!w.coast?.breaking},twilight:{value:!!w.azure},
+   uniforms:{sun,celestial:w.celestial||{value:new T.Vector3()},siteWeather:w.weather||{value:new T.Vector4()},exposed:{value:!!w.coast?.breaking},twilight:{value:!!w.azure},
     ember:{value:!!w.ember},titan:{value:w.feature==='ligeia'},satelliteMap:{value:surfaceImage(w.solarIndex===3?'phobos':'moon')},
     planetId:{value:w.satellite?(w.airless?0:1):(w.solarIndex??-1)},kind:{value:w.type},dusk:{value:!!w.reef},tm:time,zenith:{value:new T.Color(w.sky)},haze:{value:scene.fog.color},field:noise},
    vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false

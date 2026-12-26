@@ -108,7 +108,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     show.hide()
     trip=excursion=dive=null;restoreView=false
     $('flight').classList.remove('diving','storm-ready')
-    $('f-dive').hidden=$('f-climb').hidden=true
+    $('f-dive').hidden=$('f-climb').hidden=$('f-weather').hidden=true
     for(const body of systems[0].planets)body.phaseOffset=0
     well.reset()
     nav.reset()
@@ -119,15 +119,32 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(well.watching||trip||dive||survey.active||sim.wrecked)return
     return excursion?.body||systems[sim.system].planets.find(p=>p.giant&&sim.pos.distanceTo(p.centre)<3.3*p.r)
  }
- function beginDive(i){
+ function beginDive(i,special=false){
     const body=systems[sim.system].planets[i]
     if(!body?.giant||dive||well.locked||paused||trip||state!=='flight'||survey.active||survey.choosing||sim.wrecked)return
     show.hide();nav.map(false);clear();document.activeElement?.blur()
     leaveWell();assisted=false;excursion=null;lookX=lookY=zoom=0
-    dive=new GiantDive(sim,body)
+    dive=new GiantDive(sim,body,special)
+    $('f-weather').hidden=false
+    weatherLabel()
     nav.read(null);$('flight').classList.add('diving')
     $('f-dive').hidden=true;$('f-climb').hidden=false
-    audio.cue('align');ui.toast('stormIntro',3.6)
+    audio.cue('align');ui.toast(dive.probe?dive.legend:dive.special&&body.storm===0?'slushFall':dive.kind>=4?'fictionModel':'stormIntro',3.6)
+ }
+ function weatherLabel(){
+    const b=$('f-weather'),title=tr(dive.action)
+    if(b.querySelector('span').textContent!==title){
+       b.querySelector('span').textContent=title
+       b.title=tr('eventsMenu')+' · '+title
+    }
+    b.disabled=!!dive.leave||dive.changing
+ }
+ function switchWeather(){
+    if(!dive||paused||dive.leave||dive.changing)return
+    const notice=dive.next===2?(dive.kind%2?'modelHypothesis':'irModel'):
+       dive.kind===0&&dive.next===1?'slushFall':'weatherChange'
+    dive.toggleWeather();clear();audio.cue('align')
+    ui.toast(notice,2.4)
  }
  function stormFlight(dt,data){
     const snap=dive.snap
@@ -139,7 +156,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(dive.abort)show.hide()
     else show.finish(stormRoutes[dive.kind])
     dive=null;clear();orbit.copy(sim.renderQ);lookX=lookY=zoom=0
-    $('flight').classList.remove('diving');$('f-climb').hidden=true
+    $('flight').classList.remove('diving');$('f-climb').hidden=$('f-weather').hidden=true
     audio.cue('arrival');ui.toast(notice,2.5)
  }
  function flyby(i){
@@ -327,7 +344,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     ui.toast(assisted?'assistOn':'manualOn',2)
  }
  const controls={
-   'f-dive':()=>beginDive(nearbyGiant()?.index),'f-climb':()=>dive?.ascend(),
+   'f-dive':()=>beginDive(nearbyGiant()?.index),'f-climb':()=>dive?.ascend(),'f-weather':switchWeather,
    'f-land':()=>{if(!well.locked&&!trip&&!dive)survey.land()},'f-assist':assist,'f-queue':assist,
    'f-skip':takeoff,'f-arrive':skipApproach,'f-camera':changeCamera,'f-sound':toggleSound,'f-pause':()=>pause(true),
    'f-earth':()=>{pause(false);survey.key('KeyV')},'f-resume':()=>pause(false),'f-exit':leave,'f-retry':takeoff,'f-hint':()=>pause(true)
@@ -372,6 +389,9 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
       if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey)$('full').click()
       return
    }
+   if(!paused&&e.code==='Escape'&&survey.weatherPanel){
+      e.preventDefault();survey.key(e.code);return
+   }
    if(e.code==='Escape'||e.code==='KeyP'){
      e.preventDefault();if(!e.repeat&&!sim.wrecked)pause(!paused);return
    }
@@ -379,6 +399,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
    if(dive){
       if(e.code==='Enter'){e.preventDefault();if(!e.repeat)skipApproach()}
       if(!e.repeat&&e.code==='KeyR')dive.ascend()
+      if(!e.repeat&&e.code==='KeyY'&&!e.ctrlKey)switchWeather()
       if(!e.repeat&&e.code==='KeyC')changeCamera()
       if(!e.repeat&&e.code==='KeyM')toggleSound()
       if(!e.repeat&&e.code==='KeyF'&&!e.ctrlKey)$('full').click()
@@ -657,10 +678,11 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
         }
         if(guiding)survey.near(true)
         if(dive){
-           $('f-mode').textContent=tr(dive.body.name)+'  /  '+tr('stormSim')
-           $('f-target').textContent=tr(dive.stage)
+           weatherLabel()
+           $('f-mode').textContent=tr(dive.body.name)+'  /  '+tr(dive.legend)
+           $('f-target').textContent=tr(dive.approaching?dive.title:dive.stage)
            $('f-distance').textContent=!dive.age?distLabel(sim.pos.distanceTo(dive.entry)):
-              tr('stormReadings',dive.pressure.toFixed(2),Math.round(dive.jet))
+              dive.probe?tr(dive.probeInfo):tr('stormReadings',dive.pressure.toFixed(2),Math.round(dive.jet))
            $('f-climb').disabled=!!dive.leave
         }else if(!survey.active)nav.read(trip,excursion)
         const canDive=!survey.aimingMoon&&!!nearbyGiant()

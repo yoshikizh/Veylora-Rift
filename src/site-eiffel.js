@@ -1,3 +1,4 @@
+// https://www.toureiffel.paris/en/explore/second-floor
 export const config={
  sky:0x4377b2,haze:0xffdbbb,fog:.00112,soil:0x718348,clouds:.49,sun:[-.7,.37,.7],radius:229,
  focus:[0,109,0],views:[[152,109,417,0,136,0,47],[0,6,78,0,53,2,62],[-139,189,123,0,105,0,58]],
@@ -79,6 +80,24 @@ export function build(g){
        box(0,b,p[0],p[0]*2.11,.584,.48,iron,'steel')
     }
  }))
+ // Twin inclined lift rails follow the leg curvature. Continuously
+ // spaced service landings and machinery between levels 1 and 2.
+ for(const s of [-1,1])for(const t of [-1,1]){
+    for(let j=0;j<17;j++){
+       const y=track[j],h=track[j+1],X=row(y)[0],Y=row(h)[0]
+       for(const b of [-1,1])beam([s*X+b*1.27,y,t*X],[s*Y+b*1.27,h,t*Y],.24,.24,brass,'steel')
+       box(s*X,y,t*X,3.69,.123,3.452,iron,'steel')
+    }
+    const height=(s>0?92:28)+8*t,m=row(height)[0]
+    loc(s*m,height,t*m,PI*.25,()=>{
+       box(0,0,0,3.189,4.456,3.041,0x7b3020,'lacquer')
+       for(const q of [-1,1])for(let k=-1;k<=1;k++){
+          box(k,1.076,1.54*q,.826,1.452,.061,0x94b6bc,'glass')
+          box(k,-.978,1.54*q,.826,1.505,.061,0x94b6bc,'glass')
+       }
+       box(0,2.289,0,3.366,.218,3.371,black,'steel')
+    })
+ }
  for(const [y,r] of [[57,37],[115,21],[276,9.48]]){
     for(const [dy,h,w] of [[-2.33,1.92,1],[.14,2.978,.96],[2.08,1.13,1.02]])
        box(0,y+dy,0,r*w*2,h,r*w*2,dy===.14?black:iron,dy===.14?'glass':'steel')

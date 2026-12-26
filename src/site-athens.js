@@ -1,3 +1,4 @@
+// https://www.ysma.gr/en/monuments/parthenon/
 export const config={
  sky:0x2272bc,haze:0xe2dfca,soil:0x9b7947,fog:.00241,clouds:.185,sun:[.54,.44,.78],radius:67,focus:[0,5,0],
  views:[[38,13,68,0,7,5,47],[-10.1,3,29,-10,6,-6,61],[-46,39,30,-3,6,4,57]],
@@ -22,8 +23,13 @@ export function build(g){
        for(let i=0;i<count;i++)cyl(x,1.845+1.044*i,z,.947,1.012,1.03,c,'marble',24)
        return
     }
-    column(x,1.324,z,10.69,.97,c,'marble',true)
-    for(let j=1;j<=7;j++)cyl(x,1.321+1.22*j,z,.974-.014*j,.978-.014*j,.036,weather,'ashlar',24)
+    // The Doric order has no Attic base and a slight entasis.
+    g.lathe(x,1.324,z,[[.975,0],[.959,2.33],[.944,3.46],[.773,9.72],[.795,9.79],[.811,9.94],[1.067,10.31],[1.076,10.379]],c,'marble',g.mobile?60:100,20)
+    g.dressed(x,11.849,z,2.171,.317,2.171,marble,'marble')
+    for(let j=1;j<=9;j++){
+       const h=1.043*j,r=h<3.46?.976-.009*h:.951-.027*(h-3.46)
+       g.ring(x,1.324+h,z,r,.013,weather,'limestone',0,PI/2,40)
+    }
  }
  for(const sign of [-1,1]){
     for(let j=0;j<8;j++)col((j-3.5)*4.19,sign*33.52,sign<0&&j===4)
@@ -31,7 +37,19 @@ export function build(g){
        const z=j*4.19,lost=sign===1&&j>-5&&j<0
        col(sign*14.665,z,lost)
        if(!lost)box(sign*14.665,12.843,z,2.78,1.66,4.168,tint(marble,.93+.11*rnd()),'marble')
-       if(!lost)for(const dz of [-1.06,1.06])box(sign*14.665,14.16,z+dz,2.931,.994,1.67,weather)
+       if(!lost)for(const dz of [-1.046,1.046]){
+          box(sign*14.665,14.16,z+dz,2.931,1.013,2.073,weather,'marble')
+          loc(sign*16.146,14.18,z+dz,sign*PI/2,()=>{
+             for(const u of [-.206,0,.206])box(u,0,.048,.131,1.147,.161,light,'marble')
+             for(let u=-2;u<=2;u++)cyl(u*.141,-.666,.103,.054,.038,.124,marble,'marble',8)
+             box(.91,-.006,.011,.994,1.007,.047,marble,'marble')
+             for(const a of [-1,1]){
+                g.ball(.893+a*.19,.167,.079,.128,.21,.088,weather,'limestone',0,0,a*.49)
+                g.line([.89+a*.109,.1,.083],[.89+a*.391,-.376,.117],.075,light,'marble')
+             }
+          })
+       }
+       if(!lost)g.dressed(sign*14.665,14.964,z,3.23,.477,4.186,light,'marble')
     }
     for(let j=0;j<6;j++)col((j-2.5)*4.18,sign*27.41)
     for(let j=0;j<13;j++){

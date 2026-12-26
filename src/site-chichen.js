@@ -1,3 +1,5 @@
+// https://arqueologia.inah.gob.mx/imagenes/publicaciones/publicaciones%2815245%29-2524.pdf#page=5
+// https://www.inah.gob.mx/boletines/alistan-muografia-para-detectar-estructuras-interiores-en-el-castillo-de-chichen-itza?highlight=WyJ0ZW90aWh1YWNhbiJd
 export const config={
  sky:0x2584c6,haze:0xdfecd5,clouds:.59,fog:.0028,radius:74,focus:[0,7,0],sun:[-.87,.57,.47],
  views:[[-47,17,67,0,11.6,0,46],[14,4,37,0,15,2,58],[63,49,40,3,8,1,55]],
@@ -24,6 +26,11 @@ export function build(g){
  }
  for(let i=0;i<4;i++)loc(0,0,0,i*PI/2,()=>{
     steps(0,0,32.1,6.73,24.12,23.94,91,limestone,'limestone',.914)
+    if(i!==0){
+       // Plain balustrades on the other approaches.
+       for(const s of [-1,1])g.dressed(4.015*s,.381,32.11,1.407,.791,1.97,grey,'sandstone')
+       return
+    }
     for(const a of [-1,1]){
        const x=4.09*a
        // Feathered serpent heads flank the lower stair.
@@ -43,7 +50,17 @@ export function build(g){
  box(0,23.78,0,18.17,.49,18.17,grey)
  box(0,26.27,-1,13.96,5.41,10.87,limestone,'limestone')
  for(let i=-1;i<=1;i++)box(3.14*i,25.847,4.468,2.18,3.8,.34,0x211e16)
- for(const x of [-6.16,-1.68,1.68,6.16])column(x,23.97,5.56,4.29,.48,grey,'ashlar')
+ for(const x of [-6.16,6.16])column(x,23.97,5.56,4.29,.48,grey,'ashlar')
+ for(const x of [-1.676,1.676]){
+    for(let j=0;j<9;j++)g.cyl(x,24.58+j*.377,5.61,.461,.497,.365,tint(limestone,.76+.25*rnd()),'sandstone',15)
+    g.dressed(x,24.317,5.884,1.076,.68,1.712,grey,'mosswall')
+    for(const s of [-1,1]){
+       ball(x+s*.429,24.466,6.327,.148,.18,.214,limestone,'limestone')
+       g.cyl(x+s*.266,24.341,6.74,.096,.021,.277,limestone,'sandstone',8)
+    }
+    g.dressed(x,27.968,5.61,1.204,.462,1.359,grey,'limestone')
+    g.panel('maya',x,27.961,6.302,1.081,.351,0,0,0,3)
+ }
  for(const a of [-1,1])for(let i=0;i<3;i++)box(6.981*a,26.26,-3.41+i*3.46,.34,2.65,1.66,grey)
  for(let j=0;j<5;j++)box(0,28.46+.427*j,0,15.76-.92*(j%2),.44,13.34-.8*(j%2),j%2?grey:limestone)
  for(let i=0;i<4;i++)loc(0,0,0,PI*.5*i,()=>{

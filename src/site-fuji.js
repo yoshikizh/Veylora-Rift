@@ -1,36 +1,28 @@
+// https://www.japan.travel/en/sports/snow/snow-travel/lake-kawaguchi/
+// https://whc.unesco.org/en/list/1418/
+// https://www.mfri.pref.yamanashi.jp/fujikazan/original/P407-425.pdf#page=3
 export const config={
  sky:0x1864ae,haze:0xd7e1f8,clouds:.39,soil:0x7a8361,fog:.000927,radius:171,focus:[0,8,-36],sun:[.77,.41,.24],
- views:[[-4,10,103,3,21,0,42],[144,56,123,-14,58,-152,45],[-10.1,2.4,77,3,10,-70,49]],
+ views:[[-4,9,103,3,18,-69,27],[69,184,-560,0,121,-636,41],[2,2.4,72,1,13,-87,39]],
  walk:[2,87,0,15,-14,-31,32,77,96,1.54]
 }
 export function build(g){
  const {TAU,sin,cos,abs,noise,fractal,blend,tint,rnd,s,box,tree,grove,plume,surface,patch,water}=g
- const pale=0xe6effc
- // Radial gullies cut a scalloped snowline. The crater lip folds back into the cone.
- function cone(u,v){
-    const a=TAU*u,r=19+479*v
-    const groove=fractal(18*sin(a)+3*v,21*cos(a)+v*6)
-    const sweep=sin(a*6+v*5)*.44+cos(a*11)*.19
-    const d=r+v*(18*sweep+19*groove)
-    const x=r*sin(a),z=r*cos(a)-636
-    const h=239*(1-d/481)**2+7.1*fractal(.14*x,.11*z)+s(v,0,.058)*(23*(groove-.56)+8*sweep)*(1-v)
-    const ice=s(h+146*(groove-.5)+27*noise(64*u,7*v),97,139)
-    const c=blend(0x343a55,pale,ice)
-    c.lerp(new g.C(0x40543b),1-s(h,17,52)).multiplyScalar(.84+.234*groove)
-    return [x,h,z,c]
- }
- patch(g.mobile?191:382,g.mobile?115:184,cone,'alpine',false,true)
- patch(133,19,(u,v)=>{
-    const p=cone(u,0),a=TAU*u
-    return [v*p[0],p[1]-19*(1-v*v)+.68*sin(a*24)*v,-636+19*v*cos(a),blend(0x52637a,pale,s(v,.38,1))]
- },'alpine',false,true)
- g.skyline(642,-34,127,0x465e63,'lichen',0,-124)
+ // View from the north shore, across the lake. Surveyed rim and Osawa
+ // ravine, with snow deposition following slope, gullies and exposure.
+ g.viewFloor=(x,z)=>g.opt.relief.at(x,z)*s(-z,185,273)
+ const forest=new g.C(0x344b32),basalt=new g.C(0x584941)
+ g.opt.relief.mesh(g,'alpine',(x,h,z,slope,cut,dx)=>{
+    const melt=fractal(.089*x,.08*z),f=fractal(x*.031,z*.036)
+    const ice=s(h+21*(melt-.5)+17*(f-.5)-32*(slope-.44)+63*cut-8*dx,69,91)
+    const color=blend(0x39425a,0xf2f6ff,ice)
+    color.lerp(basalt,(1-ice)*s(h,34,69)*.57)
+    color.lerp(forest,1-s(h+14*(f-.5),23,53)).multiplyScalar(.77+.43*melt-.21*s(cut,.012,.118))
+    // Join the low bank on which the village and the trees sit.
+    const bank=s(-z,185,273)
+    return [h*bank-(1-bank)*s(z,-164,-145)*7+.32*(f-.52),color]
+ })
  box(0,-8,-94,1740,9,1510,0x3c5036,'rock')
- surface(126,1439,(x,z)=>{
-    const v=fractal(.011*x,.013*z)
-    const height=7+54*v-.36*(z+168)
-    return [height*(.22+.66*s(abs(x),41,364)),blend(0x163832,0x61703b,v)]
- },'turf',0,-285,179)
  grove(419,375,42,()=>.18,{z:-192,kind:'forest',min:7,max:24})
  water(0,0,-135,1431,616,0x27627e,.46,.041)
  box(0,-.62,141,416,4.19,131,0x586433,'turf')

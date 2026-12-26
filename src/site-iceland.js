@@ -1,3 +1,4 @@
+// https://en.vedur.is/about-imo/news/one-month-since-the-start-of-the-eruption-at-the-sundhnukur-crater-row
 export const config={
  sky:0x283a59,haze:0x908581,soil:0x4a3434,clouds:.89,fog:.0031,sun:[-.836,.086,-.48],radius:114,
  focus:[0,8,-29],views:[[32,31,87,-8,4,-34,50],[-17,8,49,4,3,-6,53],[44,94,-5,-8,0,-48,59]],
@@ -63,6 +64,36 @@ export function build(g){
           #include <colorspace_fragment>
        }`})
  const lava=new T.Mesh(stream,mat);lava.name='Lava / shifting crust';g.scene.add(lava)
+ // Crater row along a fissure, fed by several coalescing lava fountains.
+ // The smaller vents share the moving crust and throw spatter at different heights.
+ const row=x=>-85-.218*x+1.08*sin(.27*x)
+ for(const [x,k] of [[-61,.47],[-42,.86],[-25,.53],[19,.82],[38,.63],[57,.49]]){
+    const z=row(x),y=land(x,z),n=32
+    const crater=(a,r)=>{
+       const X=x+sin(a)*r*k,Z=z+cos(a)*r*k
+       return [X,Z,land(X,Z)]
+    }
+    const rim=y+k*10
+    g.patch(54,12,(u,v)=>{
+       const a=u*Math.PI*2,r=v<.714?15-12.37*v:6.18-6.47*(v-.714)
+       const [X,Z,h]=crater(a,r)
+       const flow=s(v,0,.713),p=rim+k*(.91*sin(a*11)+1.41*sin(7*a))
+       return [X,g.lerp(h-1.82,p,flow)-s(v,.71,1)*4.27*k,Z,blend(0x322b2e,0x8c4233,v**4)]
+    },'basalt',false,true)
+    const bed=g.grid(n,9,(u,v)=>{
+       const [X,Z]=crater(u*Math.PI*2,5.119*v)
+       return [X,rim-2.382*k,Z,new T.Color(.5+.33*v*cos(u*6.283),v*.71,0)]
+    },true,true)
+    const pool=new T.Mesh(bed,mat)
+    pool.name='Sundhnúkur / vent pool';g.scene.add(pool)
+    for(const side of [-1,1]){
+       const X=x+side*k
+       plume(()=>[X+(rnd()-.5)*k,rim-k*2,z+1.26*rnd()],{
+          count:g.mobile?59:133,span:4.66*k,gravity:9.81,size:.247*k,flow:[side*2,21.81*k,2.1],
+          alpha:.94,color:side<0?0xff7c1f:0xff430e,spread:3.227*k,soft:false})
+    }
+    plume(()=>[x,rim+.23,z],{count:61,size:6.16*k,flow:[3.37,6.1,.623],grow:2.3,span:8.19,alpha:.191,spread:4.6,color:0xa4857b})
+ }
  for(let i=0;i<596;i++){
     const z=rnd()*151-79,x=path(z)+(i%2?-1:1)*(5.34+37*rnd()**2)
     const r=.11+1.83*rnd()**3

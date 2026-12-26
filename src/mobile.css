@@ -152,7 +152,7 @@ html.handheld {
   .handheld #flight .f-buttons .languages {
     position:absolute; right:0; top:calc(100% + 6px); border:1px solid #b5d6f32e; background:#061424bc;
   }
-  .handheld #flight .languages button,.handheld .languages button { height:32px; min-width:33px }
+  .handheld .languages { min-height:36px; min-width:65px }
   .handheld #flight #sky-layout { display:block }
   .handheld #planetarium { max-height:33vh }
   .handheld #flight #bh-data { font-size:10px; width:min(152px,45vw); margin-top:6px; padding:5px }

@@ -5,7 +5,8 @@ import {photonTable} from '../src/black-hole.js'
 import {horizonAt,blackoutAt,restoreAt} from '../src/nadir.js'
 import {systems,sol,sirius,nadir,locate,gateEntry,systemSolids,gateRoute,exitPoint,
         solarGap,solarWarning,maxSpeed,cruiseSpeed,exclusionRadius,spaceFar} from '../src/systems.js'
-import {GiantDive,stormRoutes,stormNames} from '../src/giant-dive.js'
+import {climates,confidence} from '../src/climate.js'
+import {GiantDive,stormRoutes,stormNames,events} from '../src/giant-dive.js'
 import {SolarApproach,CloudPass} from '../src/solar.js'
 import {RingFlight,ringRoutes,ringsOf} from '../src/rings.js'
 import {energyField,standoff} from '../src/barrier.js'
@@ -14,7 +15,7 @@ import {FlightDynamics,obstacles,rocks} from '../src/dynamics.js'
 import {moonWorlds,featuredSites} from '../src/moon-sites.js'
 import {worlds,solWorlds,solSurfaces,sitesFor,surfacesFor,Walker,Passage,contact,sampleHeight} from '../src/survey.js'
 import {language,locales,setLanguage,tr} from '../src/i18n.js'
-import {messages} from '../src/messages.js'
+import {messages,touchMessages} from '../src/messages.js'
 
 // Cheap height signatures catch a fallback to one terrain or one shared palette.
 const sites=moonWorlds.filter(w=>w.feature)
@@ -46,10 +47,10 @@ if(process.argv.includes('--moon-sites')){
 
 // Every language must cover static controls and the same dynamic flight data.
 assert.equal(language,'en')
-assert.deepEqual(locales,['en','ja','zh-CN'])
+assert.deepEqual(locales,['en','ja','zh-CN','zh-TW','es','fr','de','pt-BR','ko','ru'])
 assert.equal(tr('start'),'Start engines')
 const slots=text=>(text.match(/\{\d+\}/g)||[]).sort()
-for(const [key,translations] of Object.entries(messages)){
+for(const [key,translations] of [...Object.entries(messages),...Object.entries(touchMessages)]){
   assert.equal(translations.length,locales.length,key)
   assert.doesNotMatch(translations[0],/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,key)
   for(const text of translations){
@@ -57,17 +58,19 @@ for(const [key,translations] of Object.entries(messages)){
     assert.deepEqual(slots(text),slots(translations[0]),key)
   }
 }
-for(const file of ['index.html','main.js','flight-ui.js','flight.js','expedition.js','landing-ui.js','navigation.js','nadir-ui.js']){
+for(const file of ['index.html','main.js','flight-ui.js','flight.js','expedition.js','landing-ui.js','navigation.js','nadir-ui.js','earth-travel.js','climate.js']){
   const source=readFileSync(new URL('../src/'+file,import.meta.url),'utf8')
-  for(const [,key] of source.matchAll(/(?:data-(?:t|tip|label)="|\b(?:tr|toast)\(')(\w+)/g)){
+  for(const [,key] of source.matchAll(/(?:data-(?:t|tip|label)="|\b(?:tr|toast)\(')(\w+)['"](?!\s*\+)/g)){
     assert(Object.hasOwn(messages,key),file+' missing translation for '+key)
   }
 }
+const {destinations}=await import('../src/earth-catalog.js')
+for(const site of destinations)if(site.category==='heritage')assert(tr('room_'+site.id))
 for(const [i,code] of locales.entries()){
   setLanguage(code,false)
   assert.equal(language,code)
-  assert.equal(tr('start'),['Start engines','エンジン始動','启动引擎'][i])
-  assert.equal(tr('gate','03'),['Gate 03 / 05','ゲート 03 / 05','航标 03 / 05'][i])
+  assert.equal(tr('start'),['Start engines','エンジン始動','启动引擎','啟動引擎','Iniciar motores','Démarrer les moteurs','Triebwerke starten','Ligar motores','엔진 시동','Запуск двигателей'][i])
+  assert.equal(tr('gate','03'),messages.gate[i].replace('{0}','03'))
   for(const sys of systems){
     assert(tr(sys.name))
     for(const body of [sys.star,...sys.planets])assert(tr(body.name))
@@ -80,7 +83,55 @@ for(const [i,code] of locales.entries()){
 setLanguage('en',false)
 setLanguage('unsupported',false)
 assert.equal(language,'en')
-console.log('English, Japanese and Simplified Chinese UI verified',Object.keys(messages).length,'messages')
+console.log('Interface checks passed',locales.length,'languages',Object.keys(messages).length,'messages')
+if(process.argv.includes('--languages'))process.exit(0)
+
+// Narrow smoke check for route choice, visibility and local/remote labels.
+for(const w of [...solSurfaces,...worlds]){
+   const actions=climates(w)
+   assert(actions?.length,w.name)
+   for(const action of actions){
+      assert(tr(action)&&tr(confidence(w,action)),w.name)
+      if(w.airless)assert(!['wxRain','wxSand','wxSnow','wxBreeze'].includes(action))
+      if(['wxDryIce','wxAcid','wxThaw','wxSodium'].includes(action))assert.equal(confidence(w,action),'wxRemote')
+   }
+}
+assert(climates(solWorlds[3]).includes('wxDryIce'))
+assert.equal(confidence(moonWorlds.find(w=>w.name==='Europa'),'wxPossible'),'modelHypothesis')
+for(const sys of systems){
+   const craft=new FlightDynamics(systemSolids(sys))
+   craft.system=sys.id
+   if(sys===sirius)craft.pos.copy(exitPoint(sys))
+   for(const body of sys.planets.filter(b=>b.giant)){
+      const dive=new GiantDive(craft,body)
+      dive.skip()
+      let rim=0,centre=0,seenProbe=false
+      for(let i=0;i<448&&!dive.done;i++){
+         dive.step(craft,.25,{})
+         if(!dive.age)continue
+         assert(tr(dive.stage)&&[...dive.eye,...dive.course,dive.jet,dive.pressure].every(Number.isFinite))
+         if(dive.probe){
+            seenProbe=true
+            assert(tr(dive.probeInfo)&&tr(dive.legend)&&!dive.flash)
+            assert.equal(dive.action,stormNames[body.storm])
+         }else if(dive.special){
+            assert.equal(dive.title,events[body.storm])
+            if(body.storm<4&&dive.age>=32&&!dive.changing)dive.toggleWeather()
+         }else{
+            assert.equal(dive.action,events[body.storm])
+            if(dive.age===16)rim=dive.jet
+            if(dive.age===30)centre=dive.jet
+            if(dive.age===32)dive.toggleWeather()
+         }
+      }
+      if(body.storm===0)assert(rim>centre*3)
+      assert((body.storm<4?seenProbe:dive.special)&&dive.done&&!dive.cover&&!dive.sweep)
+   }
+}
+if(process.argv.includes('--weather')){
+   console.log('Checked all giant routes, ascent and event labels on',solSurfaces.length+worlds.length,'surface sites')
+   process.exit(0)
+}
 
 const brief=process.argv.includes('--merge')
 const rates=brief?[30]:[15,30,60,120]

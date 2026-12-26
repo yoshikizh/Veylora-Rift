@@ -40,6 +40,7 @@ export function instruments(){
    </div>
    <div id="f-bottom"><button id="f-assist" class="glass" data-tip="assist" data-shortcut="G"><span></span></button>
    <button id="f-dive" class="glass" hidden><span data-t="stormEnter"></span><kbd>K</kbd></button>
+   <button id="f-weather" class="glass" hidden><span></span><kbd>Y</kbd></button>
    <button id="f-climb" class="glass" hidden><span data-t="stormRise"></span><kbd>R</kbd></button>
    <button id="f-hint" class="glass" data-t="controls"></button></div>
    <div class="touch-keys glass">
@@ -78,7 +79,7 @@ export function instruments(){
    </div>
  </div></div>`
  document.body.append(panel)
- const surfaceKeys=[['WASD','Walk'],['Shift','run'],['drag','look'],['wheel','distance'],['space','jump'],['E','evaKey'],['R','returnKey'],['T','liftKey'],['H','lightingKey'],['Enter','skipKey'],['Esc / P','pauseKey']]
+ const surfaceKeys=[['WASD','Walk'],['Shift','run'],['drag','look'],['wheel','distance'],['space','jump'],['E','evaKey'],['R','returnKey'],['T','liftKey'],['H','lightingKey'],['Y','eventsMenu'],['Enter','skipKey'],['Esc / P','pauseKey']]
  const rows=[['J','jumpKey'],['U','sunKey'],['I','ringFly'],['K','stormEnter'],['V','map'],['L','chooseKey'],['1 – 8','numberKey'],['W / S','throttleKey'],['drag','steerKey'],['A / D','yawKey'],['↑ / ↓','pitchKey'],['Q / E','rollKey'],['spaceZ','liftAxis'],['Shift','holdBoost'],['X','brakeKey'],['C','camera'],['altDrag','freeLook'],['G','assist'],['F','full'],['M','soundKey'],['Esc / P','pauseKey']]
  function manual(list){
    const keys={space:tr('space'),drag:tr('drag'),wheel:tr('wheel'),spaceZ:tr('space')+' / Z',altDrag:'Alt + '+tr('drag')}
@@ -189,8 +190,8 @@ export function instruments(){
    if(handheld.matches){
       const gestures=[['drag','steerKey'],['accelerate','touchCruise'],['touchSteer','touchSteerHint'],['slow','touchSlow'],['touchPinch','touchRange']]
       manual(trip||surface||boarding||wrecked?[]:gestures.map(([key,label])=>[tr(key),label]))
-   }else if(diving)manual([['A / D / ↑ / ↓','steerKey'],['W / S','accelerate'],['C','cockpit'],['R','stormRise'],['Enter','skipApproach']])
-   else if(atlas)manual([['V','earthAtlas'],['C','placeSwitch'],['1 – 3 / N','placeNext'],['B','placeCamera'],['WASD','Walk'],['H','lightingKey'],['R','placeHome'],['Esc / P','pauseKey']])
+   }else if(diving)manual([['A / D / ↑ / ↓','steerKey'],['W / S','accelerate'],['C','cockpit'],['Y','eventsMenu'],['R','stormRise'],['Enter','skipApproach']])
+   else if(atlas)manual([['V','earthAtlas'],['I','placeInside'],['C','placeSwitch'],['1 – 3 / N','placeNext'],['B','placeCamera'],['WASD','Walk'],['H','lightingKey'],['R','placeHome'],['Esc / P','pauseKey']])
    else manual(earth?[['V','earthAtlas'],...surfaceKeys]:surface?surfaceKeys:trip?transit:remote?remoteKeys:rows)
    $('p-desc').textContent=atlas?tr('placeHelp'):diving?tr('stormHelp'):trip?tr('helpJump',tr(trip.target.name)):tr(surface?'helpSurface':remote?'helpRemote':'helpFlight')
    $('p-title').textContent=tr(wrecked?'wreck':boarding?'boardPaused':surface?'surfacePaused':'paused')

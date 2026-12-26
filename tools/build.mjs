@@ -10,6 +10,13 @@ import {Script} from 'node:vm'
 import {build} from 'esbuild'
 import {root, restore, prepareResources, embed, verifyResources, resources} from './assets.mjs'
 import {destinations} from '../src/earth-catalog.js'
+import {elevations} from '../src/earth-elevations.js'
+// Local file users import inert modules. The web build delivers a separate
+// file for each interior so an exterior visit does not fetch its geometry.
+const recipes=destinations.flatMap(({id,category})=>[
+ {id,file:'site-'+id},
+ ...category==='heritage'?[{id:'inside'+id,file:'room-'+id}]:[]
+])
 
 const read = file => readFileSync(join(root, file), 'utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n')
 const project = 'https://github.com/yoshikizh/Veylora-Rift'
@@ -28,6 +35,10 @@ function credits(version) {
     'https://creativecommons.org/licenses/by/4.0/',
     'Rock Face 03, photography Dario Barresi, processing Rico Cilliers. CC0.',
     'https://polyhaven.com/a/rock_face_03',
+    'Relief grids adapted from Mapzen Terrain Tiles. Cropped, rotated and resampled.',
+    'SRTM and 3DEP courtesy of the US Geological Survey. Norway © Kartverket, CC BY 4.0.',
+    'https://creativecommons.org/licenses/by/4.0/ https://registry.opendata.aws/terrain-tiles/',
+    'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
     'Earth atlas scans and leaf masks, Poly Haven, CC0. https://polyhaven.com/license',
     'Amal Kumar: https://polyhaven.com/a/brick_wall_08',
     'Dimitrios Savva, Rico Cilliers: https://polyhaven.com/a/stone_brick_wall_001',
@@ -83,8 +94,8 @@ export function checkPage(html, version, inputs) {
   assert(!html.includes(root) && !html.includes('file:///'))
   assert.equal((html.match(/type="application\/octet-stream"/g) || []).length, resources.length)
   verifyResources(html, inputs)
-  assert.equal((html.match(/type="application\/x-veylora-site"/g)||[]).length,destinations.length)
-  for(const {id} of destinations)assert(html.includes('id="vr-site-'+id+'"'))
+  assert.equal((html.match(/type="application\/x-veylora-site"/g)||[]).length,recipes.length)
+  for(const {id} of recipes)assert(html.includes('id="vr-site-'+id+'"'))
   const script = html.match(/<script>([\s\S]+?)<\/script>/)
   assert(script && html.indexOf('<script>') === html.lastIndexOf('<script>'))
   assert(script[1].includes('// src/main.js') && script[1].includes('function readResources('))
@@ -113,11 +124,12 @@ export async function buildPage(version = JSON.parse(read('package.json')).versi
   const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')
   // Model recipes are inert in the offline document and independent files
   // on HTTP. Import only a selected recipe, without bundling Three.js twice.
-  const places=destinations.map(({id})=>{
+  const places=recipes.map(({id,file})=>{
     assert(/^[a-z]+$/.test(id))
-    const source=read('src/site-'+id+'.js')
+    const source=read('src/'+file+'.js')
+       +(elevations[id]?'\nexport const elevation='+JSON.stringify(elevations[id])+'\n':'')
     assert(!/<\/script/i.test(source)&&source.includes('export function build(g)'))
-    new Script(source.replace(/^export /gm,''),{filename:'site-'+id+'.js'})
+    new Script(source.replace(/^export /gm,''),{filename:file+'.js'})
     return '<script id="vr-site-'+id+'" type="application/x-veylora-site">'+source+'</script>'
   }).join('\n')
   const css = ['ui', 'flight', 'landing', 'navigation', 'mobile', 'wonders', 'earth'].map(n => read('src/' + n + '.css')).join('\n')
@@ -177,7 +189,7 @@ async function webPage(source) {
   html=html.replace(/(<script id="vr-site-[a-z]+" type="application\/x-veylora-site")>([\s\S]*?)<\/script>/g,
     (_,tag,source)=>tag+' data-url="'+save(Buffer.from(source),'js')+'"></script>')
   const locations=[...html.matchAll(/<script id="vr-site-([a-z]+)" type="application\/x-veylora-site" data-url="(assets\/[a-f0-9]{20}\.js)"><\/script>/g)]
-  assert.deepEqual(locations.map(m=>m[1]),destinations.map(p=>p.id),'Expected one deferred URL per destination')
+  assert.deepEqual(locations.map(m=>m[1]),recipes.map(p=>p.id),'Expected one deferred URL per scene')
   writeFileSync(join(dir,'index.html'),html)
   console.log('Web build',dir,'Mobile HTML and models',((Buffer.byteLength(html)+initial)/1048576).toFixed(2),'MiB')
 }

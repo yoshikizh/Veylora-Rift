@@ -1,3 +1,4 @@
+// https://australian.museum/get-involved/amri/lirs/great-barrier-reef/
 export const config={
  sky:0x1683a8,haze:0x086883,clouds:.38,soil:0x245e5e,fog:.031,sea:true,radius:38,focus:[0,0,0],sun:[-.46,.9,-.2],
  views:[[-3,4.76,15,1,1.86,-3,56],[8,2.36,3,1,1.27,-6,59],[-8,8,-7,0,.4,1,61]],
@@ -77,6 +78,27 @@ export function build(g){
           branch(0,0,0,r*.53,.071*r,g.mobile?3:5)
        })
     }
+ }
+ // Folds in both valves continue into the reef clam's exposed mantle.
+ // Iridescent flecks concentrate on its margin. No flat cards under water.
+ for(const [x,z,scale,yaw] of [[1.47,5.83,1.12,.47],[-1.6,2.37,1.34,-.76],[1.15,-2.134,.71,1.77],[-1.58,-6.07,.831,-1.1]]){
+    g.loc(x,ground(x,z)-.043,z,yaw,()=>{
+       for(const sign of [-1,1]){
+          const lip=u=>.5+.5*cos(11*PI*u+sign*.43)
+          g.patch(56,14,(u,v)=>{
+             const r=.06+.94*sin(PI*u)**.56,q=lip(u)
+             const y=.49*r*v+.138*q*v*v,d=r*(.11+.25*sin(v*PI*.88)+q*.123*v)
+             return [u*1.36-.68,y,sign*d,blend(0x82735f,0xe8dfc8,q*.54+.417*v)]
+          },'coral',sign<0)
+          g.patch(96,18,(u,v)=>{
+             const q=lip(u),r=.06+.94*sin(PI*u)**.56
+             const y=r*(.42+.146*sin(.74*PI*v))+.152*q+.041*cos(11*PI*u+v)
+             const spot=noise(76*u,24*v)
+             const pigment=blend(0x172141,0x12a9ad,s(spot+.26*sin(6*v),.23,.894))
+             return [u*1.36-.68,y,sign*r*(.012+v*(.265+q*.135)),blend(pigment,0x8fffb9,s(spot,.68,.92)*v)]
+          },'ice',sign<0)
+       }
+    },scale)
  }
  // The school shares scales, a forked tail, dorsal and paired rowing fins.
  const n=g.mobile?71:153,ob=new T.Object3D()
