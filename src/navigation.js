@@ -10,7 +10,7 @@ const svg=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke
 const logo=svg('<ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-27 12 12)"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="6" r="1.75" fill="currentColor"/>')
 const vortex=svg('<path d="M1 12C6-1 22 3 19 12S5 22 5 13 17 7 15 13 8 13 11 12M23 12c-4 12-20 11-21 2"/>')
 const sunIcon=svg('<circle cx="12" cy="12" r="5"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>')
-export function navigation(sim,cam,{jump,toSol,flyby,land,chart,skip,sun,belt,nadir:guide}){
+export function navigation(sim,cam,{jump,toSol,flyby,beginDive,land,chart,skip,sun,belt,nadir:guide}){
  const panel=by('flight')
  by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="system-map" data-tip="map" data-shortcut="V">'+logo+'<span></span><kbd>V</kbd></button>')
  by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="f-sun">'+sunIcon+'<span></span><kbd>U</kbd></button>')
@@ -211,7 +211,14 @@ export function navigation(sim,cam,{jump,toSol,flyby,land,chart,skip,sun,belt,na
        const sub=id===2?tr(b.giant?'cloudPass':'land')+' · '+b.au.toFixed(2)+' AU':tr('orbits',tr(b.orbit.parent.name))
        row.innerHTML='<i></i><b>'+tr(b.name)+'</b><small>'+sub+'</small><em>'+(id===1?dist(b.centre.distanceTo(sim.pos)):(j+1)+' ↗')+'</em>'
        if(id!==1)row.onclick=b.giant?()=>flyby(j):()=>land(j)
-       items.append(row)
+       if(b.giant){
+          const group=document.createElement('div'),enter=document.createElement('button')
+          group.className='giant-row';enter.className='storm-launch'
+          enter.textContent=tr('stormEnter')
+          enter.setAttribute('aria-label',tr(b.name)+' · '+tr('stormEnter'))
+          enter.onclick=()=>beginDive(j)
+          group.append(row,enter);items.append(group)
+       }else items.append(row)
        if(!id&&j===1){
           const orbit=row.cloneNode(true)
           put(orbit.querySelector('small'),tr('ringFly'));put(orbit.querySelector('em'),'I ↗')

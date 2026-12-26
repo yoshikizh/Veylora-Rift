@@ -5,6 +5,7 @@ import {photonTable} from '../src/black-hole.js'
 import {horizonAt,blackoutAt,restoreAt} from '../src/nadir.js'
 import {systems,home,other,nadir,locate,gateEntry,systemSolids,gateRoute,exitPoint,observationRadius,
         systemScale,solarGap,solarLimit,solarWarning,maxSpeed,cruiseSpeed,flightRadius,spaceFar} from '../src/systems.js'
+import {GiantDive} from '../src/giant-dive.js'
 import {SolarApproach,CloudPass} from '../src/solar.js'
 import {RingFlight} from '../src/rings.js'
 import {energyField,clearance,standoff,warningRange} from '../src/barrier.js'
@@ -94,13 +95,27 @@ const sim=new FlightDynamics(obstacles(rocks()))
      assert(solarGap(craft)>=0)
    }
    assert(flyby.done)
+   for(const early of [false,true]){
+     const dive=new GiantDive(craft,giant)
+     if(early)dive.skip()
+     let inside=false
+     for(let j=0;j<260&&!dive.done;j++){
+       dive.step(craft,.25,{yaw:.4,boost:true})
+       assert(craft.pos.toArray().every(Number.isFinite)&&Math.abs(craft.renderQ.length()-1)<1e-5)
+       if(dive.cover===1)inside=true
+       if(craft.pos.distanceTo(giant.centre)<giant.r*1.03)assert.equal(dive.cover,1)
+       if(early&&inside)dive.ascend()
+     }
+     assert(inside&&dive.done&&craft.vel.length()===0&&dive.cover===0)
+     assert(craft.pos.distanceTo(giant.centre)>giant.r*1.09)
+   }
    craft.pos.copy(giant.centre).add(new V(0,0,giant.r))
    craft.update(.02,{pitch:0,roll:0,yaw:0,accel:1,lift:0})
    assert(craft.pos.distanceTo(giant.centre)>=giant.r*1.09-.001)
    assert.equal(craft.shield,100)
  }
  jump(sol.gate)
- console.log('Sol: moon catalog, return gate, four landings, four cloud passes and pressure floor OK')
+ console.log('Sol: moon catalog, return gate, four landings, four cloud passes, atmospheric dives, climb-outs and pressure floor OK')
 }
 if(process.argv.includes('--sol'))process.exit(0)
 assert.equal(systemScale,10)

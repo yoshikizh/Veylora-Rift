@@ -25,13 +25,13 @@ export function readResources() {
     models: [0, 1].map(read),
     rocks: [2, 3, 4].map(read),
     cabin: [5, 6, 7].map(read),
-    infallSound: read(8), earth: read(9)
+    infallSound: read(8), earth: [9,10,11,12].map(read)
   }
 }
 
 // Preserve the same texture objects in uniforms and cloned materials while
 // streaming. A flat normal and neutral ARM keep the lighting valid meanwhile.
-export function surfaceMaps(images,setup){
+export function surfaceMaps(images,setup,mobileSide=1024){
  const maps=images.map((_,i)=>{
     const c=document.createElement('canvas');c.width=c.height=1
     const ctx=c.getContext('2d')
@@ -49,8 +49,8 @@ export function surfaceMaps(images,setup){
        try{
           const image=new Image();image.src=url;await image.decode()
           let source=image
-          if(quality.mobile&&Math.max(image.width,image.height)>1024){
-             const k=1024/Math.max(image.width,image.height)
+          if(quality.mobile&&Math.max(image.width,image.height)>mobileSide){
+             const k=mobileSide/Math.max(image.width,image.height)
              source=document.createElement('canvas')
              source.width=Math.round(image.width*k);source.height=Math.round(image.height*k)
              source.getContext('2d').drawImage(image,0,0,source.width,source.height)

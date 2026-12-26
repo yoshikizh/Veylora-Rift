@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.38**　·　Three.js / WebGL 2　·　三星系飞行　·　八处可步行的着陆区
+**开发版 v0.1.39**　·　Three.js / WebGL 2　·　三星系飞行　·　八处可步行的着陆区
 
 从驾驶舱望出去，虫洞里那颗蓝白色恒星属于另一个星系。你可以在球面外刹停，看背景星光沿边缘弯曲，也可以直接飞进去。返航后，试着穿过沧澜星的云层，把星鸢号停在潮汐海岸。
 
@@ -55,7 +55,7 @@
 
 从联合展示或暂停菜单进入 **宇宙奇观**，可选恒星近观、星环穿行、海岸着陆、虫洞穿梭、黑洞深潜、极光观测，也可选 **太阳系** 穿越第二个虫洞，选 **地球** 直达加井岛，或在羲和星系四站连播。接近时点 **手动接管**，或在可操控航段直接转向。虫洞内部、跨过黑洞视界后和着陆演出由系统控制。到达后可重玩、换目的地，或关闭操作条继续自由探索。
 
-**分享路线**　在 **宇宙奇观** 点 **分享** 后选路线，或在到达后直接分享。链接会静音启动，点扬声器开启声音。游戏网址末尾可加 `?experience=star`、`?experience=rings`、`?experience=landing`、`?experience=wormhole`、`?experience=blackhole`、`?experience=aurora`、`?experience=solar`、`?experience=earth` 或 `?experience=tour`。无参数或参数无效时打开展示页。离线文件仅提供参数，不会发送本机路径。
+**分享路线**　在 **宇宙奇观** 点 **分享** 后选路线，或在到达后直接分享。链接会静音启动，点扬声器开启声音。游戏网址末尾可加 `?experience=star`、`?experience=rings`、`?experience=landing`、`?experience=wormhole`、`?experience=blackhole`、`?experience=aurora`、`?experience=solar`、`?experience=earth`、`?experience=jupiter`、`?experience=saturn`、`?experience=uranus`、`?experience=neptune` 或 `?experience=tour`。无参数或参数无效时打开展示页。离线文件仅提供参数，不会发送本机路径。
 
 **手机试玩**　电脑装有 Node.js 22 或更高版本时，Windows 双击 `tools/preview.cmd`，也可运行 `node tools/preview.mjs --lan`。在同一可信局域网内，用手机打开窗口中显示的网址。优先使用当前版本网页包，没有时使用单文件版。直达网址末尾追加 `&perf=1` 可显示帧率。关闭窗口即停止服务。
 
@@ -70,7 +70,11 @@
 | **5 / 6** | 木星 / 土星 | 掠过条带状云层，或从云顶上方眺望土星环。 |
 | **7 / 8** | 天王星 / 海王星 | 靠近倾斜的行星环，或沿深蓝色云顶飞行。 |
 
-按 **L** 可查看四颗类地行星的着陆点。落地后按 **E** 下船、**R** 自动返船、**T** 起飞。四颗巨行星没有可供着陆的固体表面，近飞时可随时转向接管，气压保护会阻止飞船继续下沉。
+按 **L** 可查看四颗类地行星的着陆点。落地后按 **E** 下船、**R** 自动返船、**T** 起飞。四颗巨行星没有可供着陆的固体表面，近飞时可随时转向接管，自由飞行时气压保护会阻止飞船继续下沉。
+
+**潜入巨行星大气**　在星图中选择 **潜入大气**，或在近飞时按 **K**。也可以在 **宇宙奇观** 里直接选一颗巨行星。木星航线从大红斑上方进入雷暴云层，土星穿过北极六边形急流，天王星潜入青绿色雾层，海王星掠过暗斑周围的高速亮云。
+
+按 **Enter** 可跳过接近航段。拖动或按方向键在云间操纵，按 **C** 切换驾驶舱，按 **R** 可提前爬升。约 47 秒后飞船会自动返回云顶上方。云层内部景象、气压和风速均为游戏模拟。
 
 展开星图中的卫星目录可查看 456 颗天然卫星，其中 21 颗有更细致的模型。太阳系的卫星仅供观测。游戏压缩了轨道距离和时间，调整了天体相对大小和初始位置。各着陆点以真实地点为原型，采用小范围场景。
 
@@ -158,6 +162,7 @@ npm run build
 | 启动页、展台与版本标识 | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
 | 界面语言与译文 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | 飞行手感和驾驶舱 | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
+| 巨行星大气 | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) |
 | 赤霞星环和引导航线 | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | 轨道、虫洞、光速航行和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
@@ -168,7 +173,9 @@ npm run build
 
 ## 使用许可
 
-- **地球影像**取自 NASA 地球观测站的 [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/) 2004 年 7 月影像，已缩小用于离线版。卫星名称和轨道数据来自 NASA/JPL [卫星发现名录](https://ssd.jpl.nasa.gov/sats/discovery.html)和[平均轨道根数表](https://ssd.jpl.nasa.gov/sats/elem/)。
+- **地球昼夜影像**来自 NASA 地球观测站的 [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/)（2004 年 7 月，Reto Stöckli，NASA GSFC）和 [Black Marble](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/)（2016 年）。
+- **地球云层与海面反光**采用 [Solar System Scope](https://www.solarsystemscope.com/textures/) 的 Earth Clouds 和 Earth Specular Map（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。贴图经重采样并转换为灰度 JPEG，用于动态云层、云影和海面高光。
+- 卫星名称和轨道数据来自 NASA/JPL [卫星发现名录](https://ssd.jpl.nasa.gov/sats/discovery.html)和[平均轨道根数表](https://ssd.jpl.nasa.gov/sats/elem/)。
 - **自有程序代码** © 2026 yoshikizh，采用 [MIT License](LICENSE)。
 - **自有美术资产** 包括模型、角色动画和原创贴图，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。复用时请标注作者、作品和许可链接，说明做过的修改。署名可写为 [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
 - **寂渊航段的船体音效** 使用 OpenAI Sound 制作，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。

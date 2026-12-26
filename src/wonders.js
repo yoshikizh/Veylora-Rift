@@ -1,3 +1,4 @@
+import {stormNames,stormRoutes} from './giant-dive.js'
 import {bindUI,tr} from './i18n.js'
 import {routeLink,shareRoute} from './sharing.js'
 
@@ -10,6 +11,7 @@ export const routes=[
  ['aurora','wonderIce','霜月'],
  ['solar','Sol','solRoute'],
  ['earth','Earth','Jiajing'],
+ ...['Jupiter','Saturn','Uranus','Neptune'].map((name,i)=>[stormRoutes[i],name,stormNames[i]]),
  ['tour','tour','wonderSurvey']
 ]
 
@@ -34,7 +36,7 @@ export function wonders({play,pause,take}){
     </div>
     <div class="wonder-grid">${routes.map(([id,title,sub],i)=>`
       <button data-route="${id}" class="w-card w-${id}">
-        <i aria-hidden="true"></i><small>0${i+1}</small>
+        <i aria-hidden="true"></i><small>${String(i+1).padStart(2,'0')}</small>
         <strong data-t="${title}"></strong><span data-t="${sub}"></span>
       </button>`).join('')}</div>`
  document.body.append(dialog)

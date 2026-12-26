@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.38** · Three.js / WebGL 2 · 3 つの恒星系と 8 つの着陸地点
+**開発版 v0.1.39** · Three.js / WebGL 2 · 3 つの恒星系と 8 つの着陸地点
 
 宇宙船 KITE-07 で球状のワームホールに近づき、手前で機体を止めてみてください。縁に沿って星の光が曲がり、球の中には別の恒星系の青白い太陽が見えます。帰りは蒼い海が広がる「滄瀾星」に降り立ち、海岸と氷の衛星「霜月」でジャンプの滞空時間を比べてみましょう。
 
@@ -55,7 +55,7 @@ WebGL 2 対応ブラウザでゲームを開き、**「エンジン始動」** �
 
 全体表示または一時停止メニューの **「宇宙の絶景」** から、恒星、環、海岸、ワームホール、ブラックホール、オーロラを選べます。**「太陽系」** を選ぶともう一つのワームホールを通り、**「地球」** を選ぶと加井島に直行します。羲和星系の 4 地点を巡るコースもあります。接近中に **「手動操縦」** を押すか、操縦できる区間で機首を動かすと引き継げます。ワームホール内部、事象の地平面通過後、着陸中は自動で進みます。到着後は再生、目的地変更、自由探索を選べます。
 
-**コースを共有**　**「宇宙の絶景」** の **「共有」** をタップしてコースを選びます。到着後にも共有できます。リンクを開くと無音で出発します。スピーカーをタップすると音が出ます。ゲーム URL の末尾に `?experience=star`、`?experience=rings`、`?experience=landing`、`?experience=wormhole`、`?experience=blackhole`、`?experience=aurora`、`?experience=solar`、`?experience=earth`、`?experience=tour` を指定できます。未指定または無効な場合は展示画面を開きます。単体版では末尾のパラメータだけを表示します。
+**コースを共有**　**「宇宙の絶景」** の **「共有」** をタップしてコースを選びます。到着後にも共有できます。リンクを開くと無音で出発します。スピーカーをタップすると音が出ます。ゲーム URL の末尾に `?experience=star`、`?experience=rings`、`?experience=landing`、`?experience=wormhole`、`?experience=blackhole`、`?experience=aurora`、`?experience=solar`、`?experience=earth`、`?experience=jupiter`、`?experience=saturn`、`?experience=uranus`、`?experience=neptune`、`?experience=tour` を指定できます。未指定または無効な場合は展示画面を開きます。単体版では末尾のパラメータだけを表示します。
 
 **スマートフォンで確認**　Node.js 22 以降で Windows の `tools/preview.cmd` をダブルクリックするか、`node tools/preview.mjs --lan` を実行します。同じ信頼できるネットワーク内の端末で表示された URL を開きます。Web 版があれば優先し、なければ単体版を配信します。コースの URL に `&perf=1` を追加すると FPS を表示します。ウィンドウを閉じると配信を終了します。
 
@@ -70,7 +70,11 @@ WebGL 2 対応ブラウザでゲームを開き、**「エンジン始動」** �
 | **5 / 6** | 木星 / 土星 | 縞模様の雲をかすめ、雲の上から土星の環を眺めます。 |
 | **7 / 8** | 天王星 / 海王星 | 大きく傾いた環に近づいたり、青い雲の上を飛んだりできます。 |
 
-**L** で岩石惑星の着陸先を選び、着陸後は **E** で船外へ、**R** で自動帰還、**T** で離陸します。巨大惑星には着陸できる固体の地表がありません。接近観測中は機首を動かすと手動操縦に切り替わります。雲頂付近では気圧に応じて降下が制限されます。
+**L** で岩石惑星の着陸先を選び、着陸後は **E** で船外へ、**R** で自動帰還、**T** で離陸します。巨大惑星には着陸できる固体の地表がありません。接近観測中は機首を動かすと手動操縦に切り替わります。通常飛行では気圧保護が働きます。
+
+**巨大惑星の大気に突入**　星図で **「突入」** を選ぶか、接近観測中に **K** を押します。**「宇宙の絶景」** からも各惑星へ直行できます。木星の大赤斑と雷雲、土星の北極の六角形、天王星の青緑の霞、海王星の暗い渦と白雲を体験できます。
+
+**Enter** で接近を省略し、ドラッグまたは矢印キーで雲の間を操縦します。**C** で操縦席に切り替え、**R** で早めに離脱できます。約 47 秒で自動的に雲の上へ戻ります。雲の内部、気圧、風速はゲーム用のシミュレーションです。
 
 星図で衛星一覧を開くと、456 個の衛星を確認できます。うち 21 個はより細かく描いています。太陽系の衛星は観測専用です。飛行を楽しめるように軌道の距離と時間を縮め、天体の大きさの比率と初期位置を調整しました。着陸地点は実在の場所をもとにした小さな探索エリアです。
 
@@ -158,6 +162,7 @@ Web 配信用には ImageMagick を用意し、単体版のビルド後に `node
 | スタート画面、モデル表示、バージョン表示 | [src/main.js](src/main.js) · [src/index.html](src/index.html) · [src/ui.css](src/ui.css) |
 | 表示言語と翻訳 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | 操縦とコックピット | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
+| 巨大惑星の大気 | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) |
 | 赤霞星の環と自動飛行 | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | 軌道、ワームホール、光速航行、シールド | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | ブラックホール、飛行、計器 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
@@ -168,7 +173,9 @@ Web 配信用には ImageMagick を用意し、単体版のビルド後に `node
 
 ## ライセンス
 
-- **地球の画像**には NASA Earth Observatory の [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/) の 2004 年 7 月の画像を縮小して使用しています。衛星名と軌道データは NASA/JPL の[衛星発見記録](https://ssd.jpl.nasa.gov/sats/discovery.html)と[平均軌道要素](https://ssd.jpl.nasa.gov/sats/elem/)に基づいています。
+- **地球の昼夜**　NASA Earth Observatory の [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/)（2004 年 7 月、Reto Stöckli、NASA GSFC）と [Black Marble](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/)（2016 年）を使用しています。
+- **地球の雲と海面反射**　[Solar System Scope](https://www.solarsystemscope.com/textures/) の Earth Clouds と Earth Specular Map（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）を解像度調整後にグレースケール JPEG に変換し、雲の移動や影、海面の光に使用しています。
+- 衛星名と軌道データは NASA/JPL の[衛星発見記録](https://ssd.jpl.nasa.gov/sats/discovery.html)と[平均軌道要素](https://ssd.jpl.nasa.gov/sats/elem/)に基づいています。
 - **独自のプログラムコード** © 2026 yoshikizh。[MIT ライセンス](LICENSE) で公開しています。
 - **オリジナルの美術素材**（モデル、キャラクターアニメーション、自作テクスチャ）は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開しています。再利用の際は作者名、作品名、ライセンスへのリンクを記載し、変更した場合はその旨を明記してください。クレジット表記例は「[Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)」です。
 - **寂淵での船体の効果音** は OpenAI Sound で制作し、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開しています。

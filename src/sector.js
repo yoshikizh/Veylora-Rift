@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {stormSky} from './storm-sky.js'
 import {quality} from './quality.js'
 import {ringNormal,innerRing,outerRing} from './rings.js'
 import {ringField,ringProfile} from './ring-field.js'
@@ -558,7 +559,8 @@ export function sector(scene,asteroids,renderer,cam){
     fragmentShader:'varying float alpha;void main(){gl_FragColor=vec4(.59,.84,1.,alpha);}'
  }))
  lines.frustumCulled=false;scene.add(lines)
- return (sim,dt,inFlight,jump=null,heat=0)=>{
+ let storm
+ return (sim,dt,inFlight,jump=null,heat=0,dive=null)=>{
    time.value+=dt
    const index=sim.system,transit=jump?.inTransit
    if(!transit){
@@ -612,7 +614,7 @@ export function sector(scene,asteroids,renderer,cam){
    streaks(jump?.light,destination,jump?.origin===0,renderer)
    spokes.rotation.z+=dt*.063
    gates.forEach((g,i)=>{g.visible=inFlight&&!jump&&i===sim.checkpoint;g.rotation.z+=dt*.065})
-   lines.visible=inFlight&&!transit
+   lines.visible=inFlight&&!transit&&(!dive||dive.approaching)
    lines.material.uniforms.pos.value.copy(sim.pos)
    lines.material.uniforms.speed.value.copy(sim.vel).clampLength(0,450).multiplyScalar((1.-.94*heat)*(1-.97*sim.well.glow))
    lines.material.uniforms.boost.value=sim.boost
@@ -621,7 +623,14 @@ export function sector(scene,asteroids,renderer,cam){
    // away, then restore the centimetre-scale near plane inside the cabin.
    const near=cam.near
    cam.near=12;cam.updateProjectionMatrix()
-   try{renderer.render(skyPass,cam)}finally{cam.near=near;cam.updateProjectionMatrix()}
+   try{
+      if(dive?.cover===1)renderer.clear()
+      else renderer.render(skyPass,cam)
+   }finally{cam.near=near;cam.updateProjectionMatrix()}
+   if(dive?.cover>0){
+      storm??=stormSky(renderer,noise)
+      storm(dive,cam)
+   }
    renderer.clearDepth()
    renderer.autoClear=false
    try{renderer.render(scene,cam)}finally{renderer.autoClear=true}

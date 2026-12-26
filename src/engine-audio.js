@@ -58,6 +58,17 @@ export class EngineAudio{
  }
  cue(name){
    const c=this.ctx;if(!c||!this.enabled)return
+   if(name==='thunder'){
+     const src=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain()
+     const t=c.currentTime+.24
+     src.buffer=this.buffer
+     filter.type='lowpass';filter.frequency.setValueAtTime(430,t)
+     filter.frequency.exponentialRampToValueAtTime(78,t+1.4)
+     gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(1.28,t+.056)
+     gain.gain.exponentialRampToValueAtTime(.004,t+1.92)
+     src.connect(filter).connect(gain).connect(this.main);src.start(t);src.stop(t+1.96)
+     return
+   }
    const tone=(delay,a,b,len,volume)=>{
       const t=c.currentTime+delay
       const o=c.createOscillator(),v=c.createGain()

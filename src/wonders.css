@@ -8,7 +8,7 @@
   color:#f0faff; width:min(690px,94vw); max-width:100%;
   max-height:calc(100dvh - 2 * max(14px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
   border:1px solid #a5d4ff45; border-radius:25px; padding:clamp(16px,3vw,28px);
-  background:linear-gradient(150deg,#142c43,#071421 67%); overscroll-behavior:contain;
+  background:linear-gradient(150deg,#142c43,#071421 67%); overscroll-behavior:contain; overflow-y:auto;
   box-shadow:0 25px 90px #0009; touch-action:pan-y;
 }
 #wonders::backdrop {background:#000913c7;backdrop-filter:blur(8px)}
@@ -57,6 +57,16 @@
 .w-solar i:after{inset:-20% -162%;border-color:#84defc77}
 .w-earth {--hue:#8ce5ff}
 .w-earth i {background:radial-gradient(ellipse at 32% 20%,#c9efce7f,transparent 40%),radial-gradient(ellipse at 72% 37%,#5e8455 15%,transparent 24%),radial-gradient(ellipse at 21% 59%,#76974d 11%,transparent 20%),#176dbc;box-shadow:inset -9px -6px 9px #071329,0 0 10px #388ff7}
+.w-jupiter {--hue:#ffb187}
+.w-saturn {--hue:#ffe194}
+.w-uranus {--hue:#81ffe9}
+.w-neptune {--hue:#94acff}
+:is(.w-jupiter,.w-saturn,.w-uranus,.w-neptune) i {box-shadow:inset -9px -6px 12px #071728ed,inset 2px 1px 3px #fff8,0 0 14px color-mix(in srgb,var(--hue) 48%,transparent)}
+.w-jupiter i {background:radial-gradient(ellipse 21% 12% at 37% 69%,#8c2915,#c54422 63%,#f3c697 85%,transparent),repeating-linear-gradient(5deg,#efc9a7,#b56a47 13%,#8d4022 20%,#ffdfaa 25%,#efc9a7 33%)}
+.w-saturn i {background:repeating-linear-gradient(16deg,#e7ba6c,#fbe6b1 14%,#cba15e 20%)}
+.w-saturn i::after {content:'';position:absolute;inset:26% -39%;border:4px double #fdd28fbf;border-radius:50%;transform:rotate(-16deg)}
+.w-uranus i {background:linear-gradient(125deg,#e3ffff,#65d1cf 37%,#3599b8 73%)}
+.w-neptune i {background:radial-gradient(ellipse 18% 10% at 41% 57%,#0e1c4c 15%,transparent),repeating-linear-gradient(-12deg,#1b3d94,#4783ed 20%,#a5ceff 25%,#4774d6 28%)}
 .w-tour {grid-column:1/-1;height:auto;min-height:63px;padding-left:59px;justify-content:center;--hue:#83deff}
 .w-tour i {display:none}
 .w-tour small {top:50%;transform:translateY(-50%)}

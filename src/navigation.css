@@ -94,6 +94,24 @@
 #flight #sol-jump:hover{background:#135361}
 #flight.sol-space .map-row{height:clamp(39px,5.7vh,54px)}
 #flight.sol-space .map-row small{letter-spacing:0}
+.giant-row{display:flex;align-items:center;gap:6px}
+#flight .giant-row .map-row{min-width:0;flex:1;gap:6px}
+#flight .giant-row .map-row b{font-size:clamp(12px,1.35vw,15px)}
+#flight .storm-launch,#flight #f-bottom #f-dive{background:#452711e8;color:#ffcf9d;border:1px solid #f6b76a88}
+#flight .storm-launch{padding:0 10px;font-size:12px;border-radius:9px;flex-shrink:0;height:35px}
+#flight .storm-launch:hover,#flight #f-bottom #f-dive:hover{background:#844224}
+#flight #f-bottom #f-climb,#flight.diving #f-arrive{color:#b4f3ff;background:#092735d9;border:1px solid #70ebfd85}
+#flight #f-climb:disabled{opacity:.58}
+#flight.diving #f-distance{display:block;margin:0 0 7px;line-height:1.35}
+.handheld #flight.diving #f-distance{font-size:11px}
+#flight.diving #f-arrive{display:flex;margin-top:9px;font-size:12px;height:32px;padding:0 12px}
+#flight :is(#f-climb,#f-dive) kbd{font:600 11px Consolas;border:1px solid #ffd9ae66;padding:1px 4px;border-radius:4px}
+#flight.diving :is(#f-land,#f-sun,#f-jump,#system-map,#sky-tags,#field-warning,#f-guide,#damage),
+#flight.storm-ready #f-land,#flight:is(.exploring,.jumping,.boarding) :is(#f-dive,#f-climb),
+#flight :is(#f-dive,#f-climb,#f-arrive)[hidden]{display:none!important}
+.handheld #flight .storm-launch{min-height:39px}
+@media(max-width:980px){#flight .giant-row small{font-size:10px}#flight .storm-launch{padding:0 7px}}
+@media(max-width:385px){#flight .giant-row small{display:none}}
 #moon-atlas{margin:.65rem 0;font-size:14px;color:#b8dcff;touch-action:pan-y}
 #moon-atlas summary{padding:9px 5px;cursor:pointer}
 #moon-atlas>summary{border-block:1px solid #7aa5c949;color:#93eadb}

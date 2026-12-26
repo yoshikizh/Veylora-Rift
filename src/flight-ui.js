@@ -39,6 +39,8 @@ export function instruments(){
      <div class="f-meter"><i id="f-energy"></i></div>
    </div>
    <div id="f-bottom"><button id="f-assist" class="glass" data-tip="assist" data-shortcut="G"><span></span></button>
+   <button id="f-dive" class="glass" hidden><span data-t="stormEnter"></span><kbd>K</kbd></button>
+   <button id="f-climb" class="glass" hidden><span data-t="stormRise"></span><kbd>R</kbd></button>
    <button id="f-hint" class="glass" data-t="controls"></button></div>
    <div class="touch-keys glass">
     <button data-hold="KeyW"><span data-t="accelerate"></span><kbd>W</kbd></button>
@@ -173,17 +175,18 @@ export function instruments(){
    $('f-toast').hidden=true;toastTime=0
    panel.classList.remove('cockpit')
  }
- function pause(p,wrecked,boarding,surface=false,remote=false,trip=null){
+ function pause(p,wrecked,boarding,surface=false,remote=false,trip=null,diving=false){
    $('f-menu').hidden=!p
-   menuArgs=p?[p,wrecked,boarding,surface,remote,trip]:null
+   menuArgs=p?[p,wrecked,boarding,surface,remote,trip,diving]:null
    if(!p)return
    const transit=[['J','cancelApproach'],['Enter','skipJump'],['P','resume']]
    const remoteKeys=[['B','bhKey'],['K','bhDive'],['R','bhEscape'],...rows.filter(([code])=>!['O','G','L','U','1 / 2 / 3 / 4'].includes(code))]
    if(handheld.matches){
       const gestures=[['drag','steerKey'],['accelerate','touchCruise'],['touchSteer','touchSteerHint'],['slow','touchSlow'],['touchPinch','touchRange']]
       manual(trip||surface||boarding||wrecked?[]:gestures.map(([key,label])=>[tr(key),label]))
-   }else manual(surface?surfaceKeys:trip?transit:remote===2?[['5 – 8','cloudPass'],...rows.filter(([k])=>!['G','O'].includes(k))]:remote?remoteKeys:rows)
-   $('p-desc').textContent=trip?tr('helpJump',tr(trip.target.name)):tr(surface?'helpSurface':remote===2?'solHelp':remote?'helpRemote':'helpFlight')
+   }else if(diving)manual([['A / D / ↑ / ↓','steerKey'],['W / S','accelerate'],['C','cockpit'],['R','stormRise'],['Enter','skipApproach']])
+   else manual(surface?surfaceKeys:trip?transit:remote===2?[['5 – 8','cloudPass'],['K','stormEnter'],...rows.filter(([k])=>!['G','O'].includes(k))]:remote?remoteKeys:rows)
+   $('p-desc').textContent=diving?tr('stormHelp'):trip?tr('helpJump',tr(trip.target.name)):tr(surface?'helpSurface':remote===2?'solHelp':remote?'helpRemote':'helpFlight')
    $('p-title').textContent=tr(wrecked?'wreck':boarding?'boardPaused':surface?'surfacePaused':'paused')
    $('f-resume').hidden=wrecked
    $('f-resume').textContent=tr(boarding?'resumeBoard':surface?'resumeSurface':'resumeFlight')

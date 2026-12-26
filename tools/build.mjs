@@ -26,8 +26,11 @@ function credits(version) {
     'https://creativecommons.org/licenses/by/4.0/',
     'Rock Face 03, photography Dario Barresi, processing Rico Cilliers. CC0.',
     'https://polyhaven.com/a/rock_face_03',
-    'Earth: NASA Earth Observatory, Blue Marble Next Generation (July 2004), Reto Stockli, NASA GSFC. Resized for this release.',
-    'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/',
+    'Earth day: Blue Marble Next Generation, July 2004, Reto Stockli, NASA GSFC. Night: NASA Earth Observatory, Black Marble 2016.',
+    'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/',
+    'https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/',
+    'Earth Clouds and Earth Specular Map by Solar System Scope, CC BY 4.0. Resampled and converted to grayscale JPEG for this simulation.',
+    'https://www.solarsystemscope.com/textures/  https://creativecommons.org/licenses/by/4.0/',
     'Planet and satellite data: NASA/JPL Solar System Dynamics. Compressed simulation, not an ephemeris.',
     'https://ssd.jpl.nasa.gov/sats/discovery.html   https://ssd.jpl.nasa.gov/sats/elem/',
     'Original application code:', license, 'Three.js and bundled Three.js addons:', threeLicense,
@@ -94,11 +97,11 @@ async function webPage(source) {
     writeFileSync(join(dir,name),data)
     return name
   }
-  function reduce(data,format){
+  function reduce(data,format,side=1024){
     if(data.length<65536)return data
     const type=format+':-'
     const result=execFileSync(process.env.MAGICK_BIN||'magick',
-      [type,'-resize','1024x1024>','-strip','-quality','88',type],
+      [type,'-resize',side+'x'+side+'>','-strip','-quality','88',type],
       {input:data,windowsHide:true,maxBuffer:64*1024**2})
     return result.length<data.length?result:data
   }
@@ -117,7 +120,7 @@ async function webPage(source) {
       }
       small=gzipSync(await packModel(model),{level:9})
       initial+=small.length
-    }else if(name.endsWith('.jpg'))small=reduce(data,'jpeg')
+    }else if(name.endsWith('.jpg'))small=reduce(data,'jpeg',name.startsWith('planets/')?2048:1024)
     const url=save(data),mobile=small===data?url:save(small)
     html=html.slice(0,start)+tag+' data-url="'+url+'" data-mobile="'+mobile+'">'+html.slice(end)
   }

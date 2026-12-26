@@ -2,13 +2,15 @@ import * as T from 'three'
 import {surfaceMaps} from './resources.js'
 import {quality} from './quality.js'
 
-let earth
+let earth,ocean,clouds,night
 export let earthRevision=0
 export function loadEarth(read){
- const atlas=surfaceMaps([read],tex=>{
-   tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.RepeatWrapping;tex.anisotropy=4
- })
- earth=atlas.maps[0]
+ const atlas=surfaceMaps(read,(tex,i)=>{
+   tex.colorSpace=i?T.NoColorSpace:T.SRGBColorSpace
+   tex.wrapS=T.RepeatWrapping;tex.anisotropy=4
+   if(i)tex.image.getContext('2d').clearRect(0,0,1,1)
+ },quality.modest?1024:2048)
+ ;[earth,ocean,clouds,night]=atlas.maps
  atlas.load().then(()=>earthRevision++)
 }
 
@@ -39,14 +41,48 @@ float dust(float r,int k){
  return clamp(band*(.91+.075*cos(62.*r)+grooves),0.,1.);
 }
 `
-const surface=`
+const coordinates=`
 uniform vec3 sun,axis;
-uniform int kind;
-uniform sampler2D albedo;
-uniform float time;
+uniform float time,weather;
+uniform sampler2D cloudMap;
 varying vec3 n,eye;
 vec3 tilt(vec3 v){return vec3(v.x,dot(v,axis),dot(v,vec3(0.,-axis.z,axis.y)));}
 vec3 spin(vec3 p,float a){return vec3(p.x*cos(a)-p.z*sin(a),p.y,p.z*cos(a)+p.x*sin(a));}
+// All four mosaics have Greenwich at the centre. Match the meridian
+// used for Hainan and keep mip selection continuous across 180 degrees.
+vec3 atlas(sampler2D layer,vec3 p){
+ vec2 uv=vec2(fract(.5+110.5/360.+atan(p.x,p.z)/6.2831853),.5+asin(clamp(p.y,-1.,1.))/3.14159265);
+ vec2 du=dFdx(uv),dv=dFdy(uv);
+ du.x-=round(du.x);dv.x-=round(dv.x);
+ return textureGrad(layer,uv,du,dv).rgb;
+}
+float clouds(vec3 p){
+ float shear=.018*sin(weather*.024+6.*p.y);
+ return smoothstep(.045,.93,atlas(cloudMap,spin(p,.0011*weather+shear)).r);
+}
+`
+const surface=coordinates+`
+uniform int kind;
+uniform sampler2D albedo,oceanMask,nightMap;
+uniform float phase;
+vec3 terrestrial(vec3 N,vec3 p,vec3 v,float mu,float day,float rim){
+ vec3 land=atlas(albedo,p);
+ float water=smoothstep(.1,.89,atlas(oceanMask,p).r);
+ vec3 sea=land*vec3(.46,.68,.88)+vec3(.001,.012,.044);
+ // Follow the sunlight up to the shell. Low sun lengthens the shadows.
+ float reach=sqrt(mu*mu+.012036)-mu;
+ vec3 shadow=spin(tilt(normalize(N+sun*min(.11,reach))),.003*time);
+ float shade=clouds(shadow);
+ vec3 rgb=mix(land*1.42,sea,water)*(.009+day*(.095+1.18*max(0.,mu))*(1.-.51*shade));
+ float spec=max(0.,dot(reflect(-sun,N),v));
+ float glint=pow(spec,87.)+.095*pow(spec,12.);
+ rgb+=vec3(1.,.86,.64)*water*glint*day*(1.-shade)*(.48+rim);
+ float lamps=atlas(nightMap,p).r;
+ rgb+=vec3(1.,.52,.20)*(.64*lamps+.21*sqrt(lamps))*(1.-smoothstep(-.27,.016,mu));
+ rgb+=vec3(1.,.29,.049)*exp(-abs(mu+.035)*19.)*(.026+.18*rim);
+ rgb+=vec3(.048,.32,.87)*(.013+rim*.98)*smoothstep(-.26,.3,mu);
+ return rgb;
+}
 float crater(vec3 p,float pixel){
  vec3 c=floor(p);
  float k=noise3(c+92.);
@@ -58,25 +94,15 @@ void main(){
  float pixel=length(fwidth(p)),mu=dot(N,sun),rim=pow(1.-max(0.,dot(N,v)),2.4);
  float day=smoothstep(-.13,.28,mu);
  float speed=kind==1?-.001:kind==2?.003:kind==6?-.016:.014;
- p=spin(p,speed*time);
+ p=spin(p,speed*time+phase);
+ if(kind==2){
+   gl_FragColor=vec4(terrestrial(N,p,v,mu,day,rim),1.);
+ }else{
  float a=filteredFbm(5.*p,pixel*5.);
  float b=filteredFbm(26.*p+1.65*a,pixel*26.);
  float c=filteredFbm(134.*p+2.2*b,pixel*143.);
- vec3 base=vec3(0.),tint=vec3(0.);float sheen=0.;
- if(kind==2){
-   // Blue Marble is north-up with the prime meridian in the centre.
-   vec2 uv=vec2(fract(.5+110.5/360.+atan(p.x,p.z)/6.2831853),.5+asin(clamp(p.y,-1.,1.))/3.14159265);
-   vec2 du=dFdx(uv),dv=dFdy(uv);
-   du.x-=round(du.x);dv.x-=round(dv.x);
-   vec3 land=textureGrad(albedo,uv,du,dv).rgb;
-   float water=smoothstep(.008,.051,land.b-land.r);
-   base=land*1.35+water*vec3(.001,.021,.062);
-   vec3 q=spin(p,.021*time+.17*(b-.5));
-   float cloud=smoothstep(.425,.738,filteredFbm(8.3*q+1.24*a,pixel*10.)*.73+b*.19+c*.16-.035);
-   base=mix(base,vec3(.87,.934,1.),cloud*.96);
-   sheen=water*pow(max(0.,dot(reflect(-sun,N),v)),64.)*(1.-cloud);
-   tint=vec3(.13,.53,1.);
- }else if(kind==0||kind==3){
+ vec3 base=vec3(0.),tint=vec3(0.);
+ if(kind==0||kind==3){
    float pits=crater(p*11.,pixel*11.)+crater(p*43.,pixel*43.)*.64+crater(p*143.,pixel*143.)*.46;
    float value=(.18+.46*a+.23*b+.18*c+pits*(kind==0?.84:.24));
    base=kind==0?vec3(.54,.483,.421)*value:mix(vec3(.184,.065,.032),vec3(1.,.372,.121),smoothstep(.32,.67,a*.64+.36*b))*value;
@@ -105,7 +131,14 @@ void main(){
      base=mix(vec3(.26,.085,.043),vec3(1.,.847,.665),smoothstep(.1,.77,bands))*(.72+.44*eddy);
      base=mix(base,vec3(.78,.145,.057)*(.93+.35*vortex),storm*.94);tint=vec3(.87,.63,.47);
    }
-   if(kind==5){base=mix(vec3(.92,.69,.358),vec3(.279,.217,.168),pow(abs(y),1.56))*(.67+.57*bands);tint=vec3(1.,.77,.46);}
+   if(kind==5){
+     base=mix(vec3(.92,.69,.358),vec3(.279,.217,.168),pow(abs(y),1.56))*(.67+.57*bands);tint=vec3(1.,.77,.46);
+     if(lat>.91){
+       float hex=length(p.xz)*cos(mod(atan(p.z,p.x)+.5236,1.0472)-.5236)+.016*(eddy-.5);
+       base=mix(base,vec3(.061,.16,.155)*(.68+eddy),1.-smoothstep(.19,.23,hex));
+       base+=vec3(.61,.48,.25)*exp(-abs(hex-.219)*117.);
+     }
+   }
    if(kind==6){base=mix(vec3(.134,.48,.55),vec3(.67,.94,.89),smoothstep(-.32,1.,lat))*(.92+.14*bands);tint=vec3(.26,.87,1.);}
    if(kind==7){
      base=mix(vec3(.035,.114,.428),vec3(.164,.489,.826),bands)*(1.-.65*storm);
@@ -115,15 +148,31 @@ void main(){
    float t=-dot(N,axis)/(abs(incidence)<.0001?.0001:incidence);
    if(kind>=4)base*=1.-.66*step(0.,t)*dust(length(N+t*sun),kind);
  }
- vec3 rgb=base*(.025+day*(.15+.98*max(0.,mu)))+tint*rim*(.044+.73*day)+vec3(1.,.83,.57)*sheen*.94;
+ vec3 rgb=base*(.025+day*(.15+.98*max(0.,mu)))+tint*rim*(.044+.73*day);
  gl_FragColor=vec4(rgb,1.);
+ }
 `
 export function solarPlanet(d,noise,field,portrait=false){
  const root=new T.Group(),k=d.solarIndex,axis=new T.Vector3(0,Math.cos(d.tilt),Math.sin(d.tilt))
  const sun={value:new T.Vector3()},time={value:0}
  const geo=new T.SphereGeometry(d.r,quality.segments,quality.segments*.75)
- const uniforms={field:{value:noise},kind:{value:k},time,sun,albedo:{value:earth},axis:{value:axis}}
+ const uniforms={field:{value:noise},kind:{value:k},time,sun,axis:{value:axis},
+   weather:{value:0},phase:{value:0},albedo:{value:earth},oceanMask:{value:ocean},cloudMap:{value:clouds},nightMap:{value:night}}
  root.add(new T.Mesh(geo,new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:field+rings+surface+output})))
+ if(k===2){
+   const deck=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms,vertexShader:vert,
+     fragmentShader:coordinates+`
+     void main(){
+       vec3 N=normalize(n),p=spin(tilt(N),.003*time);
+       float mu=dot(N,sun),limb=1.-max(0.,dot(N,normalize(eye)));
+       float opacity=clouds(p);
+       float light=smoothstep(-.15,.22,mu);
+       vec3 color=mix(vec3(.003,.007,.016),vec3(.71,.83,1.)*(.24+max(0.,mu)),light);
+       color+=vec3(.89,.31,.071)*.28*exp(-abs(mu)*13.);
+       gl_FragColor=vec4(color,min(1.,opacity*(.91+.25*limb)));
+     `+output}))
+   deck.scale.setScalar(1.006);root.add(deck)
+ }
  if(k!==0){
    const air=new T.Mesh(geo,new T.ShaderMaterial({side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     uniforms:{sun,tint:{value:new T.Color(d.color)}},vertexShader:vert,fragmentShader:`
@@ -163,7 +212,10 @@ export function solarPlanet(d,noise,field,portrait=false){
    if(portrait)sun.value.set(-.45,.58,.81).normalize()
    else sun.value.subVectors(d.star.centre,d.centre).normalize()
    // Guided passes freeze orbital positions. Keep the jets moving under the ship.
-   time.value=k>=4&&clock!=null?clock:(d.star.clock||0)
+   uniforms.weather.value=clock??(d.star.clock||0)
+   time.value=k>=4?uniforms.weather.value:(d.star.clock||0)
+   if(!portrait&&k>=4&&clock!=null)d.cloudTime=time.value
+   uniforms.phase.value=d.phaseOffset||0
  }
  root.userData.sync()
  return root

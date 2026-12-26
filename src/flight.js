@@ -7,6 +7,7 @@ import {arrangeDeck,steerTouch} from './touch.js'
 import {FlightDynamics,rocks,obstacles,course,guidance} from './dynamics.js'
 import {expedition} from './expedition.js'
 import {systems,locate,systemSolids,gateEntry,spaceFar,solarLimit,nadir} from './systems.js'
+import {GiantDive,stormRoutes} from './giant-dive.js'
 import {SolarApproach,CloudPass} from './solar.js'
 import {RingFlight} from './rings.js'
 import {Jump,lens,duration,pulseAt,lightAt,brakeAt,lightDuration} from './passage.js'
@@ -73,29 +74,59 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     release:()=>{orbit.copy(sim.renderQ);frame.quaternion.copy(sim.renderQ);ui.show(state)}
  })
  const localSolids=sim.solids,deepSolids=systemSolids(systems[1]),solids=[localSolids,deepSolids,systemSolids(systems[2])]
- let trip=null,excursion=null,restoreView=false
+ let trip=null,excursion=null,dive=null,restoreView=false
  const prior=new V()
- const nav=navigation(sim,cam,{jump:()=>bridge(),toSol:()=>bridge(false,systems[0].gates[1]),flyby,sun:seekSun,belt:seekRing,nadir:seekNadir,land:i=>{
+ const nav=navigation(sim,cam,{jump:()=>bridge(),toSol:()=>bridge(false,systems[0].gates[1]),flyby,beginDive,sun:seekSun,belt:seekRing,nadir:seekNadir,land:i=>{
     if(trip||paused||sim.system===1||survey.active||state!=='flight')return
     nav.map(false);survey.key('Digit'+(i+1))
  },chart:chartSystem,skip:()=>trip?.mode==='approach'?stopApproach():skipJump()})
  arrangeDeck()
  bindUI($('flight'))
  function chartSystem(){
-    if(paused||trip||well.locked||state!=='flight'||survey.active||survey.choosing)return
+    if(dive||paused||trip||well.locked||state!=='flight'||survey.active||survey.choosing)return
     clear();nav.map(!nav.open);audio.cue('click')
     document.activeElement?.blur()
  }
  function resetSpace(){
     show.hide()
-    trip=excursion=null;restoreView=false
+    trip=excursion=dive=null;restoreView=false
+    $('flight').classList.remove('diving','storm-ready')
+    $('f-dive').hidden=$('f-climb').hidden=true
+    for(const body of systems[2].planets)body.phaseOffset=0
     well.reset()
     nav.reset()
     for(const sys of systems)locate(sys,0)
     sim.solids=localSolids;sim.system=0
  }
+ function nearbyGiant(){
+    if(sim.system!==2||trip||dive||survey.active||sim.wrecked)return
+    return excursion?.body||systems[2].planets.find(p=>p.giant&&sim.pos.distanceTo(p.centre)<3.3*p.r)
+ }
+ function beginDive(i){
+    const body=systems[2].planets[i]
+    if(!body?.giant||dive||sim.system!==2||paused||trip||state!=='flight'||survey.active||survey.choosing||sim.wrecked)return
+    show.hide();nav.map(false);clear();document.activeElement?.blur()
+    assisted=false;excursion=null;lookX=lookY=zoom=0
+    dive=new GiantDive(sim,body)
+    nav.read(null);$('flight').classList.add('diving')
+    $('f-dive').hidden=true;$('f-climb').hidden=false
+    audio.cue('align');ui.toast('stormIntro',3.6)
+ }
+ function stormFlight(dt,data){
+    const snap=dive.snap
+    dive.step(sim,dt,data)
+    if(snap)orbit.copy(sim.renderQ)
+    if(dive.thunder)audio.cue('thunder')
+    if(!dive.done)return
+    const notice=dive.age?'stormFree':'manualOn'
+    if(dive.abort)show.hide()
+    else show.finish(stormRoutes[dive.kind])
+    dive=null;clear();orbit.copy(sim.renderQ);lookX=lookY=zoom=0
+    $('flight').classList.remove('diving');$('f-climb').hidden=true
+    audio.cue('arrival');ui.toast(notice,2.5)
+ }
  function flyby(i){
-    if(sim.system!==2||i<4||i>7||paused||trip||state!=='flight'||survey.active||survey.choosing||sim.wrecked)return
+    if(dive||sim.system!==2||i<4||i>7||paused||trip||state!=='flight'||survey.active||survey.choosing||sim.wrecked)return
     const body=systems[2].planets[i]
     show.hide();nav.map(false);clear();document.activeElement?.blur()
     if(excursion?.body===body){excursion=null;sim.throttle=0;ui.toast('manualOn',1.4);return}
@@ -106,7 +137,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  function seekSun(){startGuide(false)}
  function seekRing(){startGuide(true)}
  function startGuide(ring){
-    if(paused||trip||state!=='flight'||sim.system===1||(ring&&sim.system!==0)||survey.active||survey.choosing||sim.wrecked)return
+    if(dive||paused||trip||state!=='flight'||sim.system===1||(ring&&sim.system!==0)||survey.active||survey.choosing||sim.wrecked)return
     show.hide();nav.map(false);clear();document.activeElement?.blur()
     if(excursion&&!!excursion.ring===ring){excursion=null;sim.throttle=0;ui.toast('manualOn',1.4);return}
     assisted=false;lookX=lookY=0;zoom=0
@@ -128,7 +159,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     ui.toast(action==='approach'?'bhGuide':action==='dive'?'bhPlunge':'bhBurn',2.6)
  }
  function bridge(manual=false,gate=systems[sim.system].gate){
-    if(gate.system!==sim.system)return
+    if(dive||gate.system!==sim.system)return
     if(paused||well.locked||state!=='flight'||survey.active||survey.choosing||sim.wrecked)return
     if(trip){
        if(trip.mode==='approach')stopApproach()
@@ -145,6 +176,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  }
  function skipJump(){if(trip?.inTransit)trip.t=duration}
  function skipApproach(){
+    if(dive){dive.skip();return}
     if(well.mode==='approach')well.t=well.duration
     else if(excursion&&excursion.t<excursion.duration){
        excursion.t=excursion.duration;excursion.snap=true
@@ -211,6 +243,11 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     else if(id==='rings')seekRing()
     else if(id==='wormhole')bridge()
     else if(id==='solar')bridge(false,systems[0].gates[1])
+    else if(stormRoutes.includes(id)){
+       sim.system=2;sim.solids=solids[2]
+       sim.pos.copy(exitPoint(systems[2]))
+       beginDive(4+stormRoutes.indexOf(id))
+    }
     else if(id==='earth'){
        sim.system=2;sim.solids=solids[2]
        sim.pos.copy(exitPoint(systems[2]))
@@ -235,7 +272,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  function pause(value){
     if(survey.choosing||nav.open)return
     paused=value;clear()
-    ui.pause(value,sim.wrecked,state==='boarding',survey.active,sim.system,trip)
+    ui.pause(value,sim.wrecked,state==='boarding',survey.active,sim.system,trip,!!dive)
     sound()
     if(!value)document.activeElement?.blur()
  }
@@ -273,7 +310,8 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     ui.toast(assisted?'assistOn':'manualOn',2)
  }
  const controls={
-   'f-land':()=>{if(sim.system!==1&&!trip)survey.land()},'f-assist':assist,'f-queue':assist,
+   'f-dive':()=>beginDive(nearbyGiant()?.solarIndex),'f-climb':()=>dive?.ascend(),
+   'f-land':()=>{if(sim.system!==1&&!trip&&!dive)survey.land()},'f-assist':assist,'f-queue':assist,
    'f-skip':takeoff,'f-arrive':skipApproach,'f-camera':changeCamera,'f-sound':toggleSound,'f-pause':()=>pause(true),
    'f-resume':()=>pause(false),'f-exit':leave,'f-retry':takeoff,'f-hint':()=>pause(true)
  }
@@ -323,6 +361,15 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
      e.preventDefault();if(!e.repeat&&!sim.wrecked)pause(!paused);return
    }
    if(paused)return
+   if(dive){
+      if(e.code==='Enter'){e.preventDefault();if(!e.repeat)skipApproach()}
+      if(!e.repeat&&e.code==='KeyR')dive.ascend()
+      if(!e.repeat&&e.code==='KeyC')changeCamera()
+      if(!e.repeat&&e.code==='KeyM')toggleSound()
+      if(!e.repeat&&e.code==='KeyF'&&!e.ctrlKey)$('full').click()
+      if(keysUsed.includes(e.code)){e.preventDefault();keys.add(e.code)}
+      return
+   }
    if(well.locked){
       if(!e.repeat&&e.code==='KeyC')changeCamera()
       if(!e.repeat&&e.code==='KeyM')toggleSound()
@@ -345,6 +392,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
          }
          if(e.code==='Enter'&&well.mode==='approach'){e.preventDefault();skipApproach();return}
       }
+      if(sim.system===2&&e.code==='KeyK'&&!e.ctrlKey){if(!e.repeat)beginDive(nearbyGiant()?.solarIndex);return}
       if(e.code==='KeyO'&&!sim.system&&!e.ctrlKey){if(!e.repeat)bridge(false,systems[0].gates[1]);return}
       if(sim.system===2&&/^Digit[5-8]$/.test(e.code)){if(!e.repeat)flyby(+e.code.at(-1)-1);return}
       if(e.code==='KeyU'&&!e.ctrlKey){if(!e.repeat)seekSun();return}
@@ -556,8 +604,9 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
         if(assisted)data=guidance(sim)
         const sys=systems[sim.system]
         prior.copy(sim.pos)
-        const guiding=!!excursion||!!well.mode
-        if(dt>0&&excursion){
+        const guiding=!!excursion||!!well.mode||!!dive
+        if(dt>0&&dive)stormFlight(dt,data)
+        else if(dt>0&&excursion){
            excursion.step(sim,dt)
            if(excursion.snap){orbit.copy(sim.renderQ);excursion.snap=false}
            if(excursion.done){
@@ -584,10 +633,10 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
         boosting=sim.hot
         frame.quaternion.copy(sim.renderQ)
         cockpit.pose(10,clock,first,data.yaw,data.pitch)
-        if(first)cockpit.draw(sim,excursion)
+        if(first)cockpit.draw(sim,dive||excursion)
         cockpit.glass.visible=!first
         chase(dt)
-        $('f-arrive').hidden=!handheld.matches||!(well.mode==='approach'||excursion&&excursion.t<excursion.duration)
+        $('f-arrive').hidden=dive?!dive.approaching:!handheld.matches||!(well.mode==='approach'||excursion&&excursion.t<excursion.duration)
         ui.read(sim,dt,targetInfo(),first,drag&&!drag.view&&(!drag.hold||drag.dx||drag.dy)?drag:null,sim.hot,assisted)
         if(sim.wrecked&&!paused)pause(true)
         if(!sim.wrecked&&!well.locked&&dt>0&&!guiding){
@@ -596,7 +645,16 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
            else if(sim.system!==1)survey.near()
         }
         if(guiding&&sim.system!==1)survey.near(true)
-        if(!survey.active)nav.read(trip,excursion)
+        if(dive){
+           $('f-mode').textContent=tr(dive.body.name)+'  /  '+tr('stormSim')
+           $('f-target').textContent=tr(dive.stage)
+           $('f-distance').textContent=!dive.age?distLabel(sim.pos.distanceTo(dive.entry)):
+              tr('stormReadings',dive.pressure.toFixed(2),Math.round(dive.jet))
+           $('f-climb').disabled=!!dive.leave
+        }else if(!survey.active)nav.read(trip,excursion)
+        const canDive=!!nearbyGiant()
+        $('flight').classList.toggle('storm-ready',canDive)
+        $('f-dive').hidden=!canDive
     }
     show.control(active&&!well.locked&&!!(handheld.matches&&excursion||well.mode))
     const star=systems[sim.system].star
@@ -666,14 +724,24 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
        }
     }
     if(s<0&&!light)rim.position.set(-9,5,4)
+    if(dive?.cover){
+       const {cover,depth,tint,flash:lightning}=dive
+       const dim=cover*(.29+.69*depth)
+       key.position.lerp(target.set(-14,14,-20).applyQuaternion(sim.renderQ),cover).setLength(29)
+       key.color.lerp(tint,cover);fill.color.lerp(tint,cover);rim.color.lerp(tint,.78*cover)
+       key.intensity*=1-dim;rim.intensity*=1-.83*dim;fill.intensity*=1-.87*dim
+       rim.color.lerp(warpBlue,Math.min(1,lightning));rim.intensity+=lightning*6
+       fill.intensity+=lightning*2;world.environmentIntensity*=1-.93*dim
+       if(first)instrumentLight.intensity+=lightning*.6
+    }
     exhaust(clock,force)
     audio.diveAt(paused||nav.open?-1:s)
-    const pressure=tunnel?.36+flash*.99+.27*Math.sin(v*PI)+.77*jolt-.26*slip-.36*settle:pathState?.wind
+    const pressure=tunnel?.36+flash*.99+.27*Math.sin(v*PI)+.77*jolt-.26*slip-.36*settle:dive?.wind??pathState?.wind
     if(!paused)audio.level(!survey.choosing&&!nav.open&&cutoff>.01,force,trip?1-settle:(pathState?.boost??sim.boost),first,pathState?.quiet,pressure,cutoff*(1-.57*slip+.42*jolt))
     if(!pathState||pathState.scene===world){
        // Cache this frame's closest rocks for the next physics substeps.
        sim.belt.sample(sim,clock)
-       background(sim,dt,active,trip,heat)
+       background(sim,dt,active,trip,heat,dive)
     }
     else renderer.render(pathState.scene,cam)
  }
