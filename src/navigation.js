@@ -1,8 +1,7 @@
 import {tr,onLanguageChange,handheld} from './i18n.js'
 import {Vector3 as V} from 'three'
-import {clearance,warningRange} from './barrier.js'
-import {systems,observationRadius,solarGap,solarWarning,solarLimit,nadir} from './systems.js'
-import {ringSystems} from './rings.js'
+import {systems,solarGap,solarWarning,nadir} from './systems.js'
+import {ringsOf,nearestRing} from './rings.js'
 import {wellDisplay} from './nadir-ui.js'
 const by=id=>document.getElementById(id)
 const put=(el,v)=>{if(el.textContent!==v)el.textContent=v}
@@ -11,12 +10,12 @@ const svg=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke
 const logo=svg('<ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-27 12 12)"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="6" r="1.75" fill="currentColor"/>')
 const vortex=svg('<path d="M1 12C6-1 22 3 19 12S5 22 5 13 17 7 15 13 8 13 11 12M23 12c-4 12-20 11-21 2"/>')
 const sunIcon=svg('<circle cx="12" cy="12" r="5"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>')
-export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoon,land,chart,skip,sun,belt,nadir:guide}){
+export function navigation(sim,cam,{jump,flyby,beginDive,openMoons,landMoon,land,chart,skip,sun,belt,nadir:guide}){
  const panel=by('flight')
  by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="system-map" data-tip="map" data-shortcut="V">'+logo+'<span></span><kbd>V</kbd></button>')
  by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="f-sun">'+sunIcon+'<span></span><kbd>U</kbd></button>')
  by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="f-belt">'+logo+'<span></span><kbd>I</kbd></button>')
- by('f-belt').onclick=belt
+ by('f-belt').onclick=()=>belt()
  by('f-sun').onclick=sun
  by('f-land').insertAdjacentHTML('afterend','<button class="glass" id="f-jump">'+vortex+'<span></span><kbd>J</kbd></button>')
  panel.insertAdjacentHTML('beforeend',`
@@ -31,14 +30,14 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoo
      <div class="orrery">
        <div class="route-h"><div><div class="nav-id">KITE  /  <span data-t="chart"></span></div><h2></h2></div><div class="sheet-tools"><div class="languages"></div><button class="glass" id="close-map"><span data-t="backFlight"></span> ×</button></div></div>
        <div id="sky-layout"><canvas id="planetarium" width="1200" height="980" data-label="diagram"></canvas>
-         <div id="catalog"><small></small><button id="moon-atlas" hidden></button><div id="world-items"></div><button id="sol-jump">${vortex}<span></span><kbd>O</kbd></button><button id="chart-jump">${vortex}<span></span><kbd>J</kbd></button></div>
+         <div id="catalog"><small></small><button id="moon-atlas" hidden></button><div id="world-items"></div><button id="chart-jump">${vortex}<span></span><kbd>J</kbd></button></div>
        </div>
        <div class="map-key"><span>▲ <b data-t="ship"></b></span><span>◎ <b data-t="rift"></b></span><span></span></div>
      </div>
    </div>`)
  const button=by('f-jump'),system=by('system-map'),sheet=by('system-sheet')
  const root=by('sky-tags'),path=by('jump-path'),leg=by('jump-phase'),left=by('jump-distance')
- button.onclick=jump;system.onclick=chart;by('close-map').onclick=chart;by('chart-jump').onclick=jump;by('sol-jump').onclick=toSol
+ button.onclick=jump;system.onclick=chart;by('close-map').onclick=chart;by('chart-jump').onclick=jump
  by('jump-skip').onclick=skip
  const monitor=wellDisplay(panel,sim,guide)
  const blackHole=()=>guide('approach')
@@ -48,11 +47,11 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoo
     const node=document.createElement('button')
     node.className='celestial'+(moon?' lunar':gate||body===nadir?' vortex':'')
     node.style.setProperty('--body',body.color||(gate?'#ceb2ff':i?'#a6eaff':'#ffcd81'))
-    node.innerHTML='<i></i><span></span>'+(i!==1&&j<sys.planets.length?'<kbd>'+(j+1)+'</kbd>':'')
+    node.innerHTML='<i></i><span></span>'+(j<sys.planets.length?'<kbd>'+(j+1)+'</kbd>':'')
     const title=()=>node.title=gate?tr('jumpTo',tr(systems[body.peer.system].name)):body===nadir?tr('bhKey'):
-      i===1?tr('openMap'):star?tr('observe')+' (U)':body.giant?tr('cloudPass'):tr('landOn',tr(body.name))
+      star?tr('observe')+' (U)':body.giant?tr('cloudPass'):tr('landOn',tr(body.name))
     title();onLanguageChange(title)
-    node.onclick=gate?(body.peer.system===2?toSol:jump):body===nadir?blackHole:i===1?chart:i===2&&moon?()=>landMoon(body):star?sun:body.giant?()=>flyby(j):()=>land(j)
+    node.onclick=gate?jump:body===nadir?blackHole:i===0&&moon?()=>landMoon(body):star?sun:body.giant?()=>flyby(j):()=>land(j)
     node.hidden=true;root.append(node)
     return {body,node,label:node.querySelector('span'),moon,star,gate}
  }))
@@ -62,7 +61,7 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoo
    const w=innerWidth,h=innerHeight
    const placed=[]
    const list=objects[index]
-   const throat=systems[index].gates.reduce((a,b)=>a.centre.distanceToSquared(sim.pos)<b.centre.distanceToSquared(sim.pos)?a:b)
+   const throat=systems[index].gate
    portal.copy(throat.centre).sub(sim.pos).applyMatrix4(cam.matrixWorldInverse)
    const depth=-portal.z
    const focal=h/(2*Math.tan(cam.fov*Math.PI/360))
@@ -71,7 +70,7 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoo
    const rad=depth<=0?0:throat.r*focal/Math.sqrt(Math.max(.01,depth*depth-throat.r**2))
    const inspecting=rad>h*.155&&Math.hypot(gx-w*.5,gy-h*.5)<rad+h*.27
    panel.classList.toggle('at-lens',inspecting)
-   const priority=index===2?list.keys():index===1?[6,5,4,0,1,2,3]:[2,5,6,4,0,1,3]
+   const priority=list.keys()
    for(const j of priority){
      const {body,node,label,moon,star,gate}=list[j]
      const delta=dir.copy(body.centre).sub(sim.pos)
@@ -110,7 +109,7 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoo
         if(placed.some(a=>Math.abs(anchorX-a[0])<(a[2]+width)*.5+6&&Math.abs(yy-a[1])<28))continue
         placed.push([anchorX,yy,width]);node.hidden=false
         node.style.transform='translate('+Math.round(anchorX)+'px,'+Math.round(yy)+'px) translate(-50%,-50%)'
-        put(label,gate?(index===0?tr(systems[body.peer.system].name):tr('rift'))+' '+dist(range):body===nadir?tr('bhName')+(handheld.matches?'':'  B'):star?tr('star',tr(body.name)):tr(body.name))
+        put(label,gate?tr(systems[body.peer.system].name)+' '+dist(range):body===nadir?tr('bhName')+(handheld.matches?'':'  B'):star?tr('star',tr(body.name)):tr(body.name))
         break
      }
    }
@@ -126,18 +125,19 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoo
    if(last!==index){
       last=index;for(const obj of objects.flat())obj.node.hidden=true
       panel.classList.toggle('abroad',index===1)
-      panel.classList.toggle('sol-space',index===2)
+      panel.classList.toggle('sol-space',index===0)
       put(button.querySelector('span'),tr(index?'riftBack':'riftJump'))
       put(system.querySelector('span'),tr('mapLabel',tr(sys.star.name)))
    }
    panel.classList.toggle('jumping',!!trip)
    monitor(index===1&&!trip)
-   const remote=index===1
-   const margin=remote?clearance(sim):Math.max(0,solarGap(sim))
-   warning.hidden=!!trip||margin>=(remote?warningRange:solarWarning)
-   put(by('f-sun').querySelector('span'),tr(guide&&!guide.ring?'takeOver':'observe'))
-   put(by('f-belt').querySelector('span'),tr(guide?.ring?'takeOver':index===2?'saturnRings':'ringFly'))
-   const watching=!remote&&!trip&&(!!guide||margin<solarWarning)
+   const margin=Math.max(0,solarGap(sim))
+   warning.hidden=!!trip||margin>=solarWarning
+   put(by('f-sun').querySelector('span'),tr(guide&&!guide.ring&&!guide.body?'takeOver':'observe'))
+   const ring=guide?.layout||nearestRing(sim)
+   put(by('f-belt').querySelector('span'),tr(guide?.ring?'takeOver':ring.id==='saturn-rings'?'saturnRings':'ringFly'))
+   by('f-belt').title=tr('ringFly')+' · '+tr(ring.body.name)
+   const watching=!trip&&(!!guide||margin<solarWarning)
    panel.classList.toggle('observing',watching)
    if(guide?.body){
       const body=guide.body
@@ -152,9 +152,9 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoo
    }else if(watching){
       put(by('f-mode'),guide?tr('compressed'):tr(sys.star.name)+'  /  KITE-07')
       put(by('f-target'),tr(guide?'observe':'starSurface'))
-      put(by('f-distance'),dist(guide?margin:margin+solarLimit-sys.star.r))
+      put(by('f-distance'),dist(guide?margin:margin+sys.star.limit-sys.star.r))
    }
-   const low=index===2&&!trip&&sys.planets.find(p=>p.giant&&p.centre.distanceTo(sim.pos)<p.r*1.27)
+   const low=!trip&&sys.planets.find(p=>p.giant&&p.centre.distanceTo(sim.pos)<p.r*1.27)
    if(low){
       warning.hidden=false
       warning.classList.toggle('contact',low.centre.distanceTo(sim.pos)<low.r*1.1)
@@ -162,8 +162,8 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoo
       put(remaining,tr('pressureLimit'))
    }else if(!warning.hidden){
       warning.classList.toggle('contact',margin<110)
-      put(warning.querySelector('span'),tr(remote?'energyField':'thermal'))
-      const key=remote?(margin<5?'edgeReturn':'restricted'):margin<5?'heatStop':margin<1700?'heatBrake':'heatWarning'
+      put(warning.querySelector('span'),tr('thermal'))
+      const key=margin<5?'heatStop':margin<1700?'heatBrake':'heatWarning'
       put(remaining,tr(key,dist(margin)))
    }
    if(trip){
@@ -185,48 +185,44 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoo
     if(!open)return
     const id=sim.system,sys=systems[id]
     put(sheet.querySelector('h2'),tr(sys.name))
-    put(by('catalog').querySelector('small'),tr(id===2?'solChart':id?'remoteChart':'homeChart'))
-    put(sheet.querySelector('.map-key span:last-child'),tr(id===1?'mapScale':'heatRing'))
+    put(by('catalog').querySelector('small'),tr(id?'remoteChart':'solChart'))
+    put(sheet.querySelector('.map-key span:last-child'),tr('heatRing'))
     put(by('chart-jump').querySelector('span'),tr('jumpTo',tr(systems[sys.gate.peer.system].name)))
-    by('sol-jump').hidden=id!==0
-    put(by('sol-jump').querySelector('span'),tr('jumpTo',tr('Sol')))
     const atlas=by('moon-atlas')
-    atlas.hidden=id!==2
-    if(id===2){
+    atlas.hidden=!sys.moons
+    if(sys.moons){
        put(atlas,tr('moonsTotal',sys.moons.length)+' ↗')
        atlas.onclick=openMoons
     }
     const items=by('world-items');items.replaceChildren()
-    if(id===1){
+    const addRow=(body,sub,shortcut,action)=>{
        const row=document.createElement('button')
-       row.className='map-row';row.style.setProperty('--ink',nadir.color)
-       row.innerHTML='<i></i><b>'+tr('寂渊')+'</b><small>'+tr(sim.well.mode?'takeOver':'bhObserve')+'</small><em>B ↗</em>'
-       row.onclick=blackHole;items.append(row)
-    }else{
-       const row=document.createElement('button')
-       row.className='map-row';row.style.setProperty('--ink','#ffbf72')
-       row.innerHTML='<i></i><b>'+tr(sys.star.name)+'</b><small>'+tr('observe')+'</small><em>U ↗</em>'
-       row.onclick=sun;items.append(row)
+       row.className='map-row'
+       row.style.setProperty('--ink',body.color||(sys.star.cool?'#95e4ff':'#ffbf72'))
+       row.innerHTML='<i></i><b>'+tr(body.name)+'</b><small>'+tr(sub)+'</small><em>'+shortcut+' ↗</em>'
+       row.title=tr(body.name)+' · '+dist(body.centre.distanceTo(sim.pos))
+       row.onclick=action
+       return row
     }
+    items.append(addRow(sys.star,'observe','U',sun))
+    if(sys.blackHole)items.append(addRow(nadir,sim.well.mode?'takeOver':'bhObserve','B',blackHole))
     for(const [j,b] of sys.planets.entries()){
-       const row=document.createElement(id===1?'div':'button')
-       row.className='map-row';row.style.setProperty('--ink',b.color)
-       const sub=id===2?tr(b.giant?'cloudPass':'land')+' · '+b.au.toFixed(2)+' AU':tr('orbits',tr(b.orbit.parent.name))
-       row.innerHTML='<i></i><b>'+tr(b.name)+'</b><small>'+sub+'</small><em>'+(id===1?dist(b.centre.distanceTo(sim.pos)):(j+1)+' ↗')+'</em>'
-       if(id!==1)row.onclick=b.giant?()=>flyby(j):()=>land(j)
-       if(b.giant){
-          const group=document.createElement('div'),enter=document.createElement('button')
-          group.className='giant-row';enter.className='storm-launch'
-          enter.textContent=tr('stormEnter')
-          enter.setAttribute('aria-label',tr(b.name)+' · '+tr('stormEnter'))
-          enter.onclick=()=>beginDive(j)
-          group.append(row,enter);items.append(group)
-       }else items.append(row)
-       if(b===ringSystems[id]?.body){
-          const orbit=row.cloneNode(true)
-          put(orbit.querySelector('small'),tr('ringFly'));put(orbit.querySelector('em'),'I ↗')
-          orbit.onclick=belt;items.append(orbit)
+       const row=addRow(b,b.giant?'cloudPass':'land',j+1,b.giant?()=>flyby(j):()=>land(j))
+       const layout=ringsOf(b)
+       if(!layout&&!b.giant){items.append(row);continue}
+       const group=document.createElement('div')
+       group.className='giant-row';group.append(row)
+       const addAction=(key,action)=>{
+          const btn=document.createElement('button')
+          btn.className='storm-launch'+(key==='ringsShort'?' ring-launch':'')
+          btn.textContent=tr(key)
+          btn.title=tr(b.name)+' · '+tr(key==='ringsShort'?'ringFly':'stormEnter')
+          btn.setAttribute('aria-label',btn.title)
+          btn.onclick=action;group.append(btn)
        }
+       if(layout)addAction('ringsShort',()=>belt(layout))
+       if(b.giant)addAction('stormEnter',()=>beginDive(j))
+       items.append(group)
     }
     if(handheld.matches)for(const label of items.querySelectorAll('button em'))put(label,'↗')
     diagram(by('planetarium'),sys,sim)
@@ -242,7 +238,7 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoo
 function diagram(canvas,sys,sim){
  const c=canvas.getContext('2d'),origin=sys.star.centre
  const range=Math.max(...sys.planets.map(b=>b.orbit.a),origin.distanceTo(sim.pos),origin.distanceTo(sys.gate.centre))
- const scale=(sim.system===1?333:395)/range
+ const scale=395/range
  const project=p=>[600+(p.x-origin.x)*scale,477+(p.z-origin.z)*scale]
  c.clearRect(0,0,1200,980)
  c.lineWidth=1.8
@@ -269,49 +265,65 @@ function diagram(canvas,sys,sim){
    c.strokeStyle='#081929';c.lineWidth=7;c.strokeText(name,x,y)
    c.fillStyle=col;c.fillText(name,x,y)
  }
- if(sim.system===1){
-    const [x,y]=project(new V())
-    c.fillStyle='#97d4ff1b';c.strokeStyle='#97d4ffb7';c.lineWidth=2
-    c.beginPath();c.arc(x,y,observationRadius*scale,0,2*Math.PI);c.fill();c.stroke()
-    text(tr('vista'),x,y-observationRadius*scale-13,'#a3dfff','center')
-    const [bx,by]=project(nadir.centre)
-    c.fillStyle='#01040b';c.strokeStyle=nadir.color;c.lineWidth=3
+ const {star,gate,blackHole}=sys
+ c.strokeStyle=star.cool?'#91dbffb8':'#ffb564ac';c.setLineDash([9,6]);c.lineWidth=2.5
+ c.beginPath();c.arc(600,477,star.limit*scale,0,2*Math.PI);c.stroke();c.setLineDash([])
+ const [x,y]=project(gate.centre),[a,b]=project(sim.pos)
+ // Keep orbit positions exact and fan out labels when a moon, gate and planet
+ // project to the same pixels on an interplanetary chart.
+ const labels=[],boxes=[]
+ function mark(name,x,y,color,r){
+    labels.push({name,x,y,color,r})
+    boxes.push([x,y,r+3,r+3])
+ }
+ if(blackHole){
+    const [bx,by]=project(blackHole.centre)
+    c.fillStyle='#01040b';c.strokeStyle=blackHole.color;c.lineWidth=3
     c.beginPath();c.arc(bx,by,10,0,2*Math.PI);c.fill();c.stroke()
     c.beginPath();c.ellipse(bx,by,23,5,-.35,0,2*Math.PI);c.stroke()
-    text(tr('bhName'),bx+34,by-12,nadir.color,'left')
- }else{
-    c.strokeStyle='#ffb564ac';c.setLineDash([9,6]);c.lineWidth=2.5
-    c.beginPath();c.arc(600,477,solarLimit*scale,0,2*Math.PI);c.stroke();c.setLineDash([])
+    mark(tr('bhName'),bx,by,blackHole.color,21)
  }
- const [x,y]=project(sys.gate.centre),[a,b]=project(sim.pos)
- let nearBody=false
  for(const [i,body] of [sys.star,...sys.planets].entries()){
    const [x,y]=project(body.centre),color=body.color||(sys.star.cool?'#95e4ff':'#ffbe66')
-   const rad=i===0?(sim.system===1?46:sys.star.r*scale):sim.system===2?Math.max(10,body.r*scale):body.satellite?12:21
+   const rad=i===0?sys.star.r*scale:body.satellite?7:Math.max(10,body.r*scale)
    const light=c.createRadialGradient(x,y,.2*rad,x,y,rad*3.2)
    light.addColorStop(0,color+'ba');light.addColorStop(1,color+'00')
    c.fillStyle=light;c.fillRect(x-rad*3.2,y-rad*3.2,rad*6.4,rad*6.4)
    const ball=c.createRadialGradient(x-rad*.31,y-rad*.43,0,x,y,rad*1.1)
    ball.addColorStop(0,'#fff');ball.addColorStop(.45,color);ball.addColorStop(1,i===0?color:'#14304f')
    c.beginPath();c.arc(x,y,rad,0,Math.PI*2);c.fillStyle=ball;c.fill()
-   const near=Math.hypot(a-x,b-y)<rad+46
-   nearBody ||= near
-   const side=body.satellite?1:near?(a<x?1:-1):x>=600?1:-1
-   // The inner planets can sit just to the right of their star in this projection.
-   if(i===0)text(tr(body.name),x,y+(near&&b<y?rad+36:-rad-15),color,'center')
-   else text(tr(body.name),x+side*(rad+11),y+(near?-20:9),color,side===1?'left':'right')
+   if(ringsOf(body)){
+      c.beginPath();c.ellipse(x,y,rad*1.9,rad*.55,-.36,0,2*Math.PI)
+      c.strokeStyle=color;c.lineWidth=2;c.stroke()
+   }
+   mark(tr(body.name),x,y,color,rad)
  }
  c.strokeStyle='#d9b4ff';c.lineWidth=4
  for(const r of [10,17]){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
  c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.setLineDash([6,8]);c.stroke();c.setLineDash([])
- if(sys.gates.length===2){
-    const [gx,gy]=project(sys.gates[1].centre)
-    c.strokeStyle='#70f1ec';c.beginPath();c.arc(gx,gy,13,0,Math.PI*2);c.stroke()
-    text(tr('Sol'),gx-22,gy+50,'#70f1ec','right')
- }
- text(tr(sim.system===0?'霁蓝星系':'rift'),x+(sim.system===1?-25:25),y-22,'#dabdff',sim.system===1?'right':'left')
+ mark(tr(systems[gate.peer.system].name),x,y,'#dabdff',18)
  c.save();c.translate(a,b);c.rotate(Math.atan2(sim.forward.x,-sim.forward.z))
  c.beginPath();c.moveTo(0,-20);c.lineTo(13,14);c.lineTo(0,8);c.lineTo(-13,14);c.closePath()
  c.fillStyle='#fff';c.fill();c.restore()
- if(!nearBody)text(tr('kite'),a+26,b+27,'#f0faff','left')
+ mark(tr('kite'),a,b,'#f0faff',19)
+ c.font='600 27px "Microsoft Yahei", sans-serif'
+ for(const {name,x,y,color,r} of labels){
+    const hw=c.measureText(name).width*.5+11
+    let best=null
+    for(const dir of [x<600?-1:1,x<600?1:-1]){
+       for(let i=0;i<=22;i++){
+          const px=Math.max(hw+4,Math.min(1196-hw,x+dir*(hw+r+8)))
+          const py=y+(i%2?-1:1)*Math.ceil(i*.5)*42
+          if(py<25||py>950||boxes.some(([u,v,w,h])=>Math.abs(px-u)<hw+w&&Math.abs(py-v)<19+h))continue
+          if(!best||best.i>i)best={px,py,i}
+          break
+       }
+    }
+    if(!best)continue
+    const {px,py}=best
+    boxes.push([px,py,hw,19])
+    c.strokeStyle=color+'99';c.lineWidth=1.7;c.beginPath();c.moveTo(x,y)
+    c.lineTo(px-Math.sign(px-x)*(hw-5),py);c.stroke()
+    text(name,px,py+9,color,'center')
+ }
 }

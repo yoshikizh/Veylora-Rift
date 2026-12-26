@@ -3,7 +3,7 @@ import {tr,bindUI,onLanguageChange,handheld} from './i18n.js'
 import {moonName,gravityLabel} from './moon-directory.js'
 import {solSurfaces} from './survey.js'
 import {walkStick} from './touch.js'
-import {worlds,radius,stationXZ,sampleHeight} from './survey.js'
+import {radius,stationXZ,sampleHeight} from './survey.js'
 import {planet,texture} from './sector.js'
 import {icon} from './icons.js'
 const $=id=>document.getElementById(id)
@@ -27,7 +27,7 @@ function portraits(renderer,sites){
  renderer.setClearColor(0,0)
  for(const [i,canvas] of [...document.querySelectorAll('.dest canvas')].entries()){
    const w=sites[i],body=planet(w,noise,true);view.add(body);body.position.setScalar(0)
-   lens.position.set(...(w.solarIndex!=null?[.1,.09,1]:[[.1,.09,1],[.15,.17,1],[.85,.23,1],[.27,.07,1]][i])).setLength(w.r*(i===1?3.64:3.03))
+   lens.position.set(...(w.solarIndex!=null?[.1,.09,1]:[[.1,.09,1],[.15,.17,1],[.85,.23,1],[.27,.07,1],[-.25,.18,1],[.15,.21,1]][i])).setLength(w.r*(i===1?3.64:3.03))
    lens.lookAt(0,0,0);renderer.setRenderTarget(rt);renderer.render(view,lens);renderer.setRenderTarget(old)
    renderer.readRenderTargetPixels(rt,0,0,width,height,px)
    const ctx=canvas.getContext('2d'),img=ctx.createImageData(width,height)
@@ -46,7 +46,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
    <div class="routes">
      <div class="route-h"><div><div class="nav-id">KITE-07 &nbsp; / &nbsp; <span data-t="survey"></span></div><h2 data-t="choose"></h2></div>
      <div class="sheet-tools"><div class="languages"></div><button class="glass" id="atlas-back"><span data-t="backFlight"></span> ×</button></div></div>
-     <div class="dest-list">${cards(worlds)}</div>
+     <div class="dest-list"></div>
      <div class="route-foot"><button id="exp-play" class="continue">${icon('play')}<span data-t="tour"></span></button><button id="land-moons" class="glass" hidden></button><span id="route-note" data-t="tourNote"></span><span id="logged"></span></div>
    </div>
  </div>
@@ -81,16 +81,16 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
  function bindCards(sites){
     for(const btn of document.querySelectorAll('[data-land]'))btn.onclick=()=>choose(sites[+btn.dataset.land])
  }
- bindCards(worlds)
  for(const id of ['board','eva','lift','pass-skip','day-speed'])$(id).onclick=()=>{action(id);$(id).blur()}
  $('atlas-back').onclick=close
  $('exp-play').onclick=play
  $('exp-stop').onclick=stop
- let tourIndex=-1,currentSite,logs,fastSun=false
- function auto(i){
+ let tourIndex=-1,currentSite,logs,fastSun=false,total=0
+ function auto(i,count=total){
+    total=count
     tourIndex=i
     $('exp-stop').hidden=i<0
-    if(i>=0)$('exp-stop').innerHTML=icon('stop')+tr('tourStop',i+1)
+    if(i>=0)$('exp-stop').innerHTML=icon('stop')+tr('tourStop',i+1,total)
  }
  $('jump').onpointerdown=e=>{e.preventDefault();jump()}
  $('jump').onclick=e=>{if(!e.detail)jump();$('jump').blur()}
@@ -111,7 +111,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
    const sol=sites[0].solarIndex!=null
    $('land-moons').hidden=!sol;$('route-note').hidden=sol
    text('land-moons',tr('moonsTotal',solSurfaces.length-4)+' ↗')
-   text('logged',tr(sol?'moonLog':'logged',visits.size,records.size,solSurfaces.length))
+   text('logged',tr(sol?'moonLog':'logged',visits.size,records.size,sol?solSurfaces.length:sites.length))
  }
  function solar(active){
     const b=$('day-speed')

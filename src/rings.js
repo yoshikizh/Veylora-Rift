@@ -1,5 +1,5 @@
 import {Vector3 as V,Quaternion,Matrix4,MathUtils as M} from 'three'
-import {home,sol,systems,corridor,heading,maxSpeed,cruiseSpeed} from './systems.js'
+import {sirius,sol,systems,corridor,heading,maxSpeed,cruiseSpeed} from './systems.js'
 
 const {smoothstep:s,lerp}=M
 export const meshStart=1080,meshEnd=1420
@@ -21,24 +21,45 @@ function saturnDensity(r){
  return M.clamp(band*(.91+.075*Math.cos(62*r)+grooves)*(gap?.08:1),0,1)
 }
 
-function layout(body,normal,inner,outer,lane,density,sections){
- const u=new V(...body.xyz).negate().projectOnPlane(normal).normalize()
+function layout(body,id,inner,outer,lane,density,options={}){
+ const {normal=new V(0,Math.cos(body.tilt),Math.sin(body.tilt)),ice=true,opacity=1,bands=256,samples=0}=options
+ const u=body.star.centre.clone().sub(body.centre).projectOnPlane(normal).normalize()
  const frame=new Matrix4().makeBasis(u,new V().crossVectors(normal,u),normal)
- return {body,normal,frame,inverse:frame.clone().transpose(),inner,outer,
-    lane:lane*body.r,density,sector:tau/sections}
+ // Local fragments disappear at 1.89 km. Keep each repeated angular slice
+ // wider than the entire visible arc even at its innermost edge.
+ const sections=body.r<3000?1:Math.floor(inner*body.r/625)
+ return {body,id,normal,frame,inverse:frame.clone().transpose(),inner,outer,lane:lane*body.r,
+    density,sector:tau/sections,ice,opacity,bands,samples,seed:options.seed}
 }
-export const chixiaRing=layout(home.planets[1],new V(.28,.891,.395).normalize(),1.18,2.13,1.565,chixiaDensity,1)
-const saturn=sol.planets[5]
-// The nearest edge of a repeated sector is over 1.9 km away even in the C
-// ring. Local fragments fade before that seam. Diffuse grains span all 360°.
-export const saturnRing=layout(saturn,new V(0,Math.cos(saturn.tilt),Math.sin(saturn.tilt)),1.22,2.35,1.8,saturnDensity,20)
-export const ringSystems=[chixiaRing,null,saturnRing]
+const band=(r,a,b)=>r>=a&&r<=b?1:0
+const grooves=r=>.76+.14*Math.sin(717*r)+.1*Math.cos(251*r)
+export const chixiaRing=layout(sirius.planets[1],'rings',1.18,2.13,1.565,chixiaDensity,
+   {normal:new V(.28,.891,.395).normalize(),ice:false,bands:96,samples:1024,seed:71863})
+export const saturnRing=layout(sol.planets[5],'saturn-rings',1.22,2.35,1.8,saturnDensity,{seed:512856})
+const jupiterRing=layout(sol.planets[4],'jupiter-rings',1.43,1.85,1.677,
+   r=>band(r,1.46,1.82)*(.39+.21*s(r,1.52,1.74))*grooves(r),
+   {ice:false,opacity:.16,bands:126,samples:560,seed:7735})
+const uranusRing=layout(sol.planets[6],'uranus-rings',1.745,2.025,1.9975,
+   r=>(band(r,1.988,2.007)+.57*band(r,1.76,1.78)+.31*band(r,1.86,1.87))*grooves(r),
+   {opacity:.56,bands:176,samples:720,seed:8892})
+const neptuneRing=layout(sol.planets[7],'neptune-rings',2.09,2.54,2.51,
+   r=>(band(r,2.50,2.52)+.65*band(r,2.11,2.15))*grooves(r),
+   {opacity:.24,bands:208,samples:700,seed:65802})
+const haloRing=layout(sirius.planets[6],'halo-rings',1.18,2.13,1.565,
+   r=>chixiaDensity(r)*(.88+.1*Math.cos(132*r)),{bands:224,seed:34862})
+export const ringSystems=[[saturnRing,jupiterRing,uranusRing,neptuneRing],[chixiaRing,haloRing]]
+export const ringRoutes=ringSystems.flat()
+export const ringsOf=body=>ringRoutes.find(({body:b})=>b.name===body.name)
+export function nearestRing(sim){
+ const list=ringSystems[sim.system]
+ return list.find(({body,outer})=>sim.pos.distanceToSquared(body.centre)<(body.r*(outer+1.1))**2)||list[0]
+}
 
 // Thin annuli shear at different angular velocities. Only resolve the
 // neighbouring arc into individual rocks; keep the rest in polar coordinates.
 export class RingBelt {
  constructor(seed){
-   this.seed=seed;this.fields=new Map()
+   this.seed=seed;this.cache=null
    this.local=new V()
    this.near=[];this.solids=[]
    this.reset()
@@ -49,21 +70,21 @@ export class RingBelt {
  get active(){return this.detail>0}
  populate(layout){
    const {inner,outer,body,lane,density}=layout
-   const ice=layout===saturnRing
-   const rng=this.seed(ice?512856:71863),rows=[],bands=ice?256:96
+   const wide=layout.sector<tau
+   const rng=this.seed(layout.seed),rows=[],bands=layout.bands
    const grains=new Float32Array(bands*1024*4)
    const width=(outer-inner)/bands
    let i=0
    for(let k=0;k<bands;k++){
       const r=inner+(k+.5)*width
-      const rate=(ice?-.0017:-.0041)*(1.6/r)**1.5
+      const rate=(wide?-.0017:-.0041)*(1.6/r)**1.5
       const base=density(r)
-      const samples=ice?Math.round(344*r):1024
+      const samples=layout.samples||Math.round(344*r)
       const rocks=[]
       for(let j=0;j<samples;j++){
-         const radial=ice?r+(rng()-.5)*width:r
-         if(rng()>(ice?density(radial):base))continue
-         const radius=(ice?radial:r+(rng()-.5)*width)*body.r,a=rng()*tau
+         const radial=wide?r+(rng()-.5)*width:r
+         if(rng()>(wide?density(radial):base))continue
+         const radius=(wide?radial:r+(rng()-.5)*width)*body.r,a=rng()*tau
          const z=(rng()+rng()+rng()-1.5)*(55+53*rng())
          if(j%3){
             grains[i++]=radius;grains[i++]=a;grains[i++]=z*.79;grains[i++]=rate
@@ -76,11 +97,11 @@ export class RingBelt {
       }
       rows.push({radius:r*body.r,rate,rocks})
    }
-   return {rows,grains:grains.slice(0,i)}
+   return {layout,rows,grains:grains.slice(0,i)}
  }
  sample(sim,time){
    this.reset()
-   const layout=ringSystems[sim.system]
+   const layout=nearestRing(sim)
    if(!layout)return
    const {body,inner,outer,inverse,frame,sector}=layout
    if(sim.pos.distanceToSquared(body.centre)>(outer*body.r+6500)**2)return
@@ -91,8 +112,8 @@ export class RingBelt {
    if(!this.active)return
    this.time=time;this.layout=layout
    this.azimuth=Math.atan2(p.y,p.x)
-   if(!this.fields.has(layout))this.fields.set(layout,this.populate(layout))
-   this.field=this.fields.get(layout)
+   if(this.cache?.layout!==layout)this.cache=this.populate(layout)
+   this.field=this.cache
    if(gap>meshEnd+165)return
    for(const row of this.field.rows){
       if(Math.abs(radial-row.radius)>meshEnd+25)continue
@@ -117,19 +138,19 @@ export class RingBelt {
  }
 }
 
-// Join a division from above the outer rim on the sunlit side of Saturn.
+// Join a lane from above the outer rim on the sunlit side of the planet.
 // The planetary orbits pause during guided travel, while the ring keeps moving.
 export class RingFlight {
- constructor(sim){
+ constructor(sim,layout=nearestRing(sim)){
     this.ring=true;this.t=0;this.done=false
-    this.layout=ringSystems[sim.system]
+    this.layout=layout
     const {body,normal,inverse}=this.layout
     this.planet=body
-    this.ice=this.layout===saturnRing
-    this.seconds=this.ice?28:21
+    this.wide=this.layout!==chixiaRing
+    this.seconds=this.wide?28:21
     const sunlight=body.star.centre.clone().sub(body.centre).applyMatrix4(inverse)
     this.angle=Math.atan2(sunlight.y,sunlight.x)
-    this.side=this.ice&&sunlight.z<0?-1:1
+    this.side=sunlight.z<0?-1:1
     this.pole=normal.clone().multiplyScalar(this.side)
     this.entry=this.arc(0,new V())
     this.route=corridor(systems[sim.system],sim.pos,this.entry).route
@@ -143,9 +164,10 @@ export class RingFlight {
  }
  arc(u,out){
     const {body,lane,frame}=this.layout
-    const a=this.ice?this.angle+this.side*(.61-.72*u):-.23-1.83*u
-    const r=lerp((this.ice?2.4:2.34)*body.r,lane,1-(1-Math.min(1,u/(this.ice?.40:.27)))**2)
-    const descent=this.ice?lerp(1700,0,s(u,0,.5)):lerp(690,0,s(u,0,.42))
+    const a=this.angle+this.side*(this.wide?.61-.72*u:.93-1.83*u)
+    const start=this.layout.outer*body.r+(this.wide?515:390)
+    const r=lerp(start,lane,1-(1-Math.min(1,u/(this.wide?.40:.27)))**2)
+    const descent=this.wide?lerp(1700,0,s(u,0,.5)):lerp(690,0,s(u,0,.42))
     const h=this.side*(descent+Math.sin(16*u)*23+75*s(u,.87,1))
     return out.set(r*Math.cos(a),r*Math.sin(a),h).applyMatrix4(frame).add(body.centre)
  }
@@ -174,7 +196,7 @@ export class RingFlight {
        this.arc(u+.028,look).sub(sim.pos)
        // Keep the illuminated limb in view as the near rim passes the wings.
        const inward=this.next.subVectors(this.planet.centre,sim.pos).normalize()
-       look.addScaledVector(inward,look.length()*((this.ice?.51:.34)*s(u,0,.4)+.58*s(u,.85,1))).add(sim.pos)
+       look.addScaledVector(inward,look.length()*((this.wide?.51:.34)*s(u,0,.4)+.58*s(u,.85,1))).add(sim.pos)
        sim.q.setFromRotationMatrix(this.frame.lookAt(sim.pos,look,this.pole))
        sim.q.multiply(this.turn.setFromAxisAngle(Z,.115*Math.sin(u*11)*Math.sin(Math.PI*u)))
     }

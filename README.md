@@ -2,35 +2,37 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.41** · Three.js / WebGL 2 · Three star systems · 464 landing sites
+**Development build v0.1.42** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
-Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
+Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
 **[Download ZIP](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip)** · [Save the standalone HTML](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html) · [Build from source](#build-from-source) · [Licenses](#licenses)
 
 ## Flight footage
 
+These clips were recorded in earlier builds. The chart, flight paths and system names have since changed.
+
 **[▶ Inside Chixia’s rings · 0:24](media/chixia-rings.mp4?raw=true)** · [Full-resolution still](media/chixia-rings.jpg)
 
 [![KITE-07 descends between Chixia’s rings, then the view switches to the cockpit as rocks pass the canopy](media/chixia-preview.webp)](media/chixia-rings.mp4?raw=true)
 
-Watch the bright rings break up into individual rocks as KITE-07 descends. At **0:11** the view switches to the cockpit. Select the 3× preview for the full 1080p flight with game audio, or press **I** in Xihe to fly it yourself.
+Watch the bright rings break up into individual rocks as KITE-07 descends. At **0:11** the view switches to the cockpit. Select the 3× preview for the full 1080p flight with game audio, or select **Rings** beside Chixia on the Sirius chart to fly it yourself.
 
 **Vertical cut · 0:20** · [English](media/chixia-rings-en.mp4?raw=true) · [Japanese](media/chixia-rings-ja.mp4?raw=true) · [Simplified Chinese](media/chixia-rings-zh.mp4?raw=true)
 
 **[▶ Through the wormhole at light speed · 0:30](media/wormhole.mp4?raw=true)** · [Full-resolution still](media/wormhole.jpg)
 
-[![KITE-07 enters a spherical wormhole, accelerates through a field of blue streaks and emerges in Jilan](media/rift-preview.webp)](media/wormhole.mp4?raw=true)
+[![KITE-07 enters a spherical wormhole, accelerates through a field of blue streaks and exits the wormhole](media/rift-preview.webp)](media/wormhole.mp4?raw=true)
 
-Watch the blue-white star inside the sphere. KITE-07 enters at **0:05**, reaches simulated light speed at **0:21** and emerges in Jilan at **0:28**. Select the 3× preview to watch the full flight in 1080p with in-game sound.
+Watch the blue-white star inside the sphere. KITE-07 enters at **0:05**, reaches simulated light speed at **0:21** and exits the wormhole at **0:28**. Select the 3× preview to watch the full flight in 1080p with in-game sound.
 
 **Vertical cut · 0:20** · [English](media/wormhole-en.mp4?raw=true) · [Japanese](media/wormhole-ja.mp4?raw=true) · [Simplified Chinese](media/wormhole-zh.mp4?raw=true)
 
-| [▶ Into Nadir · 0:40](media/nadir-dive.mp4?raw=true) · [Still](media/nadir-dive.jpg) | [▶ Xihe at close range · 0:15](media/xihe-approach.mp4?raw=true) · [Still](media/xihe-approach.jpg) |
+| [▶ Into Nadir · 0:40](media/nadir-dive.mp4?raw=true) · [Still](media/nadir-dive.jpg) | [▶ Stellar flyby at close range · 0:15](media/xihe-approach.mp4?raw=true) · [Still](media/xihe-approach.jpg) |
 | :---: | :---: |
-| [![KITE-07 banks through the glowing accretion disc of Nadir as starlight bends around the black hole](media/nadir-preview.webp)](media/nadir-dive.mp4?raw=true) | [![KITE-07 flies toward Xihe until the thermal shield lights up beside the star’s plasma loops](media/xihe-preview.webp)](media/xihe-approach.mp4?raw=true) |
+| [![KITE-07 banks through the glowing accretion disc of Nadir as starlight bends around the black hole](media/nadir-preview.webp)](media/nadir-dive.mp4?raw=true) | [![KITE-07 flies toward the star until the thermal shield lights up beside the star’s plasma loops](media/xihe-preview.webp)](media/xihe-approach.mp4?raw=true) |
 
-In the Nadir flight, the ship crosses the event horizon at **0:26**. The final 14 seconds imagine the view beyond it. The Xihe preview plays at 3× speed.
+In the Nadir flight, the ship crosses the event horizon at **0:26**. The final 14 seconds imagine the view beyond it. The stellar flyby preview plays at 3× speed.
 
 | [▶ Tidal Coast landing · 0:14](media/tidal-landing.mp4?raw=true) | [▶ Low gravity on Frost Moon · 0:12](media/frost-moon.mp4?raw=true) | [▶ Dawn Station flythrough · 0:16](media/dawn-station.mp4?raw=true) |
 | :---: | :---: | :---: |
@@ -40,7 +42,7 @@ In the Nadir flight, the ship crosses the event horizon at **0:26**. The final 1
 
 1. Extract the ZIP and double-click **index.html**. You can also save the standalone link as `index.html`. The game runs offline in a recent desktop version of Chrome or Edge with graphics acceleration enabled. Give the models a moment to unpack.
 2. The interface starts in English. Use the buttons at the top right to switch between English, Japanese and Simplified Chinese without interrupting your flight. Your browser remembers the choice if local storage is available.
-3. For the guided tour, select **Explore** → **Tour all four sites**. Select **Take over** on the tour counter to fly manually.
+3. For the guided tour, select **Explore** → **Landing tour**. Select **Take over** on the tour counter to fly manually.
 4. To fly yourself, choose **Start engines**. Press **F** for full screen, **M** for flight audio and **P** to pause.
 
 ### Flying on a phone
@@ -53,15 +55,15 @@ Tap **Land** to pick a site. After touchdown, tap **Disembark**. Push the left s
 
 ### Cosmic wonders
 
-Select **Cosmic wonders** in Overview or the pause menu. Choose a stellar flyby, ring flight, ocean landing, wormhole crossing, black hole dive or aurora. Select **Solar System** to fly through the second wormhole or **Earth** to land directly on Jiajing Island. The four-stop tour visits Xihe. Use **Take over** during an approach or steer during guided flight. The wormhole tunnel, final plunge past the horizon and landing sequences are scripted. On arrival, replay the route, pick another destination or close the controls and keep exploring.
+Select **Cosmic wonders** in Overview or the pause menu. Pick either star, a ring flight, a landing, a storm or the black hole. **Wormhole** takes you to Sirius and **Solar System** starts the return trip. The two landing tours visit four rocky planets in the Solar System or six sites in the Sirius system. Steer to take over during guided flight. On arrival, replay, choose another route or close the controls to explore.
 
-**Share a route.** Open **Cosmic wonders**, tap **Share**, then pick a route. You can also share on arrival. A hosted link starts the flight muted. Tap the speaker to enable audio. Add `?experience=star`, `?experience=rings`, `?experience=landing`, `?experience=wormhole`, `?experience=blackhole`, `?experience=aurora`, `?experience=solar`, `?experience=earth`, `?experience=moon`, `?experience=europa`, `?experience=titan`, `?experience=jupiter`, `?experience=saturn`, `?experience=saturn-rings`, `?experience=uranus`, `?experience=neptune` or `?experience=tour` to the game URL. Missing or unknown values open the viewer. Offline files provide only the suffix.
+**Share a route.** Select **Share** in **Cosmic wonders**, then choose a route. For example, add `?experience=sirius` for a stellar flyby, `?experience=halo-rings` for Halo’s rings or `?experience=ember` for a volcanic landing. Hosted links launch muted. Tap the speaker for audio. Offline copies share only the query string.
 
 **Preview on a phone.** With Node.js 22 or newer, double-click `tools/preview.cmd` on Windows or run `node tools/preview.mjs --lan`. On the same trusted network, open the displayed address. The preview uses the web build if available and otherwise serves the standalone game. Append `&perf=1` to a route link to see the frame meter. Close the terminal to stop the preview.
 
-## Visit the Solar System
+## Start in the Solar System
 
-In Xihe, press **O** or open the chart with **V** and select **Travel to Solar System**. On arrival, open the chart again. Press **J** to fly back to Xihe.
+Every regular launch starts near Earth. Open the chart with **V**. The number keys follow the current chart. Press **J** to travel to Sirius and **J** on the other side to return.
 
 | Keys | Destination | Flight |
 | --- | --- | --- |
@@ -72,7 +74,7 @@ In Xihe, press **O** or open the chart with **V** and select **Travel to Solar S
 
 **L** lists the four rocky planets and opens the moon directory. Press **E** to disembark, **R** to return and **T** to lift off. The four giant planets have no solid surface to land on. Steer to take over a flyby. Pressure protection keeps you above the clouds in free flight.
 
-**Fly through Saturn’s rings.** Press **I** in the Solar System, select **Ring flight** under Saturn on the **V** chart, or open **Saturn’s rings** in **Cosmic wonders**. **Enter** skips the approach. The ship descends from the outer rim into the B ring for a 28-second pass. Switch to the cockpit with **C**. Press **I** again or steer to take over. Large ice fragments can damage the shield. **6** still starts the cloud flyby.
+**Fly through the rings.** On the **V** chart choose **Rings** next to Jupiter, Saturn, Uranus or Neptune. **I** selects a nearby ring or defaults to Saturn. **Enter** skips the approach. Saturn’s 28-second course descends into its B ring. Use **C** to see ice fragments sweep past the canopy. Press **I** again or steer to take over. Large fragments can damage the shield.
 
 **Dive into a giant planet.** Select **Dive** on the chart or press **K** during a flyby. You can also choose a giant in **Cosmic wonders**. Follow the spiral of Jupiter's Great Red Spot into thunderclouds, skim Saturn's polar hexagon, descend into the blue-green haze of Uranus or chase bright clouds around a dark vortex on Neptune.
 
@@ -92,11 +94,11 @@ Press **G** during boarding to engage flight assist. Once airborne, press **C** 
 
 In free flight, press **J** to approach the wormhole. Press **J** again during the approach to resume manual control, then hold **X** to stop and watch the light bend. Fly through the sphere yourself or press **J** to resume guidance. The crossing lasts 23 seconds. The ship starts accelerating inside the 12.7-second tunnel and continues to a simulated **1.000 c**. The stars converge ahead of you. The destination comes into view as you slow down. Press **Enter** during either stage to skip to the destination.
 
-Fly straight ahead in Jilan to see the translucent field at the edge of the observation zone. Look to the right for Nadir, the black hole. **J** guides you back to Xihe, where you can land.
+At the far end, look for Canglan and Frost Moon to port and the black hole Nadir below Sirius. You can fly across the entire system. Press **J** to return to the Solar System.
 
-### 03 · Compare gravity on four worlds
+### 03 · Compare gravity on six worlds around Sirius
 
-In Xihe, press **L** to choose a destination or use the number keys below. Watch the landing gear slide out along the belly and unfold. After touchdown, press **E** to take the lift down. Walk about 22 metres toward the beacon to record a survey. Find level ground and press **Space** to jump.
+In the Sirius system, press **L** to choose a destination or use the number keys below. Watch the landing gear slide out along the belly and unfold. After touchdown, press **E** to take the lift down. Walk about 22 metres toward the beacon to record a survey. Find level ground and press **Space** to jump.
 
 | Key | Landing site | Gravity | Jump height | What to look for |
 | :---: | --- | ---: | ---: | --- |
@@ -104,28 +106,30 @@ In Xihe, press **L** to choose a destination or use the number keys below. Watch
 | 2 | Chixia · Wind-Carved Canyon | 0.62 G | 1.45 m | Rock arches and sunlit layers of stone |
 | 3 | Frost Moon · Aurora Icefield | 0.24 G | 3.75 m | Watch green and violet curtains ripple behind the ice spires as you jump |
 | 4 | Yuanwang · Basalt Cliffs | 0.83 G | 1.08 m | Twilight over the sea and columns of basalt |
+| 5 | Ember Sea · Cinder Caldera | 1.28 G | 0.70 m | Lava glowing through dark basalt and drifting ash |
+| 6 | Azure Rift · Luminous Inlets | 0.71 G | 1.27 m | Twin coves, tidal glow and sea stacks |
 
 Press **H** to speed up the sun’s apparent motion by 18×. Hold the camera still to see shadows move across the cliffs, wings and spacesuit. Press **H** again to restore normal lighting speed. Press **R** to return to the ship automatically, then **T** to take off.
 
-**Fly through Chixia’s rings.** Press **I** in Xihe or select **Ring flight** on the **V** star map. **Enter** skips the approach. Switch to the cockpit with **C** as the ship banks into a gap in the rings. Press **I** again or steer to take over. Large rocks can damage your shields. Press **2** to land on Chixia.
+**Rings and storms.** Press **I** for Chixia’s rocks or use the chart to choose Chixia or Halo. A nearby ring takes priority. Press **2** to land on Chixia. **7 / 8** start flybys of Halo and Crimson Mist. Press **K** to dive into Halo’s paired vortices or the red jet streams of Crimson Mist. **R** climbs out.
 
-### 04 · Skim the edge of Xihe
+### 04 · Skim the Sun and Sirius
 
-In the home system, press **U** to approach the star. The long cruise runs in compressed time. Press **Enter** to go straight to the observation point, or steer or press **U** again to take control. Switch to the cockpit with **C** and watch bright plasma loop over the limb while dark spots drift across the surface.
+In either system, press **U** to approach the star. The long cruise runs in compressed time. Press **Enter** to go straight to the observation point, or steer or press **U** again to take control. Switch to the cockpit with **C** and watch bright plasma loop over the limb while dark spots drift across the surface.
 
-Glare grows as you approach Xihe. Hold **Q** or **E**, or the **Roll left** or **Roll right** button on the flight display, to follow the plasma trails along the star’s edge. Turn away to reduce the glare.
+Glare grows as you approach either star. Hold **Q** or **E**, or the **Roll left** or **Roll right** button on the flight display, to follow the plasma trails along the star’s edge. Turn away to reduce the glare.
 
-The thermal shield stops inward motion about **15.13 km above the surface**. You can still fly along the shield or hold **S** to back away. Orbital distances and the initial distance to Xihe are 10 times their original values. For manual flight, full thrust reaches **660 m/s** and **Shift** boosts up to **1,525 m/s**.
+For this build the Sun has four times its earlier radius. Blue-white Sirius has six times the new Sun’s radius. These are artistic scales for the game. The thermal shield stops inward flight about **60.52 km** above the Sun and **363.11 km** above Sirius. You can still fly sideways or back away with **S**. Hold **Shift** in open space to speed up long journeys. Boost eases off near objects.
 
 ### 05 · Skim the accretion disc of Nadir
 
-After crossing to Jilan, press **B** or select Nadir on the **V** chart. **Enter** skips the approach. The ship climbs above the glowing disc, then banks down toward its edge. Watch the far side wrap above and below the shadow. Switch to **C** for a view from the cockpit.
+In the Sirius system, press **B** or select Nadir on the **V** chart. **Enter** skips the approach. The ship climbs above the glowing disc, then banks down toward its edge. Watch the far side wrap above and below the shadow. Switch to **C** for a view from the cockpit.
 
 Press **B** again or steer to take over. The small plot predicts six seconds of coasting. Gravity keeps pulling when you brake. Compare the ship and base clocks, and watch the shields dip close to hot gas.
 
 Press **K** to start a 40-second dive. The ship spirals through the accretion disc, banks along the photon ring and loses thrust. Watch the countdown. You have 26 seconds to press **R** and break away before crossing the event horizon.
 
-The final 14 seconds show an imagined view from inside the horizon. Switch cameras with **C** as the light from Jilan narrows to a sliver. After two seconds of signal loss, flight resumes at your last safe position. **M** toggles all flight audio, including the creaks of the hull.
+The final 14 seconds show an imagined view from inside the horizon. Switch cameras with **C** as the light from the Sirius system narrows to a sliver. After two seconds of signal loss, flight resumes at your last safe position. **M** toggles all flight audio, including the creaks of the hull.
 
 Distances use the horizon radius (Rs). Light bending uses a non-rotating black hole model. The flight controls, heating and clock rates are simplified for play.
 
@@ -136,7 +140,7 @@ Distances use the horizon radius (Rs). Light bending uses a non-rotating black h
 | Model viewer | **1 / 2 / 3** show both models, the ship or the pilot. Drag to rotate, scroll to zoom, **0** to reset |
 | Flight | Drag to steer, **A / D** yaw, **↑ / ↓** pitch, **Q / E** roll, **Space / Z** move up or down |
 | Engines | **W / S** increase or decrease thrust, **Shift** boost, **X** brake |
-| Black hole in Jilan | **B** orbit or take over, **K** dive, **R** escape before crossing the horizon |
+| Black hole in the Sirius system | **B** orbit or take over, **K** dive, **R** escape before crossing the horizon |
 | View and navigation | **C** cockpit view, right-drag to look around, **G** flight assist, **V** star map, **U** stellar observation, **I** ring flight, **J** wormhole, **L** landing menu |
 | Surface | **WASD** walk, **Shift** run, **Space** jump, **E** disembark or board nearby, **R** return automatically, **T** take off |
 | Sequences | **Enter** skip the current sequence. Press **P** to restart the route or return to the model viewer from the pause menu |
@@ -168,7 +172,7 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Flight controls and cockpit | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | Giant planet atmospheres | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) |
 | Moon landings and imagery | [src/moon-sites.js](src/moon-sites.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
-| Chixia and Saturn rings and flight paths | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
+| Six rings, debris and flight paths | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | Orbits, wormhole, light speed and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | Black hole, flight and instruments | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {seeded} from './dynamics.js'
 import {horizonAt} from './nadir.js'
 
-// A subjective last view of Jilan after crossing the horizon. The exterior
+// A subjective last view of the Sirius system after crossing the horizon. The exterior
 // ray table is only valid outside Rs. Use a separate projection here, keyed
 // to the inertial frame at capture so the sky rolls relative to the ship.
 export const lastSky=`

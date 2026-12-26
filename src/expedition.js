@@ -14,7 +14,7 @@ const {smoothstep:s,clamp,lerp}=T.MathUtils,V=T.Vector3,PI=Math.PI
 const smoothAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t
 export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,prepare,release,blocked,completeTour}){
  const cache=new Map(),logs=new Map()
- // Keep the current tour on desktop. Never keep eight terrain and shadow sets resident.
+ // Keep a bounded cache even when a tour spans six primary sites.
  const cacheLimit=handheld.matches?2:4
  const sites=()=>sitesFor(sim.system)
  function records(){
@@ -82,9 +82,9 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    choosing=false;view.map(false);prepare()
    site=w
    // Look out over the reef from inland, and down the old delta toward the low sun.
-   parkAngle=w.satellite?.16:w.solarIndex===2?-.83:w.solarIndex===3?.63:-2.39
-   parkTilt=w.satellite?.09:w.solarIndex===2?.315:w.solarIndex===3?.137:w.type===2?.112:.224
-   pass=new Passage(w,sim);walked=false;localSample=false;view.auto(autoplay)
+   parkAngle=w.ember?.52:w.azure?-.37:w.satellite?.16:w.solarIndex===2?-.83:w.solarIndex===3?.63:-2.39
+   parkTilt=w.ember?.18:w.azure?.26:w.satellite?.09:w.solarIndex===2?.315:w.solarIndex===3?.137:w.type===2?.112:.224
+   pass=new Passage(w,sim);walked=false;localSample=false;view.auto(autoplay,sites().length)
    level=cache.get(w)
    if(level)cache.delete(w)
    else{
@@ -171,7 +171,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    }
    if(k==='KeyL'&&!choosing&&aimed?.satellite){begin(aimed);return}
    if(k==='KeyL'||choosing&&k==='Escape')chart(!choosing)
-   if(/^Digit[1234]$/.test(k))begin(sites()[+k.at(-1)-1])
+   if(/^Digit[1-6]$/.test(k))begin(sites()[+k.at(-1)-1])
  }
  function look(dx,dy){
     stop()
@@ -416,7 +416,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  let targetRange=0,labelSystem=-1
  function landingLabel(){
     labelSystem=sim.system
-    const list=tr(labelSystem===2?'rockySites':'land')
+    const list=tr(labelSystem===0?'rockySites':'land')
     toPlanet.title=aimed?tr('directLand',moonName(aimed)):handheld.matches?list:tr('chooseKey')+' (L)'
     const range=targetRange>1000?(targetRange/1000).toFixed(1)+' km':Math.round(targetRange)+' m'
     const label=aimed?moonName(aimed)+(handheld.matches?'':' ↓ '+range):list

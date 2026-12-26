@@ -142,7 +142,7 @@ export function grow(scene,w,solids,rnd){
  if(w.satellite)return
  if(w.solarIndex===2)return coastalWood(scene,w,solids,rnd)
  const dry=w.type===1
- if(w.type===2||w.reef||w.solarIndex!=null)return
+ if(w.type===2||w.reef||w.ember||w.azure||w.solarIndex!=null)return
  const ground=(x,z)=>sampleHeight(w,x,z)
  const trees=[[],[]],plants=[[],[]],grass=[]
  function tree(x,z,t,i){

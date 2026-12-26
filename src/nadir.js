@@ -1,5 +1,5 @@
 import {Vector3 as V, Quaternion, MathUtils as M} from 'three'
-import {nadir,other,exitPoint,heading,corridor,maxSpeed} from './systems.js'
+import {nadir,sirius,exitPoint,heading,corridor,maxSpeed} from './systems.js'
 
 const {centre,normal,r:rs}=nadir
 const {smoothstep,clamp,lerp}=M
@@ -33,14 +33,14 @@ function radial(axis,lat,turn,out){
 export class NadirFlight{
  constructor(){
    this.axis=new V();this.v=new V();this.rotation=new Quaternion()
-   this.anchor=exitPoint(other)
+   this.anchor=exitPoint(sirius)
    this.reset()
  }
  reset(){
    this.mode='';this.track=null;this.t=0;this.range=Infinity
    this.shipTime=this.baseTime=this.heat=this.tide=this.fade=this.glow=0
    this.rate=1;this.gravity=this.escapeSpeed=0
-   this.safeShield=this.safePower=100;this.anchor.copy(exitPoint(other))
+   this.safeShield=this.safePower=100;this.anchor.copy(exitPoint(sirius))
    this.closePass=false;this.warning=false
  }
  get locked(){return this.mode==='lost'}
@@ -69,8 +69,8 @@ export class NadirFlight{
    this.start=range(sim.pos);this.t=0;this.mode=action;this.track=null
    if(action==='approach'){
       const target=radial(this.axis,.145*this.side,0,new V()).multiplyScalar(rs*12).add(centre)
-      if(this.start>16)this.track=corridor(other,sim.pos,target,centre).route
-      this.duration=clamp(3.6+sim.pos.distanceTo(target)/530,3.6,10)
+      if(this.start>16)this.track=corridor(sirius,sim.pos,target,centre).route
+      this.duration=clamp(3.6+sim.pos.distanceTo(target)/530,3.6,12)
    }else this.duration=action==='dive'?horizonAt:5.8
    idle(sim)
  }
@@ -146,7 +146,11 @@ export class NadirFlight{
       sim.throttle=-.38*(1-u)
       sim.boost=.84*Math.sin(Math.PI*u)
    }
-   if(this.track)this.track.getPoint(f,sim.pos)
+   if(this.track){
+      // Preserve the final few radii of the approach from distant planets.
+      const along=this.start>300?1-Math.expm1((1-f)*Math.log(this.start/12))/(this.start/12-1):f
+      this.track.getPoint(along,sim.pos)
+   }
    else radial(this.axis,lat,angle,sim.pos).multiplyScalar(r*rs).add(centre)
    sim.vel.subVectors(sim.pos,sim.old).multiplyScalar(1/dt).clampLength(0,maxSpeed)
    const aim=heading(this.v.subVectors(centre,sim.pos).normalize())
@@ -163,7 +167,7 @@ export class NadirFlight{
  }
  monitor(sim,dt){
    const r=this.range=range(sim.pos)
-   if(r>fieldRadius&&!this.locked&&!sim.limiting&&sim.pos.distanceTo(other.gate.centre)>other.gate.r*1.4){
+   if(r>fieldRadius&&!this.locked&&sim.pos.distanceTo(sirius.gate.centre)>sirius.gate.r*1.4){
       this.anchor.copy(sim.pos);this.safePower=sim.energy;this.safeShield=sim.shield
    }
    if(r<13)this.closePass=true

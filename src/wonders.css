@@ -39,12 +39,23 @@
   background:linear-gradient(161deg,#fff4d0 5%,#c09564 32%,#fee2aa 38%,#e7cd9e 46%,#876644 76%);
   box-shadow:inset -9px -7px 12px #151627ed,inset 3px 2px 5px #fff9,0 0 13px #f4ca8152
 }
-.w-rings i:before,.w-saturn-rings i:before,.w-blackhole i:before {
+.w-rings i:before,[class*="-rings"] i:before,.w-blackhole i:before {
   content:"";position:absolute;inset:35% -48%;border:4px solid var(--hue);border-top-color:transparent;
   transform:rotate(-21deg);border-radius:50%;box-shadow:0 2px 1px #efbb9660,0 5px 1px #efbb964d
 }
 .w-saturn-rings i:before {border-width:5px;box-shadow:0 2px 1px #b09c8380,0 4px 1px #fff3d8c9,0 7px 2px #ecdaca62}
-@media(min-width:591px){.w-saturn-rings {grid-column:1/-1;height:88px}.w-saturn-rings i {top:15%;height:66%}}
+.w-sirius {--hue:#b8efff}
+.w-sirius i {background:radial-gradient(at 40% 36%,#fff 4%,#e1f7ff 43%,#6bbcff 76%,#216cd4);box-shadow:0 0 9px 4px #bdfaffc7,0 0 32px 11px #338efc8a}
+.w-ember {--hue:#ff9a6e}
+.w-ember i {background:repeating-radial-gradient(ellipse at 25% 30%,#391b21,#804031 13%,#ff953b 15%,#2b121b 18%);box-shadow:inset -11px -9px 12px #150a1a,0 0 15px #fa6524}
+.w-azure {--hue:#8fffe9}
+.w-azure i {background:radial-gradient(ellipse at 26% 46%,#ffe5ac 5%,#42eec3 9%,transparent 18%),linear-gradient(130deg,#d7ffed,#008e85 51%,#072145);box-shadow:inset -8px -7px 10px #061631,0 0 14px #30b6a0}
+.w-halo,.w-halo-rings{--hue:#91d9ff}
+.w-halo i,.w-halo-rings i{background:repeating-linear-gradient(25deg,#204781,#e8ffff 15%,#408bcb 20%,#173363 28%);box-shadow:inset -9px -4px 15px #101532,0 0 10px #56b3e7}
+.w-crimson {--hue:#fd9ad2}
+.w-crimson i{background:repeating-radial-gradient(ellipse at 54% 60%,#ff8ec4 5%,#992555 14%,#42144f 29%);box-shadow:inset -9px -7px 11px #23122d,0 0 12px #fa7ba6}
+.w-sol-tour{--hue:#ffecab}
+.w-sol-tour i{box-shadow:0 0 17px #ffe495,24px 4px 0 -8px #8fe5ff,-18px 7px 0 -9px #f49e80}
 .w-landing {--hue:#63dfff}
 .w-landing i {background:radial-gradient(at 25% 20%,#cafaff,#0177ad 46%,#06162c 75%);box-shadow:inset 3px 2px 3px #d3fdff,0 -3px 15px #39b7ff75}
 .w-landing i:after {content:"";position:absolute;inset:0;border-radius:50%;background:repeating-linear-gradient(16deg,#fff2,#def0 12%);transform:rotate(-40deg)}
@@ -64,25 +75,24 @@
 .w-solar i:after{inset:-20% -162%;border-color:#84defc77}
 .w-earth {--hue:#8ce5ff}
 .w-earth i {background:radial-gradient(ellipse at 32% 20%,#c9efce7f,transparent 40%),radial-gradient(ellipse at 72% 37%,#5e8455 15%,transparent 24%),radial-gradient(ellipse at 21% 59%,#76974d 11%,transparent 20%),#176dbc;box-shadow:inset -9px -6px 9px #071329,0 0 10px #388ff7}
-.w-jupiter {--hue:#ffb187}
+.w-jupiter,.w-jupiter-rings {--hue:#ffb187}
 .w-saturn {--hue:#ffe194}
-.w-uranus {--hue:#81ffe9}
-.w-neptune {--hue:#94acff}
-:is(.w-jupiter,.w-saturn,.w-uranus,.w-neptune) i {box-shadow:inset -9px -6px 12px #071728ed,inset 2px 1px 3px #fff8,0 0 14px color-mix(in srgb,var(--hue) 48%,transparent)}
-.w-jupiter i {background:radial-gradient(ellipse 21% 12% at 37% 69%,#8c2915,#c54422 63%,#f3c697 85%,transparent),repeating-linear-gradient(5deg,#efc9a7,#b56a47 13%,#8d4022 20%,#ffdfaa 25%,#efc9a7 33%)}
+.w-uranus,.w-uranus-rings {--hue:#81ffe9}
+.w-neptune,.w-neptune-rings {--hue:#94acff}
+:is(.w-jupiter,.w-saturn,.w-uranus,.w-neptune,.w-jupiter-rings,.w-uranus-rings,.w-neptune-rings) i {box-shadow:inset -9px -6px 12px #071728ed,inset 2px 1px 3px #fff8,0 0 14px color-mix(in srgb,var(--hue) 48%,transparent)}
+.w-jupiter i,.w-jupiter-rings i {background:radial-gradient(ellipse 21% 12% at 37% 69%,#8c2915,#c54422 63%,#f3c697 85%,transparent),repeating-linear-gradient(5deg,#efc9a7,#b56a47 13%,#8d4022 20%,#ffdfaa 25%,#efc9a7 33%)}
 .w-saturn i {background:repeating-linear-gradient(16deg,#e7ba6c,#fbe6b1 14%,#cba15e 20%)}
 .w-saturn i::after {content:'';position:absolute;inset:26% -39%;border:4px double #fdd28fbf;border-radius:50%;transform:rotate(-16deg)}
-.w-uranus i {background:linear-gradient(125deg,#e3ffff,#65d1cf 37%,#3599b8 73%)}
-.w-neptune i {background:radial-gradient(ellipse 18% 10% at 41% 57%,#0e1c4c 15%,transparent),repeating-linear-gradient(-12deg,#1b3d94,#4783ed 20%,#a5ceff 25%,#4774d6 28%)}
+.w-uranus i,.w-uranus-rings i {background:linear-gradient(125deg,#e3ffff,#65d1cf 37%,#3599b8 73%)}
+.w-neptune i,.w-neptune-rings i {background:radial-gradient(ellipse 18% 10% at 41% 57%,#0e1c4c 15%,transparent),repeating-linear-gradient(-12deg,#1b3d94,#4783ed 20%,#a5ceff 25%,#4774d6 28%)}
 .w-moon {--hue:#d2d6e3}
 .w-europa {--hue:#afe6fc}
 .w-titan {--hue:#eac188}
 .w-moon i {background:radial-gradient(ellipse at 34% 28%,#656971 7%,transparent 14%),radial-gradient(ellipse at 64% 36%,#666a6e 10%,transparent 23%),radial-gradient(ellipse at 30% 56%,#777b82 10%,transparent 25%),#b9babe;box-shadow:inset -9px -6px 12px #08101e,0 0 13px #c6dbea55}
 .w-europa i {background:repeating-linear-gradient(116deg,transparent 0 9%,#81584d 10%,transparent 12%),repeating-linear-gradient(44deg,#bbc7c1,#e7ece6 18%,#a97454 21%);box-shadow:inset -9px -6px 12px #1e2135,0 0 11px #afe6fc77}
 .w-titan i {background:radial-gradient(circle at 30% 33%,#ffe0a3,#bf7f36 47%,#331707 80%);box-shadow:inset 1px 2px 4px #fcefb9,0 0 12px #eebe75a9}
-.w-tour {grid-column:1/-1;height:auto;min-height:63px;padding-left:59px;justify-content:center;--hue:#83deff}
-.w-tour i {display:none}
-.w-tour small {top:50%;transform:translateY(-50%)}
+.w-tour {--hue:#83deff}
+.w-tour i {background:#d7f5ff;box-shadow:0 0 18px #4d95ff,24px 4px 0 -8px #5de7f5,-18px 7px 0 -9px #f49e80}
 #flight #wonder-take {padding:0 12px;height:39px;font-size:12px;color:#ffe2c9;margin:7px 5px 0 0;background:#462815e6;border-color:#ffa9759e}
 #flight:has(#wonder-take:not([hidden])) #bh-start {display:none}
 #flight #wonder-end {
@@ -97,10 +107,10 @@
 .handheld #wonder-open {position:absolute;right:0;top:10px;margin:0;padding:0 11px;gap:5px;font-size:12px}
 @media(max-width:590px){
   .wonder-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-  .w-card:not(.w-tour) {height:clamp(104px,16dvh,144px);padding:10px}
+  .w-card {height:clamp(104px,16dvh,144px);padding:10px}
   .w-card strong {font-size:14px}
   .w-card small {left:11px;top:10px}
-  .w-tour small {top:50%}
+  .w-tour:last-child{grid-column:1/-1}
   #wonders p {font-size:12px;margin-bottom:11px}
 }
 @media(max-width:365px){

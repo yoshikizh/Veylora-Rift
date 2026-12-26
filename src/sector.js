@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {stormSky} from './storm-sky.js'
 import {quality} from './quality.js'
-import {chixiaRing,ringSystems} from './rings.js'
+import {chixiaRing,ringsOf} from './rings.js'
 import {ringField,ringProfile} from './ring-field.js'
 import {mineralImages} from './geology.js'
 import {aperture,transitFX} from './rift.js'
@@ -15,7 +15,7 @@ import {luminary,solarGlare} from './radiance.js'
 import {seeded,station,course} from './dynamics.js'
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 const V=T.Vector3, pi=Math.PI, tau=pi*2
-const {normal:ringNormal,inner:innerRing,outer:outerRing}=chixiaRing
+const {inner:innerRing,outer:outerRing}=chixiaRing
 const rnd=seeded(20707)
 export function texture(){
  const pix=new Uint8Array(256**2)
@@ -64,17 +64,23 @@ const sphereVert=`
 export function planet(d,noise,portrait=false){
  if(d.solarIndex!=null)return solarPlanet(d,noise,field,portrait)
  const globe=new T.Group()
+ const layout=ringsOf(d)
+ const ringNormal=layout?.normal||chixiaRing.normal
+ const kind=d.visualType??d.type
+ const cloudClock={value:0}
  globe.position.copy(d.centre)
  const lightDirection={value:new V().subVectors(d.star.centre,d.centre).normalize()}
+ if(portrait)lightDirection.value.set(-.55,.47,.76).normalize()
  globe.name=d.name
- globe.userData.sync=()=>{
+ globe.userData.sync=t=>{
+    if(t!=null)cloudClock.value=t
     globe.position.copy(d.centre)
     lightDirection.value.subVectors(d.star.centre,d.centre).normalize()
  }
  const mat=new T.ShaderMaterial({
-   uniforms:{field:{value:noise},kind:{value:d.type},lightDirection,ringNormal:{value:ringNormal},ringProfile:{value:ringProfile}},vertexShader:sphereVert,
+   uniforms:{field:{value:noise},kind:{value:kind},cloudClock,lightDirection,ringNormal:{value:ringNormal},ringProfile:{value:ringProfile(layout)}},vertexShader:sphereVert,
    fragmentShader:field+ringSampling+`
-   varying vec3 n;varying vec3 eye;uniform int kind;uniform vec3 lightDirection,ringNormal;
+   varying vec3 n;varying vec3 eye;uniform int kind;uniform float cloudClock;uniform vec3 lightDirection,ringNormal;
    // Shallow impact bowls with sunlit rims. Fade rings before they reach one pixel.
    float impact(vec3 p,float footprint){
      vec3 cell=floor(p);
@@ -94,16 +100,31 @@ export function planet(d,noise,portrait=false){
      float light=dot(k,sun);
      float day=smoothstep(-.16,.54,light);
      float pixel=max(length(dFdx(k)),length(dFdy(k)));
-     float a=filteredFbm(k*4.3+float(kind)*14.,pixel*4.3);
-     float b=filteredFbm(k*18.+a*3.,pixel*24.);
-     float c=filteredFbm(k*90.+b*1.9,pixel*113.);
+     vec3 terrain=k;
+     if(kind==5||kind==6){
+        float lat=kind==5?dot(k,ringNormal):dot(k,normalize(vec3(0.,.96,-.27)));
+        float shear=.041*sin(lat*24.+.09*cloudClock);
+        vec3 axis=kind==5?ringNormal:normalize(vec3(0.,.96,-.27));
+        float spin=.019*cloudClock+shear;
+        terrain=k*cos(spin)+cross(axis,k)*sin(spin)+axis*lat*(1.-cos(spin));
+     }
+     float a=filteredFbm(terrain*4.3+float(kind)*14.,pixel*4.3);
+     float b=filteredFbm(terrain*18.+a*3.,pixel*24.);
+     float c=filteredFbm(terrain*90.+b*1.9,pixel*113.);
      vec3 tint=vec3(.16,.57,1.);
      vec3 surface;
-     if(kind==0||kind==3){
+     if(kind==0||kind==3||kind==7){
         float land=smoothstep(.535,.565,a*.61+b*.28+c*.11);
         vec3 ocean=mix(vec3(.005,.03,.084),vec3(.008,.288,.468),pow(a*1.33,3.));
         if(kind==3)ocean=mix(ocean,vec3(.008,.24,.276)*(.29+1.31*b),.64);
         surface=mix(ocean,mix(vec3(.026,.102,.136),vec3(.38,.42,.295),b*b),land);
+        if(kind==7){
+           float shelf=a+.18*(c-.5)+.16*(b-.5);
+           surface=mix(vec3(.002,.012,.083),vec3(.005,.51,.42),smoothstep(.31,.57,shelf));
+           surface=mix(surface,vec3(.86,.89,.67),smoothstep(.58,.626,shelf));
+           surface=mix(surface,vec3(.033,.158,.161),smoothstep(.625,.65,shelf));
+           tint=vec3(.15,1.,.79);
+        }
         vec3 wind=k*21.+vec3(6.*a,3.*b,4.*a);
         float cloud=filteredFbm(wind*vec3(1.15,2.2,1.15),pixel*49.);
         float clouds=smoothstep(.42,.756,cloud+.15*(c-.44))*(.42+c*.83);
@@ -113,16 +134,25 @@ export function planet(d,noise,portrait=false){
         float district=smoothstep(.49,.83,noise3(k*112.+2.1*b));
         float city=.09*district*land*smoothstep(.565,.77,b)*(1.-smoothstep(.001,.008,pixel));
         surface*=.081+day*(.23+.72*max(0.,light));
-        surface+=city*(1.-day)*vec3(.87,.45,.22)*.39;
+        if(kind==7)surface+=vec3(.02,.37,.24)*exp(-76.*abs(.569-a-.18*(c-.5)-.16*(b-.5)))*(1.-day);
+        else surface+=city*(1.-day)*vec3(.87,.45,.22)*.39;
      }else if(kind==1||kind==5){
-        float lat=k.y*.932+k.x*.36+.032*(a+b)+.011*c;
+        float lat=(kind==5?dot(k,ringNormal):k.y*.932+k.x*.36)+.032*(a+b)+.011*c;
         float bands=filteredFbm(vec3(lat*53.,0.,0.),pixel*54.)+.05*sin(lat*185.)*(1.-smoothstep(.003,.016,pixel));
         surface=mix(vec3(.29,.073,.02),vec3(.987,.71,.48),smoothstep(.24,.78,bands))*(.6+.67*c);
         tint=vec3(1.,.4,.139);
-        if(kind==5){surface=mix(vec3(.024,.052,.245),vec3(.465,.841,1.),smoothstep(.19,.82,bands))*(.66+c*.67);tint=vec3(.15,.78,1.);}
+        if(kind==5){
+           vec2 eyePair=vec2(abs(terrain.x)-.19,dot(k,ringNormal)-.38)*vec2(6.3,12.);
+           float r=length(eyePair)+.44*(b-.5);
+           float mask=(1.-smoothstep(.35,1.18,r))*smoothstep(.2,.7,terrain.z);
+           float arm=sin(atan(eyePair.y,eyePair.x)*3.+r*15.-cloudClock*.73+4.*b);
+           bands=mix(bands,.3+.37*smoothstep(.17,.71,r)+.13*arm,mask);
+           surface=mix(vec3(.024,.052,.245),vec3(.465,.841,1.),smoothstep(.19,.82,bands))*(.66+c*.67);
+           tint=vec3(.15,.78,1.);
+        }
         day=smoothstep(-.18,.46,light);
         surface*=.182+day*(.36+.67*max(0.,light));
-        if(kind==1){
+        {
            // Trace the ray to the star through the inclined ring plane.
            float side=dot(sun,ringNormal);
            float t=-dot(k,ringNormal)/(abs(side)<.001?.001:side);
@@ -134,10 +164,12 @@ export function planet(d,noise,portrait=false){
         float magma=1.-smoothstep(.005,.041+min(.045,pixel*1.3),ridge);
         float ember=1.-smoothstep(.0,.1,ridge);
         surface=mix(vec3(.016,.011,.024),vec3(.25,.126,.088),b*c*2.28)*(.14+day);
-        surface+=vec3(1.31,.124,.013)*(magma*magma*1.21+.17*ember)*(.68+1.1*c);
+        surface+=vec3(1.31,.124,.013)*(magma*magma*1.21+.17*ember)*(.68+1.1*c+.08*sin(.75*cloudClock+34.*a+16.*b));
         tint=vec3(1.,.24,.04);
      }else if(kind==6){
-        float dust=filteredFbm(k*vec3(8.,18.,3.)+a*4.2,pixel*18.);
+        float lat=dot(terrain,normalize(vec3(0.,.96,-.27)));
+        float jet=sin(42.*lat+2.6*a+1.4*b+.24*cloudClock);
+        float dust=filteredFbm(terrain*vec3(8.,18.,3.)+a*4.2,pixel*18.)+.105*jet;
         surface=mix(vec3(.12,.02,.19),vec3(1.,.414,.72),smoothstep(.21,.81,dust+.194*(b-.44)));
         surface*=.11+.93*day*(.49+c);
         tint=vec3(.86,.35,1.);
@@ -164,7 +196,7 @@ export function planet(d,noise,portrait=false){
  globe.add(surface)
  const air=new T.Mesh(geometry,new T.ShaderMaterial({
     transparent:true,blending:T.AdditiveBlending,side:T.BackSide,depthWrite:false,
-    uniforms:{tint:{value:new T.Color([0x4dbdff,0xff9250,0x90f6ff,0x51ffc9,0xff5a28,0x93caff,0xf581ff][d.type])},lightDirection},vertexShader:sphereVert,
+    uniforms:{tint:{value:new T.Color([0x4dbdff,0xff9250,0x90f6ff,0x51ffc9,0xff5a28,0x93caff,0xf581ff,0x49ffce][kind])},lightDirection},vertexShader:sphereVert,
     fragmentShader:`varying vec3 eye;varying vec3 n;uniform vec3 tint;uniform vec3 lightDirection;
     void main(){
        vec3 N=normalize(n);
@@ -173,11 +205,11 @@ export function planet(d,noise,portrait=false){
        gl_FragColor=vec4(tint,pow(min(1.,f*3.16),4.)*(.2+.75*day));
     `+finalColor
  }))
- air.scale.setScalar(d.type===2?1.038:1.055);globe.add(air)
- if(d.type===1||d.type===5){
+ air.scale.setScalar(kind===2?1.038:1.055);globe.add(air)
+ if(layout){
    const disk=new T.Mesh(new T.RingGeometry(d.r*innerRing,d.r*outerRing,180),new T.ShaderMaterial({
-     side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{rad:{value:d.r},ice:{value:d.type===5},lightDirection,
-       ringProfile:{value:ringProfile},opacity:{value:1}},
+     side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{rad:{value:d.r},ice:{value:layout.ice},lightDirection,
+       ringProfile:{value:ringProfile(layout)},opacity:{value:1}},
      vertexShader:`varying vec3 radial;
      void main(){
        radial=mat3(modelMatrix)*position;
@@ -188,28 +220,21 @@ export function planet(d,noise,portrait=false){
        vec3 rel=radial/rad;
        float r=length(rel);
        float band=ringDepth(r),a=.88*band;
-       if(ice){
-          float w=fwidth(r);
-          band=.53+.07*sin(340.*r)*(1.-smoothstep(.003,.014,w))+
-             .15*sin(77.*r)+.16*cos(19.*r)+.09*sin(971.*r)*(1.-smoothstep(.001,.005,w));
-          if(r>1.72&&r<1.781)band*=.13;
-          if(r>1.93&&r<1.95)band*=.06;
-          a=band*smoothstep(1.18,1.32,r)*(1.-smoothstep(1.92,2.13,r));
-       }
        float lit=smoothstep(.953,1.055,length(rel-lightDirection*min(0.,dot(rel,lightDirection))));
        vec3 tint=ice?vec3(.4,.8,.98)*(.27+band):vec3(.79,.51,.31)*(.48+.55*band);
        gl_FragColor=vec4(tint*(.12+.88*lit),a*opacity);
      `+finalColor
    }))
-   disk.quaternion.setFromUnitVectors(new V(0,0,1),d.type===5?new V(-.34,.891,.47).normalize():ringNormal)
-   if(d.type===1)globe.userData.ring=disk
+   disk.quaternion.setFromUnitVectors(new V(0,0,1),ringNormal)
+   globe.userData.ring=disk
    globe.add(disk)
  }
  return globe
 }
 function starDome(noise,cool){
  const sky=new T.Group()
- const sphere=new T.Mesh(new T.SphereGeometry(800000,40,24),new T.ShaderMaterial({
+ const skyRadius=spaceFar*.92
+ const sphere=new T.Mesh(new T.SphereGeometry(skyRadius,40,24),new T.ShaderMaterial({
    side:T.BackSide,depthWrite:false,uniforms:{field:{value:noise},deep:{value:cool}},
    vertexShader:sphereVert,fragmentShader:field+`
    varying vec3 n;uniform bool deep;
@@ -234,7 +259,7 @@ function starDome(noise,cool){
  const stars=[],colors=[],sizes=[]
  for(let i=0;i<16700*quality.particles;i++){
     const a=rnd()*tau,y=rnd()*2-1,r=Math.sqrt(1-y*y)
-    stars.push(r*Math.cos(a)*740000,y*740000,r*Math.sin(a)*740000)
+    stars.push(r*Math.cos(a)*skyRadius,y*skyRadius,r*Math.sin(a)*skyRadius)
     const f=rnd();colors.push(.62+f*.54,.81+f*.13,1.21-f*.46)
     sizes.push(.82+Math.pow(rnd(),9)*3.18)
  }
@@ -445,7 +470,7 @@ export function sector(scene,asteroids,renderer,cam){
  const skyPass=new T.Scene()
  const side=Math.min(quality.cube,renderer.capabilities.maxCubemapSize)
  const half=renderer.extensions.has('EXT_color_buffer_float')
- const windows=mouths.map((_,i)=>new T.WebGLCubeRenderTarget(i<2?side:Math.min(side,512),{
+ const windows=mouths.map((_,i)=>new T.WebGLCubeRenderTarget(side,{
     type:half?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter
  }))
  const captured=mouths.map(()=>-1)
@@ -522,10 +547,10 @@ export function sector(scene,asteroids,renderer,cam){
  // critical curve. Only refresh an endpoint when its orbital time has changed.
  function updateWindow(i,sharp=false){
     const gate=mouths[i],sys=systems[gate.system]
-    const refresh=captured[i]!==sys.time||(i===2&&earthRevision!==lastEarth)
+    const refresh=captured[i]!==sys.time||(sys.moons&&earthRevision!==lastEarth)
     const front=sharp&&(refresh||focusSlot!==i||portrait!==(cam.aspect<.9))
     if(!refresh&&!front)return
-    if(i===2)lastEarth=earthRevision
+    if(sys.moons)lastEarth=earthRevision
     const r=regions[gate.system]
     const visible=r.root.visible
     r.root.visible=true
@@ -548,11 +573,12 @@ export function sector(scene,asteroids,renderer,cam){
  const glare=solarGlare(starPosition,systems[0].star.r)
  scene.add(glare)
  const fragments=debris(world,asteroids,starPosition)
- const drawRings=ringSystems.map((layout,i)=>{
-    if(!layout)return null
-    const proxy=regions[i].bodies[systems[i].planets.indexOf(layout.body)].userData.ring
-    return ringField(scene,skyPass,renderer,fragments,starPosition,proxy,layout)
- }).filter(Boolean)
+ const proxies=new Map()
+ for(const [i,sys] of systems.entries())for(const body of sys.planets){
+    const ring=ringsOf(body)
+    if(ring)proxies.set(ring,regions[i].bodies[body.index].userData.ring)
+ }
+ const drawRings=ringField(scene,skyPass,renderer,fragments,starPosition,proxies)
  const {port,spokes}=dock();world.add(port)
  const gates=course.slice(0,-1).map(([x,y,z,r])=>{
     const o=marker(r);o.position.set(x,y,z);world.add(o);return o
@@ -615,7 +641,9 @@ export function sector(scene,asteroids,renderer,cam){
    for(const [i,r] of regions.entries())r.root.visible=i===index&&!covered
    const active=regions[index]
    starPosition.subVectors(systems[index].star.centre,sim.pos)
-   for(const draw of drawRings)draw(sim,!transit)
+   drawRings(sim,!transit)
+   glare.material.uniforms.radius.value=systems[index].star.r
+   glare.material.uniforms.cold.value=systems[index].star.cool
    glare.visible=heat>.001
    glare.material.uniforms.heat.value=heat
    active.star.rotation.y=time.value*.012
@@ -631,7 +659,7 @@ export function sector(scene,asteroids,renderer,cam){
    through(throat?jump.u:-1,cam,destination,transit?windows[jump.mouth.slot].texture:null,jump?.origin===0)
    streaks(jump?.light,destination,jump?.origin===0,renderer)
    spokes.rotation.z+=dt*.063
-   gates.forEach((g,i)=>{g.visible=inFlight&&!jump&&i===sim.checkpoint;g.rotation.z+=dt*.065})
+   gates.forEach((g,i)=>{g.visible=inFlight&&!index&&!jump&&i===sim.checkpoint;g.rotation.z+=dt*.065})
    lines.visible=inFlight&&!transit&&(!dive||dive.approaching)
    lines.material.uniforms.pos.value.copy(sim.pos)
    lines.material.uniforms.speed.value.copy(sim.vel).clampLength(0,450).multiplyScalar((1.-.94*heat)*(1-.97*sim.well.glow))

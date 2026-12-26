@@ -66,7 +66,7 @@ function prominences(uniforms,field){
        gl_Position=projectionMatrix*mv;
     }`,
     fragmentShader:field+`
-    uniform float tm;
+    uniform float tm;uniform bool cold;
     varying vec4 strand;
     varying vec3 local;
     void main(){
@@ -77,7 +77,9 @@ function prominences(uniforms,field){
        float edge=strand.y+.46*(wisp-.5);
        float a=exp(-edge*edge*5.)*(.13+.87*strand.z);
        a*=(s>1.?.24:.23+.33*pulse)*(.13+1.07*smoothstep(.2,.78,.52*gas+.48*wisp));
-       gl_FragColor=vec4(mix(vec3(1.64,.041,.002),vec3(4.8,1.18,.17),wisp*pulse*strand.z),a*(1.+.68*pulse));
+       vec3 edgeLight=cold?vec3(.057,.46,2.14):vec3(1.64,.041,.002);
+       vec3 arcLight=cold?vec3(1.47,3.23,6.7):vec3(4.8,1.18,.17);
+       gl_FragColor=vec4(mix(edgeLight,arcLight,wisp*pulse*strand.z),a*(1.+.68*pulse));
     `+output
  })
  const arcs=new T.Mesh(geo,mat)
@@ -136,11 +138,13 @@ function plasmaJets(uniforms){
       gl_Position=projectionMatrix*mv;
    }`,
    fragmentShader:`
-   varying vec3 trail;
+   varying vec3 trail;uniform bool cold;
    void main(){
       float core=1.-abs(2.*trail.y-1.);
       float tail=smoothstep(0.,.77,trail.x)*(1.-smoothstep(.78,1.,trail.x));
-      gl_FragColor=vec4(mix(vec3(1.,.036,.002),vec3(3.,.83,.13),core*tail),core*tail*trail.z*.86);
+      vec3 fire=cold?mix(vec3(.058,.37,1.7),vec3(1.5,2.7,4.7),core*tail):
+                      mix(vec3(1.,.036,.002),vec3(3.,.83,.13),core*tail);
+      gl_FragColor=vec4(fire,core*tail*trail.z*.86);
    `+output
  })
  const jets=new T.Mesh(geo,mat)
@@ -153,7 +157,7 @@ function plasmaJets(uniforms){
 export function solarGlare(starPosition,radius){
  const material=new T.ShaderMaterial({
    transparent:true,premultipliedAlpha:true,toneMapped:false,depthWrite:false,depthTest:false,
-   uniforms:{starPosition:{value:starPosition},radius:{value:radius},heat:{value:0}},
+   uniforms:{starPosition:{value:starPosition},radius:{value:radius},heat:{value:0},cold:{value:false}},
    vertexShader:`
      uniform vec3 starPosition;
      uniform float radius;
@@ -167,7 +171,7 @@ export function solarGlare(starPosition,radius){
        limb=sqrt(max(0.,1.-radius*radius/dot(centre,centre)));
      }`,
    fragmentShader:`
-     uniform float heat;
+     uniform float heat;uniform bool cold;
      varying vec3 ray,sun;
      varying float limb;
      void main(){
@@ -177,7 +181,8 @@ export function solarGlare(starPosition,radius){
        float bloom=exp(-max(0.,limb-alignment)*13.);
        float glare=heat*forwardLight*(.052+.105*bloom+.066*pow(max(0.,alignment),14.));
        float red=heat*(.07+.1*forwardLight+.15*smoothstep(.05,.43,1.+d.z));
-       vec3 light=red*vec3(1.,.114,.023)+glare*vec3(1.,.78,.39);
+       vec3 light=cold?red*vec3(.035,.225,1.)+glare*vec3(.54,.86,1.18):
+                       red*vec3(1.,.114,.023)+glare*vec3(1.,.78,.39);
        gl_FragColor=vec4(light,red*.87+glare*.22);
      }`
  })
@@ -211,7 +216,7 @@ export function luminary(star,noise,field,clock){
        float pix=max(length(dFdx(p)),length(dFdy(p)));
        float mu=clamp(dot(p,normalize(E)),0.,1.);
        // Differential rotation and advection shear the cells along latitudes.
-       float age=tm*(cold?.057:.143),angle=.043*sin(4.*p.y+age*.41);
+       float age=tm*(cold?.173:.143),angle=.043*sin(4.*p.y+age*.41);
        p.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p.xz;
        float region=filteredFbm(p*4.5+vec3(0.,age*.26,3.),pix*4.5);
        vec3 flow=vec3(noise3(p*12.+age),noise3(p.yzx*10.-age),noise3(p.zxy*9.+age*.83))-.5;
@@ -227,20 +232,20 @@ export function luminary(star,noise,field,clock){
        float eruption=smoothstep(.51,.74,region+.26*(cell-.45))*peak*peak;
        float ribbon=1.-smoothstep(.012,.068+pix*2.,abs(cell+.23*fine-.62+.055*sin(tm*3.+region*26.)));
        float flare=eruption*(.32+1.94*ribbon+.6*fine);
-       vec3 ember=cold?vec3(.018,.17,.84):vec3(.54,.024,.001);
-       vec3 gold=cold?vec3(.92,2.37,5.9):vec3(4.35,1.07,.072);
-       vec3 plasma=cold?vec3(1.9,3.1,6.):vec3(4.9,2.42,.64);
+       vec3 ember=cold?vec3(.016,.079,.47):vec3(.54,.024,.001);
+       vec3 gold=cold?vec3(.59,1.68,4.1):vec3(4.35,1.07,.072);
+       vec3 plasma=cold?vec3(2.34,3.55,5.82):vec3(4.9,2.42,.64);
        vec3 col=mix(ember,gold,hot*hot);
        col+=plasma*(.46*ridges*hot+.83*flare+1.28*pow(hot,8.));
        col*=(1.-.87*spots)*(.78+.39*grain);
        col*=.47+.59*sqrt(mu);
        col+=gold*(.19+.33*fine)*pow(1.-mu,8.);
-       if(!cold)col*=1.+.33*(1.-smoothstep(1.48,4.5,range));
+       col*=1.+(cold?.24:.33)*(1.-smoothstep(1.48,4.5,range));
        gl_FragColor=vec4(col,1.);
     `+output
  }))
  root.add(surface)
- if(!star.cool)root.add(prominences(uniforms,field),plasmaJets(uniforms))
+ root.add(prominences(uniforms,field),plasmaJets(uniforms))
  // Impact parameter in stellar radii. Unlike a camera-facing quad this
  // projects the corona onto the true silhouette even inside the outer halo.
  const corona=new T.Mesh(new T.SphereGeometry(3.6,72,48),new T.ShaderMaterial({
@@ -279,7 +284,7 @@ export function luminary(star,noise,field,clock){
        float stream=smoothstep(.36,.82,wind)*(.16+.84*fibre);
        float glow=.94*exp(-s*112.)+.28*exp(-s*24.)+.078*exp(-s*4.7);
        glow+=stream*(.8*exp(-s*18.)+.29*exp(-s*(4.8-2.6*fieldLine)));
-       vec3 tint=cold?vec3(.12,.52,1.32):mix(vec3(1.65,.17,.018),vec3(3.,1.16,.36),exp(-s*47.));
+       vec3 tint=cold?mix(vec3(.065,.37,1.7),vec3(.71,1.76,3.3),exp(-s*47.)):mix(vec3(1.65,.17,.018),vec3(3.,1.16,.36),exp(-s*47.));
        gl_FragColor=vec4(tint,min(.98,glow)*smoothstep(0.,.31,along*invR)*(1.-smoothstep(.78,1.55,s)));
     `+output
  }))

@@ -88,7 +88,7 @@ export function cabin(ship,pilot){
  const bearing=new V(),inverse=new Q()
  let last=''
  function draw(sim,guide=null){
-    const speed=Math.round(sim.vel.length()),energy=Math.round(sim.energy),shield=Math.round(sim.shield)
+    const speed=Math.round(sim.vel.length()*sim.transfer),energy=Math.round(sim.energy),shield=Math.round(sim.shield)
     const ring=!!guide?.ring
     const observing=!guide?.body&&!ring&&(!!guide||solarGap(sim)<solarWarning)
     const tracking=sim.system&&sim.well.watching
@@ -103,7 +103,7 @@ export function cabin(ship,pilot){
     }
     const readout=sim.well.locked?'LINK LOST':tracking?'NADIR '+sim.well.range.toFixed(1)+' Rs':''
     screen.material.color.setScalar(sim.well.locked?1-.985*smooth(sim.well.t,0,2.6):1)
-    const id=[speed,energy,shield,sim.system,sim.checkpoint,observing,ring,Math.round(sim.throttle*100),sim.boost>.15,sim.hot,dx,dy,readout].join()
+    const id=[speed,energy,shield,sim.system,sim.checkpoint,observing,guide?.body?.name,guide?.planet?.name,ring,Math.round(sim.throttle*100),sim.boost>.15,sim.hot,dx,dy,readout].join()
     if(id===last)return
     secondary(sim)
     last=id
@@ -111,8 +111,8 @@ export function cabin(ship,pilot){
     ctx.fillStyle='#1a3543'
     for(let j=0;j<27;j++){ctx.fillRect(j*30,0,1,308);ctx.fillRect(0,j*30,768,1)}
     ctx.font='bold 25px monospace';ctx.fillStyle='#92ebff';ctx.fillText('KITE  /  07',27,42);ctx.fillText('PWR    SHD',565,42)
-    ctx.fillStyle='#efffff';ctx.font='bold 82px monospace';ctx.fillText(String(speed).padStart(3,'0'),27,154)
-    ctx.font='bold 27px monospace';ctx.fillText('M/S',29,193)
+    ctx.fillStyle='#efffff';ctx.font='bold 82px monospace';ctx.fillText(speed>=10000?String(Math.round(speed/1000)):String(speed).padStart(3,'0'),27,154,198)
+    ctx.font='bold 27px monospace';ctx.fillText(speed>=10000?'KM/S':'M/S',29,193)
     ctx.fillStyle='#ff8746';ctx.fillText(sim.boost>.15?'BOOST':sim.hot?'COOLING':'THR '+Math.round(100*sim.throttle)+'%',27,268)
     for(let i=0;i<16;i++){
       for(let j=0;j<2;j++){
@@ -128,7 +128,9 @@ export function cabin(ship,pilot){
       ctx.strokeStyle='#081922';ctx.fillStyle='#9cfbff';ctx.beginPath()
       ctx.arc(373+dx,149+dy,9,0,PI*2);ctx.fill();ctx.stroke()
     }
-    const label=guide?.body?guide.body.name.toUpperCase():ring?(sim.system===2?'SATURN':'CHIXIA'):observing?(sim.system===2?'SOL':'XIHE'):tracking?readout:sim.system?'RETURN':!goal?'FREE':sim.checkpoint===course.length-1?'STATION':'NAV 0'+(sim.checkpoint+1)
+    const body=guide?.body||guide?.planet
+    const name=body&&({云环:'HALO',绯岚:'CRIMSON',赤霞星:'CHIXIA'}[body.name]||body.name.toUpperCase())
+    const label=body?name:observing?(sim.system?'SIRIUS':'SOL'):tracking?readout:sim.system?'RETURN':!goal?'FREE':sim.checkpoint===course.length-1?'STATION':'NAV 0'+(sim.checkpoint+1)
     ctx.fillStyle='#9fecff';ctx.fillText(label,373-ctx.measureText(label).width/2,285)
     tex.needsUpdate=true
  }

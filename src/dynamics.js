@@ -1,14 +1,13 @@
 import {Vector3 as V,Quaternion as Q,MathUtils as M} from 'three'
 import {RingBelt} from './rings.js'
 import {NadirFlight} from './nadir.js'
-import {home,systems,systemSolids,observationRadius,flightRadius,cruiseSpeed,maxSpeed,speedFactor,solarLimit,solarGap} from './systems.js'
+import {sol,systems,systemSolids,cruiseSpeed,maxSpeed,speedFactor,solarGap} from './systems.js'
 const {clamp,damp}=M
 const Z=new V(0,0,1)
 export const station=[0,0,-2260]
 export const course=[
   [0,0,-285,43],[0,6,-632,46],[67,34,-1040,50],[117,10,-1440,49],[46,-28,-1840,48],[...station,113]
 ]
-export const bodies=home.planets
 export function seeded(seed){
  return ()=>{seed=Math.imul(1664525,seed)+1013904223|0;return (seed>>>0)/4294967296}
 }
@@ -26,13 +25,13 @@ export function rocks(){
    if(x>0&&x<186&&Math.abs(y)<80&&z<-655&&z>-1890)continue
    // Clear sight lines to the satellite, the jump aperture and the station.
    if(z<0){
-      const anchors=[home.star,home.gate,...home.planets]
+      const anchors=[sol.star,sol.gate,...sol.planets]
       if(anchors.some(b=>{
          const u=b.centre,s=-u.z
          return Math.hypot(x/(-z)-u.x/s,y/(-z)-u.y/s)<b.r/s*1.19+.041+r/(-z)
       }))continue
    }
-   if(home.gate.centre.distanceTo(point)<r+480)continue
+   if(sol.gate.centre.distanceTo(point)<r+480)continue
    result.push({p:point,r})
  }
  for(const [x,y,z,r] of [[-108,9,-122,5],[134,-9,-155,4],[-103,-131,-258,5],[86,-102,-198,5],[-218,70,-336,6],[247,11,-427,6]]){
@@ -42,7 +41,7 @@ export function rocks(){
 }
 export function obstacles(asteroids){
  const all=asteroids.map(a=>({p:a.p,r:a.r*.94}))
- all.push(...systemSolids(home))
+ all.push(...systemSolids(sol))
  for(let i=0;i<80;i++){
    const a=i*Math.PI/40
    all.push({p:new V(149*Math.cos(a),149*Math.sin(a),station[2]),r:17})
@@ -70,6 +69,19 @@ export function guidance(sim){
  return {yaw:transit?0:clamp(yaw*1.82,-1,1),pitch:transit?0:clamp(pitch*1.82,-1,1),
          accel:clamp((cruise/speedFactor-sim.throttle)*8,-1,1),brake:!transit&&error>1.2}
 }
+// Compress empty stretches under boost. Reserve full local physics around
+// rings, moon orbits, gates, the station and the black hole. The extra
+// displacement is bounded by the clearance, even on a slow frame.
+function transferScale(sim,dt){
+ const sys=systems[sim.system],pos=sim.pos
+ let gap=Math.min(solarGap(sim),pos.distanceTo(sys.gate.centre)-sys.gate.r)
+ if(sys===sol)gap=Math.min(gap,pos.length()-6800)
+ else gap=Math.min(gap,pos.distanceTo(sys.blackHole.centre)-1800)
+ for(const b of sys.planets)gap=Math.min(gap,pos.distanceTo(b.centre)-b.r*(b.giant?2.65:2.2))
+ if(sys.moons&&gap>2600)for(const m of sys.moons)gap=Math.min(gap,pos.distanceTo(m.centre)-m.r)
+ const free=Math.max(0,gap-2600)
+ return 1+Math.min(sys===sol?88:208,free/1450,.35*free/(dt*maxSpeed))*sim.boost**2
+}
 export class FlightDynamics{
  constructor(solids=[]){
     this.solids=solids
@@ -87,16 +99,18 @@ export class FlightDynamics{
     this.pitch=this.yaw=this.roll=this.bank=0
     this.energy=this.shield=100;this.throttle=29/cruiseSpeed;this.boost=0;this.hot=false
     this.cooldown=this.quiet=this.kick=0;this.checkpoint=0;this.elapsed=0;this.finish=0;this.wrecked=false
-    this.system=0;this.events=[];this.limiting=false
+    this.system=0;this.events=[];this.transfer=1
  }
  update(dt,inputs){
     this.events.length=0
+    this.transfer=1
     if(this.wrecked||!(dt>0))return
     if(this.system===1&&this.well.mode){
        this.well.fly(this,dt)
        this.well.monitor(this,dt)
        return
     }
+    if(inputs.boost&&!inputs.brake&&!this.hot)this.transfer=transferScale(this,dt)
     // Substep fast approaches so even the smallest rocks cannot be skipped.
     const n=Math.ceil(dt*Math.max(120,this.vel.length()/6))
     for(let i=0;i<n&&!this.wrecked&&!this.well.locked;i++)this.step(dt/n,inputs)
@@ -117,7 +131,7 @@ export class FlightDynamics{
     if(k.brake)this.throttle=0
     if(this.energy>=27)this.hot=false
     const afterburn=k.boost&&!k.brake&&!this.hot
-    this.energy=clamp(this.energy+(afterburn?-23:10)*dt,0,100)
+    this.energy=clamp(this.energy+(afterburn?-23/Math.sqrt(this.transfer):10)*dt,0,100)
     if(this.energy<=0)this.hot=true
     this.boost=damp(this.boost,+!!afterburn,4.4,dt)
     const targetSpeed=cruiseSpeed*this.throttle*(1-this.boost)+maxSpeed*this.boost
@@ -127,7 +141,7 @@ export class FlightDynamics{
     if(k.brake&&this.vel.length()<.1)this.vel.setScalar(0)
     this.old.copy(this.pos)
     const sys=systems[this.system]
-    if(this.system===2)for(const planet of sys.planets){
+    for(const planet of sys.planets){
       if(!planet.giant)continue
       const limit=planet.r*1.09,normal=this.delta.subVectors(this.pos,planet.centre)
       const gap=normal.length()-limit
@@ -141,6 +155,7 @@ export class FlightDynamics{
       if(gap<1&&this.forward.dot(normal)<-.97&&!k.accel)this.throttle=Math.min(this.throttle,0)
     }
     if(solarGap(this)<2500){
+       const solarLimit=sys.star.limit
        // Only cancel the inward component. Reverse and lateral flight stay live.
        const n=this.delta.subVectors(this.pos,sys.star.centre)
        const gap=n.length()-solarLimit
@@ -151,7 +166,7 @@ export class FlightDynamics{
        if(closing>cap)this.vel.addScaledVector(n,closing-cap)
        if(gap<.1&&this.throttle>0&&this.forward.dot(n)<-.98&&!k.accel)this.throttle=0
     }
-    this.pos.addScaledVector(this.vel,dt)
+    this.pos.addScaledVector(this.vel,dt*this.transfer)
     if(this.system===1)this.well.capture(this)
     this.quiet+=dt;this.cooldown=Math.max(0,this.cooldown-dt)
     this.kick*=Math.exp(-5*dt)
@@ -185,22 +200,11 @@ export class FlightDynamics{
         }
       }
     }
-    // Scenic flying volume. Remove radial speed only, retaining lateral steering.
-    if(this.system===1){
-       const dist=this.pos.length(),margin=observationRadius-dist
-       if(margin>365)this.limiting=false
-       if(margin<Math.max(250,this.vel.length()/1.22+15)){
-          const outward=this.delta.copy(this.pos).normalize()
-          const closing=this.vel.dot(outward)
-          const cap=Math.max(0,margin*1.22)
-          if(closing>cap)this.vel.addScaledVector(outward,cap-closing)
-          if(margin<0)this.pos.setLength(observationRadius)
-          if(margin<110&&closing>0&&!this.limiting){
-             this.limiting=true;this.events.push('vista')
-          }
-       }
-    }else if(this.pos.length()>flightRadius){
-       this.pos.setLength(flightRadius-5);this.vel.copy(this.pos).setLength(-18);this.throttle=0;this.boost=0
+    const boundary=this.delta.subVectors(this.pos,sys.star.centre)
+    if(boundary.lengthSq()>sys.bound**2){
+       boundary.normalize()
+       this.pos.copy(sys.star.centre).addScaledVector(boundary,sys.bound-5)
+       this.vel.copy(boundary).multiplyScalar(-18);this.throttle=0;this.boost=0
        if(!this.cooldown){this.events.push('limit');this.cooldown=1}
     }
  }

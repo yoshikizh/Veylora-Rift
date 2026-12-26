@@ -3,16 +3,16 @@ import {readFileSync} from 'node:fs'
 import {Vector3 as V,Vector4,PerspectiveCamera,Group} from 'three'
 import {photonTable} from '../src/black-hole.js'
 import {horizonAt,blackoutAt,restoreAt} from '../src/nadir.js'
-import {systems,home,other,nadir,locate,gateEntry,systemSolids,gateRoute,exitPoint,observationRadius,
-        systemScale,solarGap,solarLimit,solarWarning,maxSpeed,cruiseSpeed,flightRadius,spaceFar} from '../src/systems.js'
-import {GiantDive} from '../src/giant-dive.js'
+import {systems,sol,sirius,nadir,locate,gateEntry,systemSolids,gateRoute,exitPoint,
+        solarGap,solarWarning,maxSpeed,cruiseSpeed,exclusionRadius,spaceFar} from '../src/systems.js'
+import {GiantDive,stormRoutes,stormNames} from '../src/giant-dive.js'
 import {SolarApproach,CloudPass} from '../src/solar.js'
-import {RingFlight} from '../src/rings.js'
-import {energyField,clearance,standoff,warningRange} from '../src/barrier.js'
+import {RingFlight,ringRoutes,ringsOf} from '../src/rings.js'
+import {energyField,standoff} from '../src/barrier.js'
 import {Jump,duration,tunnelDuration,lightDuration} from '../src/passage.js'
 import {FlightDynamics,obstacles,rocks} from '../src/dynamics.js'
 import {moonWorlds} from '../src/moon-sites.js'
-import {worlds,solWorlds,solSurfaces,Walker,Passage,contact} from '../src/survey.js'
+import {worlds,solWorlds,solSurfaces,sitesFor,surfacesFor,Walker,Passage,contact} from '../src/survey.js'
 import {language,locales,setLanguage,tr} from '../src/i18n.js'
 import {messages} from '../src/messages.js'
 
@@ -54,37 +54,51 @@ setLanguage('unsupported',false)
 assert.equal(language,'en')
 console.log('English, Japanese and Simplified Chinese UI verified',Object.keys(messages).length,'messages')
 
-// Skipping either cruise must leave a clean lane through a fully resolved
-// ring. A hand-flown ship in the same area should still meet solid debris.
-for(const system of [0,2]){
+const brief=process.argv.includes('--merge')
+const rates=brief?[30]:[15,30,60,120]
+assert.deepEqual(systems.map(s=>s.name),['Sol','SiriusSystem'])
+assert.equal(sol.star.r,31520*4)
+assert.equal(sirius.star.r,6*sol.star.r)
+assert.equal(sirius.blackHole,nadir)
+assert.equal(sirius.planets.length,8)
+assert.equal(worlds.length,6)
+assert.equal(stormRoutes.length,6)
+assert.deepEqual(systems.flatMap(s=>s.planets.filter(b=>b.giant).map(b=>b.storm)),[0,1,2,3,4,5])
+for(const key of stormNames)assert(Object.hasOwn(messages,key))
+
+// A hand-flown ship in the same area should still meet solid debris.
+assert.equal(ringRoutes.length,6)
+for(const layout of ringRoutes){
+ const system=systems.findIndex(s=>s.star===layout.body.star)
  const craft=new FlightDynamics()
  craft.system=system
  if(system)craft.pos.copy(exitPoint(systems[system]))
- const tour=new RingFlight(craft)
+ const tour=new RingFlight(craft,layout)
  tour.step(craft,tour.duration)
  let peak=0,hazards=0
  for(let i=0;i<125&&!tour.done;i++){
     tour.step(craft,.25);craft.belt.sample(craft,tour.t)
     const {detail,near,solids}=craft.belt
     assert.equal(detail,1,'Flat ring must stay hidden throughout the flyby')
-    assert(!contact(craft.pos,system?solSurfaces:worlds))
+    assert(!contact(craft.pos,surfacesFor(system)))
     for(const {p,r} of solids)assert(p.distanceTo(craft.pos)>r+6)
     peak=Math.max(peak,near.length)
     hazards=Math.max(hazards,solids.length)
  }
  assert(peak>500&&hazards>0&&tour.done&&craft.vel.length()<.01)
- craft.system=1;craft.belt.sample(craft,tour.t)
+ craft.system=1-system;craft.belt.sample(craft,tour.t)
  assert(!craft.belt.active&&!craft.belt.solids.length)
  craft.reset()
  assert(!craft.belt.active&&!craft.belt.solids.length&&craft.belt.detail===0)
 }
+console.log('Six guided ring passes, debris and collision lanes OK')
 if(process.argv.includes('--rings'))process.exit(0)
 
 const sim=new FlightDynamics(obstacles(rocks()))
-// The Solar System has its own arrival geometry and moving, eccentric orbits.
-// The original launch-sky and observation-sphere assertions below apply to the original pair.
+// The training course and the Solar System now share one launch point.
 {
- const sol=systems[2],craft=new FlightDynamics()
+ const craft=new FlightDynamics()
+ assert.equal(craft.system,sol.id)
  assert.deepEqual(sol.planets.map(b=>b.moons.length),[0,0,1,2,115,293,29,16])
  assert.equal(new Set(sol.moons.map(m=>m.name)).size,456)
  for(const t of [0,100,1350]){
@@ -92,14 +106,6 @@ const sim=new FlightDynamics(obstacles(rocks()))
    for(const body of sol.orbiters)assert(body.centre.toArray().every(Number.isFinite))
  }
  locate(sol,0)
- const jump=gate=>{
-   const trip=new Jump(craft,false,gate)
-   trip.step(craft,trip.time+.01);trip.step(craft,duration+.01)
-   assert(trip.done&&craft.system===gate.peer.system)
-   assert(craft.pos.equals(exitPoint(trip.target,gate.peer)))
-   assert(!gateEntry(gate.peer,craft.pos,craft.pos))
- }
- jump(home.gates[1])
  craft.solids=systemSolids(sol)
  assert.deepEqual(solWorlds.map(w=>w.name),['Mercury','Venus','Earth','Mars'])
  for(const site of solWorlds){
@@ -116,7 +122,7 @@ const sim=new FlightDynamics(obstacles(rocks()))
  assert.equal(solSurfaces.length,460)
  assert.equal(new Set(solSurfaces.map(w=>w.slot)).size,460)
  assert.equal(moonWorlds.filter(w=>w.chart.source!=='analogue').length,33)
- for(const w of moonWorlds){
+ for(const w of brief?[moonWorlds[0],moonWorlds.at(-1)]:moonWorlds){
    assert(w.gravity>0&&w.chart.file&&w.centre===sol.moons[w.index].centre)
    assert(tr(w.site)&&tr(w.sample)&&tr(w.chart.source))
    assert.equal(contact(w.centre,solSurfaces),w)
@@ -134,9 +140,14 @@ const sim=new FlightDynamics(obstacles(rocks()))
    for(let i=0;i<120&&!walker.ground;i++)walker.update(.05,0,0,0,false,false)
    assert(walker.ground)
  }
- console.log('All 456 satellite approaches and releases clear. Low gravity jumps OK')
- for(const giant of sol.planets.slice(4)){
-   assert(!contact(giant.centre,solWorlds))
+ if(!brief)console.log('All 456 satellite approaches and releases clear. Low gravity jumps OK')
+}
+for(const sys of systems){
+ const craft=new FlightDynamics(systemSolids(sys))
+ craft.system=sys.id
+ if(sys===sirius)craft.pos.copy(exitPoint(sys))
+ for(const giant of sys.planets.filter(b=>b.giant)){
+   assert(!contact(giant.centre,surfacesFor(sys.id)))
    const flyby=new CloudPass(craft,giant)
    for(let j=0;j<80&&!flyby.done;j++){
      flyby.step(craft,.5)
@@ -163,44 +174,31 @@ const sim=new FlightDynamics(obstacles(rocks()))
    assert(craft.pos.distanceTo(giant.centre)>=giant.r*1.09-.001)
    assert.equal(craft.shield,100)
  }
- jump(sol.gate)
- console.log('Sol: moon catalog, return gate, four landings, four cloud passes, atmospheric dives, climb-outs and pressure floor OK')
+ console.log(sys.name, 'cloud passes, storm profiles, climb-outs and pressure floor OK')
 }
 if(process.argv.includes('--sol'))process.exit(0)
-assert.equal(systemScale,10)
 assert.equal(maxSpeed,1525)
 assert.equal(cruiseSpeed,660)
-assert(Math.abs(home.star.centre.length()-10*Math.hypot(5410,2710,17900))<1e-5)
-const original=[[-6220,-3010,-8260],[8030,-2830,-10400],[-2405,517,-6380],[20120,5480,-30500]]
-for(const [i,body] of home.planets.entries()){
-  const parent=body.satellite?original[0]:[5410,2710,-17900]
-  const separation=new V(...original[i]).distanceTo(new V(...parent))
-  assert(Math.abs(body.orbit.a-separation*systemScale)<1e-5)
-  assert(home.star.r>body.r*10)
-  assert(body.centre.length()+body.r<flightRadius)
-  assert(spaceFar>flightRadius+body.centre.length()+body.r)
-}
-assert.equal(worlds.length,4)
-assert.equal(home.planets[2].orbit.parent,home.planets[0])
-// At least a 3.4 degree disc at the new, more distant launch point.
-assert(home.planets[2].r/home.planets[2].centre.length()>Math.sin(1.7*Math.PI/180))
-for(const [index,sys] of [home,other].entries()){
-  const obstacles=systemSolids(sys)
+for(const [index,sys] of systems.entries()){
+  const obstacles=systemSolids(sys),sites=sitesFor(index)
+  assert.equal(sys.gates.length,1)
+  assert.equal(sys.gate.peer,systems[1-index].gate)
+  assert(sys.bound*2<spaceFar)
   for(const b of sys.planets){
     assert(b.orbit.parent===sys.star||b.satellite)
-    if(!index)assert.equal(worlds[b.type].centre,b.centre)
+    if(!b.giant)assert.equal(sites[b.index].centre,b.centre)
     assert(obstacles.some(s=>s.p===b.centre))
   }
-  // Projected discs at launch and at the scenic overlook must stay separate.
   const eye=index?exitPoint(sys):new V()
-  const anchors=[sys.star,...sys.planets,...(index?[]:[sys.gate,{centre:new V(0,0,-2260),r:320}])]
+  const anchors=index?[sys.star,sys.planets[0],sys.planets[2],sys.planets[6],nadir]:[sys.star,sys.planets[2],sys.planets[5],sys.gate]
+  const radius=b=>b.r*(ringsOf(b)?.outer||(b===nadir?5.75:1))
   for(const [i,b] of anchors.entries()){
      const v=b.centre.clone().sub(eye)
      assert(v.z<0)
      for(const c of anchors.slice(i+1)){
         const u=c.centre.clone().sub(eye)
-        const free=v.angleTo(u)-Math.asin(b.r/v.length())-Math.asin(c.r/u.length())
-        assert(free>.043,'Opening sky overlap: '+b.name+' / '+c.name+' '+free)
+        const free=v.angleTo(u)-Math.asin(radius(b)/v.length())-Math.asin(radius(c)/u.length())
+        assert(free>.02,'Opening sky overlap: '+b.name+' / '+c.name+' '+free)
      }
   }
   const mouth=sys.gate
@@ -212,38 +210,34 @@ for(const [index,sys] of [home,other].entries()){
   // Crossing the visible sphere off-centre must engage without flying to its centre.
   a.x-=mouth.r*.06;b.x-=mouth.r*.06
   assert(gateEntry(mouth,a,b))
-  const minClear=observationRadius+6300
-  if(index)for(let t=0;t<48000;t+=60){
-    locate(sys,t)
-    for(const o of [sys.star,...sys.planets])assert(o.centre.length()-o.r>minClear)
-  }
-  for(let t=0;t<=5400;t+=120){
+  for(let t=0;t<=(brief?0:5400);t+=120){
      locate(sys,t)
      for(const [i,d] of sys.planets.entries()){
-        assert(Math.abs(d.centre.distanceTo(d.orbit.parent.centre)-d.orbit.a)<.001)
+        const {parent,a,e=0}=d.orbit
+        assert(Math.abs(d.centre.distanceTo(parent.centre)-a)<=e*a+.001)
         for(const other of [sys.star,sys.gate,...sys.planets.slice(i+1)]){
-           assert(d.centre.distanceTo(other.centre)>d.r+other.r+80,d.name+' orbit conflict')
+           assert(d.centre.distanceTo(other.centre)>d.r+exclusionRadius(other)+80,d.name+' orbit conflict')
         }
      }
-     const starts=[new V(),exitPoint(sys)]
-     if(!index)starts.push(sys.star.centre.clone().setLength(solarLimit+.8).add(sys.star.centre))
-     if(!index)for(const site of worlds){
-        sim.reset()
+     const starts=[eye,exitPoint(sys)]
+     starts.push(sys.star.centre.clone().negate().setLength(sys.star.limit+.8).add(sys.star.centre))
+     for(const site of sites){
+        sim.reset();sim.system=index
         const pass=new Passage(site,sim)
         pass.release(sim)
-        assert(!contact(sim.pos))
+        assert(!contact(sim.pos,surfacesFor(index)))
         starts.push(sim.pos.clone())
      }
-     for(const start of starts){
+     for(const start of brief?[eye]:starts){
         if(obstacles.some(o=>o.p.distanceTo(start)<o.r+30))continue
         const curve=gateRoute(sys,start).route
         for(let k=0;k<=120;k++){
            const p=curve.getPoint(k/120)
            assert(p.toArray().every(Number.isFinite))
-           for(const o of [sys.star,...sys.planets])assert(p.distanceTo(o.centre)>(o===home.star?solarLimit:o.r+12),'Gate approach intersects '+o.name+' @ '+t)
+           for(const o of [sys.star,...sys.planets])assert(p.distanceTo(o.centre)>exclusionRadius(o),'Gate approach intersects '+o.name+' @ '+t)
         }
-        if(!index){
-           sim.reset();sim.pos.copy(start)
+        {
+           sim.reset();sim.system=index;sim.pos.copy(start)
            const guide=new SolarApproach(sim)
            for(let k=0;k<=120;k++){
               guide.step(sim,k?guide.duration/120:0)
@@ -252,13 +246,13 @@ for(const [index,sys] of [home,other].entries()){
            }
            assert(solarGap(sim)<1&&sim.vel.length()<.001)
         }
-        if(!index)for(const site of worlds){
-           sim.reset();sim.pos.copy(start)
+        for(const site of sites){
+           sim.reset();sim.system=index;sim.pos.copy(start)
            const pass=new Passage(site,sim)
            for(let k=0;k<=90;k++){
               pass.position(k/90,false,sim)
               for(const o of [sys.star,...sys.planets]){
-                 assert(sim.pos.distanceTo(o.centre)>(o===home.star?solarLimit:o.r+10),'Approach to '+site.name+' intersects '+o.name+' @ '+t)
+                 assert(sim.pos.distanceTo(o.centre)>exclusionRadius(o),'Approach to '+site.name+' intersects '+o.name+' @ '+t)
               }
            }
         }
@@ -266,34 +260,13 @@ for(const [index,sys] of [home,other].entries()){
   }
   locate(sys,0)
 }
-console.log('Stellar orbits, ice moon, paired mouths and 90 minutes of sampled flight paths OK')
+console.log('Launch skies, two-way gates, orbits and all primary surface transfers OK')
 const fieldScene=new Group(),drawBarrier=energyField(fieldScene,{value:0})
-const shell=fieldScene.children[0]
-assert(shell.material.transparent&&!shell.material.depthWrite)
-assert.equal(shell.geometry.parameters.radius,observationRadius+standoff)
-const traveller={system:1,pos:new V()}
-for(const dir of [new V(0,0,-1),new V(2,1,4).normalize(),new V(0,1,0)]){
- for(const gap of [warningRange+1,warningRange/2,54,0]){
-   traveller.pos.copy(dir).multiplyScalar(observationRadius-gap)
-   drawBarrier(traveller,true)
-   assert(Math.abs(clearance(traveller)-gap)<.00001)
-   assert.equal(shell.visible,gap<warningRange)
-   if(shell.visible){
-     const {nearest,proximity}=shell.material.uniforms
-     assert(Math.abs(nearest.value.distanceTo(traveller.pos)-gap-standoff)<.00001)
-     assert(proximity.value>0&&proximity.value<=1)
-   }
- }
-}
-drawBarrier(traveller,false);assert(!shell.visible)
-traveller.system=0;drawBarrier(traveller,true);assert(!shell.visible)
-console.log('Observation membrane, display range and home-system exclusion OK')
-const thermal=fieldScene.children[1]
-assert.equal(thermal.geometry.parameters.radius,solarLimit-standoff)
-for(const fps of [15,30,60,120]){
-   sim.reset()
-   sim.pos.copy(home.star.centre).add(new V(0,0,solarLimit+solarWarning+100))
-   drawBarrier(sim,true);assert(!shell.visible&&!thermal.visible)
+const [thermal]=fieldScene.children
+for(const sys of systems)for(const fps of rates){
+   sim.reset();sim.system=sys.id;sim.solids=systemSolids(sys)
+   sim.pos.copy(sys.star.centre).add(new V(0,0,sys.star.limit+solarWarning+92000))
+   drawBarrier(sim,true);assert(!thermal.visible)
    let top=0
    for(let k=0;k<fps*21;k++){
       sim.update(1/fps,{accel:1,boost:true})
@@ -302,38 +275,30 @@ for(const fps of [15,30,60,120]){
       assert(!sim.events.includes('impact'))
    }
    assert(top>maxSpeed-.1&&top<=maxSpeed+.0001)
-   drawBarrier(sim,true);assert(!shell.visible&&thermal.visible)
-   assert(Math.abs(thermal.position.clone().add(thermal.material.uniforms.nearest.value).length()-standoff)<.1)
+   drawBarrier(sim,true);assert(thermal.visible)
+   assert.equal(thermal.material.uniforms.radius.value,sys.star.limit-standoff)
+   assert.equal(thermal.material.uniforms.blue.value,sys.star.cool)
+   assert(Math.abs(thermal.position.length()-standoff)<.1)
    assert(sim.vel.length()<.1&&sim.shield===100)
    for(let k=0;k<fps;k++)sim.update(1/fps,{lift:1})
    assert(sim.vel.y>40&&solarGap(sim)>=0)
    for(let k=0;k<fps*4;k++)sim.update(1/fps,{accel:-1})
    assert(solarGap(sim)>120)
    drawBarrier(sim,false);assert(!thermal.visible)
-   sim.reset();const quick=new SolarApproach(sim)
+   sim.reset();sim.system=sys.id;const quick=new SolarApproach(sim)
    quick.step(sim,quick.duration)
    assert(quick.done&&sim.vel.length()===0&&Math.abs(solarGap(sim)-.8)<1e-5)
 }
-console.log('10x orbits, solar tours, 1525 m/s boost, thermal braking, strafing and reverse OK')
-// No impact or bounce, even under sustained boost toward the nearest planet.
-for(const fps of [15,30,60,120]){
- const view=new FlightDynamics(systemSolids(other))
- view.system=1;view.pos.copy(exitPoint(other))
- let warnings=0
- for(let i=0;i<fps*32;i++){
-    view.update(1/fps,{accel:1,boost:true})
-    if(view.events.includes('vista'))warnings++
-    assert(view.pos.length()<=observationRadius+.00001)
- }
- assert.equal(warnings,1)
- assert.equal(view.shield,100)
- assert(view.vel.length()<.1&&view.pos.length()>observationRadius-1)
- for(let i=0;i<fps*3;i++)view.update(1/fps,{yaw:-1,accel:1})
- assert(view.pos.length()<observationRadius-40)
+console.log('Sun and Sirius thermal shields, boost, lateral flight and reverse OK')
+for(const sys of systems){
+   sim.reset();sim.solids=systemSolids(sys);sim.system=sys.id
+   sim.pos.copy(sys.star.centre).add(new V(0,0,sys.star.limit+85000))
+   sim.update(.05,{accel:1,boost:true})
+   for(let i=0;i<35;i++)sim.update(.05,{accel:1,boost:true})
+   assert(sim.transfer>1&&solarGap(sim)>0)
 }
-console.log('Clear angular separation, spherical entry, remote safety buffer and soft speed limit OK')
 const cam=new PerspectiveCamera(),frame=new Group()
-for(const fps of [15,30,60,120]){
+for(const fps of rates){
  sim.reset()
  sim.checkpoint=3;sim.elapsed=19
  for(let n=0;n<4;n++){
@@ -366,12 +331,12 @@ for(const fps of [15,30,60,120]){
     assert(warp.done&&toggles===1&&sim.system===1-index)
     const dest=systems[sim.system]
     assert(!gateEntry(dest.gate,sim.pos,sim.pos))
-    sim.solids=sim.system?systemSolids(other):obstacles(rocks())
+    sim.solids=sim.system?systemSolids(sirius):obstacles(rocks())
     sim.update(1/fps,{})
     assert(!sim.wrecked&&!sim.events.includes('impact'))
     assert.equal(sim.checkpoint,3)
     if(sim.system)assert.equal(sim.elapsed,19)
-    else assert(!contact(sim.pos))
+    else assert(!contact(sim.pos,solSurfaces))
     sim.elapsed=19
  }
 }
@@ -400,13 +365,13 @@ console.log('Wormhole and light-speed round trips, skip and pause OK')
 }
 // A safe orbit, an aborted dive and a second crossing with no way back.
 {
- const ship=new FlightDynamics(systemSolids(other)),well=ship.well
- ship.pos.copy(exitPoint(other));ship.system=1;ship.checkpoint=2
+ const ship=new FlightDynamics(systemSolids(sirius)),well=ship.well
+ ship.pos.copy(exitPoint(sirius));ship.system=1;ship.checkpoint=2
  const events=[]
  function run(seconds){
     for(let i=0;i<seconds*30;i++){
        ship.update(1/30,{})
-       assert(ship.pos.length()<observationRadius)
+       assert(solarGap(ship)>0)
        events.push(...ship.events)
     }
  }

@@ -3,19 +3,28 @@ import {bindUI,tr} from './i18n.js'
 import {routeLink,shareRoute} from './sharing.js'
 
 export const moonRoutes=[['moon','Moon','site_basalt'],['europa','Europa','site_fault'],['titan','Titan','site_dunes']]
+const storms=['Jupiter','Saturn','Uranus','Neptune','云环','绯岚'].map((name,i)=>[stormRoutes[i],name,stormNames[i]])
 export const routes=[
- ['star','wonderSun','羲和'],
- ['rings','ringFly','赤霞星'],
- ['landing','wonderLand','潮汐海岸'],
- ['wormhole','riftJump','霁蓝星系'],
+ ['star','wonderSun','Sun'],
+ ['wormhole','riftJump','SiriusSystem'],
+ ['sirius','wonderSun','Sirius'],
  ['blackhole','wonderDive','寂渊'],
- ['aurora','wonderIce','霜月'],
- ['solar','Sol','solRoute'],
  ['earth','Earth','Jiajing'],
- ...['Jupiter','Saturn','Uranus','Neptune'].map((name,i)=>[stormRoutes[i],name,stormNames[i]]),
- ...moonRoutes,
  ['saturn-rings','saturnRings','bRing'],
- ['tour','tour','wonderSurvey']
+ ['landing','wonderLand','潮汐海岸'],
+ ['aurora','wonderIce','霜月'],
+ ['rings','ringFly','赤霞星'],
+ ['ember','烬海','EmberCaldera'],
+ ['azure','青隙','AzureCoves'],
+ ['halo-rings','ringFly','云环'],
+ ...storms,
+ ...moonRoutes,
+ ['jupiter-rings','ringFly','Jupiter'],
+ ['uranus-rings','ringFly','Uranus'],
+ ['neptune-rings','ringFly','Neptune'],
+ ['solar','Sol','solRoute'],
+ ['sol-tour','tour','Sol'],
+ ['tour','tour','SiriusSystem']
 ]
 
 export function destination(search){

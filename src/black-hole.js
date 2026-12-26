@@ -265,6 +265,7 @@ export function blackHole(scene,renderer,cam,clock,noise,windowMap,buffer,snapsh
     }
     const from=uniforms.observer.value.copy(sim.pos).add(cam.position).sub(nadir.centre)
     const d=Math.max(1.003,from.length()/nadir.r)
+    if(d>2400)return
     from.normalize()
     const halfFov=Math.atan(Math.tan(cam.fov*pi/360)*Math.hypot(cam.aspect,1))
     const offAxis=cam.getWorldDirection(axis).negate().angleTo(from)

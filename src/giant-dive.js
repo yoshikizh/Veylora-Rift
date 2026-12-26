@@ -1,8 +1,8 @@
 import {Vector3 as V,Quaternion as Q,Euler,MathUtils as M,Color} from 'three'
 import {systems,heading,corridor,maxSpeed,cruiseSpeed} from './systems.js'
 
-export const stormRoutes=['jupiter','saturn','uranus','neptune']
-export const stormNames=['redSpot','hexJet','polarMist','darkSpot']
+export const stormRoutes=['jupiter','saturn','uranus','neptune','halo','crimson']
+export const stormNames=['redSpot','hexJet','polarMist','darkSpot','twinVortex','crimsonShear']
 const {damp,smoothstep:ramp,lerp,clamp}=M
 const cruise=38
 const weather=[
@@ -10,7 +10,9 @@ const weather=[
  {jet:165,bar:9,light:0xffac75,bursts:[12.8,19.3,24.5,28.1,34.2,37]},
  {jet:127,bar:7,light:0xffd088,bursts:[19,26.4,31,36.2]},
  {jet:205,bar:5,light:0x91ede5,bursts:[]},
- {jet:510,bar:6,light:0x879fff,bursts:[]}
+ {jet:510,bar:6,light:0x879fff,bursts:[]},
+ {jet:345,bar:8,light:0x7fddff,bursts:[11.4,17.6,18.8,25.2,34.9]},
+ {jet:435,bar:12,light:0xff98cc,bursts:[10.5,16.1,22.9,24.5,29.5,33.1,36.3]}
 ]
 const axis=new V(1,0,0)
 const tau=2*Math.PI
@@ -20,17 +22,17 @@ const tau=2*Math.PI
 export class GiantDive{
  constructor(sim,body){
    this.body=body
-   this.kind=body.solarIndex-4
+   this.kind=body.storm
    this.profile=weather[this.kind]
    this.tint=new Color(this.profile.light)
    this.gentle=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
    const pole=new V(0,1,0).applyAxisAngle(axis,body.tilt)
    const sun=body.star.centre.clone().sub(body.centre).normalize()
    const equator=sun.clone().addScaledVector(pole,-sun.dot(pole)).normalize()
-   const lat=[-.33,.999,.82*Math.sign(sun.dot(pole)||1),-.25][this.kind]
+   const lat=[-.33,.999,.82*Math.sign(sun.dot(pole)||1),-.25,.38,-.46][this.kind]
    this.normal=equator.clone().multiplyScalar(Math.sqrt(1-lat*lat)).addScaledVector(pole,lat)
    this.entry=this.normal.clone().multiplyScalar(body.r*1.48).add(body.centre)
-   this.route=corridor(systems[2],sim.pos,this.entry).route
+   this.route=corridor(systems[sim.system],sim.pos,this.entry).route
    this.duration=clamp(3+this.route.getLength()/32000,4,11)
    this.initial=sim.renderQ.clone()
    this.base=heading(this.normal.clone().negate())

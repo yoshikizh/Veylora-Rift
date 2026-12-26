@@ -106,6 +106,9 @@
 #flight:is(.boarding,.exploring,.choosing) .touch-keys{display:none}
 .routes{width:min(1150px,100%)}
 @media(min-width:611px){
+ .dest-list:has(.dest:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+ .dest-list:has(.dest:nth-child(6)) .dest canvas{max-height:16vh;margin:3px -18px}
+ #flight .dest-list:has(.dest:nth-child(6)) .dest{padding:10px 18px}
  #flight.cockpit #f-bottom{top:calc(var(--gap) + 51px);bottom:auto;right:var(--gutter);left:auto;transform:none}
  #flight.cockpit .touch-keys{top:calc(var(--gap) + 96px);bottom:auto;right:var(--gutter);left:auto;transform:none}
 }

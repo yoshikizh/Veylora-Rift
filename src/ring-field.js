@@ -1,14 +1,14 @@
 import * as T from 'three'
 import {quality} from './quality.js'
-import {chixiaRing,saturnRing,meshStart,meshEnd} from './rings.js'
+import {ringRoutes,meshStart,meshEnd} from './rings.js'
 
 // Integrate the same orbital distribution at a distance. Mipmaps remove
 // subpixel stripes as the ring recedes or turns edge-on.
-function profile({inner,outer,density},size){
+function profile({inner,outer,density,opacity},size){
  const samples=new Uint8Array(size)
  for(let i=0;i<size;i++){
     const r=T.MathUtils.lerp(inner,outer,(i+.5)/size)
-    samples[i]=Math.round(255*density(r))
+    samples[i]=Math.round(255*opacity*density(r))
  }
  const map=new T.DataTexture(samples,size,1,T.RedFormat)
  map.generateMipmaps=true
@@ -17,16 +17,16 @@ function profile({inner,outer,density},size){
  map.needsUpdate=true
  return map
 }
-export const ringProfile=profile(chixiaRing,1024)
-export const saturnProfile=profile(saturnRing,2048)
+const profiles=new Map(ringRoutes.map(r=>[r,profile(r,2048)]))
+export const ringProfile=layout=>profiles.get(layout)??null
 
 // Give every seed a small family of fragments on adjacent orbits. Draw the
 // diffuse dust first, then the chips and finally the distant faces of the
 // same boulders that become collidable meshes. One immutable GPU buffer.
 function particles(belt){
  const {grains,rows}=belt.field
- const ice=belt.layout===saturnRing
- const count=grains.length/4,random=belt.seed(ice?82214:90812)
+ const wide=belt.layout.sector<6.28
+ const count=grains.length/4,random=belt.seed(wide?82214:90812)
  const boulders=rows.reduce((sum,row)=>sum+row.rocks.length,0)
  const layers=Math.ceil(6*quality.particles)
  const data=new Float32Array((count*layers+boulders)*5)
@@ -41,7 +41,7 @@ function particles(belt){
        const a=g[j+1]+(random()-.5)*125/r
        const z=soft?g[j+2]*.61+(random()-.5)*31:g[j+2]+(random()-.5)*52
        // Negative diameters represent unresolved clouds of fine grains.
-       const diameter=soft?-(44+random()*34)*(ice?4.4:1):.28+1.63*random()**2
+       const diameter=soft?-(44+random()*34)*(wide?Math.sqrt(6.283/belt.layout.sector):1):.28+1.63*random()**2
        add(r+dr,a,z,g[j+3]*(1-1.5*dr/r),diameter)
     }
  }
@@ -58,12 +58,12 @@ function fragments(belt,centre,starPosition){
  g.setAttribute('position',new T.InterleavedBufferAttribute(polar,3,0))
  g.setAttribute('orbit',new T.InterleavedBufferAttribute(polar,2,3))
  const dust=new T.Points(g,new T.ShaderMaterial({
-    transparent:true,depthWrite:false,defines:layout===saturnRing?{ICY_RING:1}:{},
+    transparent:true,depthWrite:false,defines:layout.ice?{ICY_RING:1}:{},
     uniforms:{time:{value:0},height:{value:1},detail:{value:0},centre:{value:centre},
-       azimuth:{value:0},sector:{value:layout.sector},
+       azimuth:{value:0},sector:{value:layout.sector},dustOpacity:{value:layout.opacity},
        star:{value:starPosition},radius:{value:layout.body.r},fade:{value:new T.Vector2(meshStart,meshEnd)}},
     vertexShader:`
-      uniform float time,height,radius,detail,sector,azimuth;
+      uniform float time,height,radius,detail,sector,azimuth,dustOpacity;
       uniform vec2 fade;
       uniform vec3 centre,star;
       attribute vec2 orbit;
@@ -73,19 +73,14 @@ function fragments(belt,centre,starPosition){
       void main(){
         float a=position.y+orbit.x*time;
         bool cloud=orbit.y<0.;
-        #ifdef ICY_RING
-          // Fine chips and boulders share the physics sector. Broad dust
-          // covers the entire annulus and disappears close to the ship.
-          if(!cloud)a+=sector*floor(.5+(azimuth-a)/sector);
-        #endif
+        // The CPU and GPU use the same angular slice only for resolved debris.
+        if(!cloud&&sector<6.28)a+=sector*floor(.5+(azimuth-a)/sector);
         vec3 p=vec3(cos(a)*position.x,sin(a)*position.x,position.z);
         vec4 eye=modelViewMatrix*vec4(p,1.);
         float d=length(eye.xyz);
         float alpha=detail*smoothstep(16.,48.,d);
-        if(cloud)alpha*=smoothstep(480.,3000.,d);
-        #ifdef ICY_RING
-          else alpha*=1.-smoothstep(1580.,1890.,d);
-        #endif
+        if(cloud)alpha*=smoothstep(480.,3000.,d)*dustOpacity;
+        else if(sector<6.28)alpha*=1.-smoothstep(1580.,1890.,d);
         if(orbit.y>2.)alpha*=smoothstep(fade.x-130.,fade.y-40.,d);
         if(eye.z>=-12.||alpha<=0.){
            gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;
@@ -157,19 +152,27 @@ function fragments(belt,centre,starPosition){
  return dust
 }
 
-export function ringField(scene,sky,renderer,{rock,shapes,shape},starPosition,proxy,layout){
+// All rings share the same mesh pools. Only the current orbit buffer is
+// resident, so visiting six belts does not multiply GPU memory usage.
+export function ringField(scene,sky,renderer,{rock,shapes,shape},starPosition,proxies){
  const group=new T.Group()
- group.setRotationFromMatrix(layout.frame)
  group.visible=false;scene.add(group)
  const centre=group.position
  const rotation=new T.Euler(),m=new T.Matrix4(),scale=new T.Vector3()
- let dust,high,low
+ let dust,high,low,current
+ const mat=new T.ShaderMaterial({
+    uniforms:{...rock.uniforms,ringCentre:{value:centre},ringNormal:{value:null},radius:{value:1}},
+    vertexShader:rock.vertexShader,fragmentShader:rock.fragmentShader
+ })
  function initialize(belt){
+    const layout=current=belt.layout
+    if(dust){sky.remove(dust);dust.geometry.dispose();dust.material.dispose()}
     dust=fragments(belt,centre,starPosition);sky.add(dust)
-    const mat=new T.ShaderMaterial({
-       uniforms:{...rock.uniforms,ringCentre:{value:centre},ringNormal:{value:layout.normal},radius:{value:layout.body.r}},
-       defines:{RING_ROCK:1,...(layout===saturnRing?{ICY_RING:1}:{})},vertexShader:rock.vertexShader,fragmentShader:rock.fragmentShader
-    })
+    group.setRotationFromMatrix(layout.frame)
+    mat.uniforms.ringNormal.value=layout.normal;mat.uniforms.radius.value=layout.body.r
+    mat.defines={RING_ROCK:1,...(layout.ice?{ICY_RING:1}:{})}
+    mat.needsUpdate=true
+    if(high)return
     function pool(geometry,n){
        const mesh=new T.InstancedMesh(geometry,mat,n)
        mesh.count=0;mesh.frustumCulled=false
@@ -177,19 +180,22 @@ export function ringField(scene,sky,renderer,{rock,shapes,shape},starPosition,pr
        group.add(mesh);return mesh
     }
     high=shapes.slice(0,6).map(g=>pool(g,96))
-    low=high.map((_,i)=>pool(shape(i,1),layout===saturnRing?960:640))
+    low=high.map((_,i)=>pool(shape(i,1),960))
  }
  return (sim,visible)=>{
    const belt=sim.belt
-   const detail=visible&&belt.layout===layout?belt.detail:0
-   proxy.visible=detail<1
-   proxy.material.uniforms.opacity.value=1-detail
+   const {layout}=belt,detail=visible?belt.detail:0
+   for(const [ring,proxy] of proxies){
+      const alpha=ring===layout?1-detail:1
+      proxy.visible=alpha>0
+      proxy.material.uniforms.opacity.value=alpha
+   }
    if(!detail){
       group.visible=false
       if(dust)dust.visible=false
       return
    }
-   if(!dust)initialize(belt)
+   if(current!==layout)initialize(belt)
    centre.subVectors(layout.body.centre,sim.pos)
    dust.position.copy(centre);dust.visible=true
    dust.material.uniforms.detail.value=detail

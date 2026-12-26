@@ -4,7 +4,8 @@ import {accessLift} from '../src/access.js'
 import {worlds,Walker,Passage,approachHeight,contact,hullBounds,sampleHeight,radius,spawn,pad} from '../src/survey.js'
 import {approachRoute} from '../src/return-path.js'
 import {landscape} from '../src/landscape.js'
-import {FlightDynamics,rocks,obstacles} from '../src/dynamics.js'
+import {FlightDynamics} from '../src/dynamics.js'
+import {systemSolids,sirius,solarGap} from '../src/systems.js'
 
 import {landingGear} from '../src/landing-gear.js'
 import {drives} from '../src/particles.js'
@@ -84,7 +85,8 @@ gear(0,0,.55);drive(.55,0)
 assert(exhaust.every(o=>!o.visible))
 console.log('Four lift jets, three engines, ignition, throttle and shutdown OK')
 
-const sim=new FlightDynamics(obstacles(rocks()))
+const sim=new FlightDynamics(systemSolids(sirius))
+sim.system=sirius.id
 const hold=[],directions=[]
 for(const w of worlds){
  const {scene,solids,tick}=landscape(w)
@@ -125,7 +127,9 @@ for(const w of worlds){
  tick(1.44,1,cam,point,0,true,vessel,spawn,18)
  checkRay()
  assert(before.angleTo(ray)>.11&&ray.y>0,'solar lapse did not advance')
- assert(scene.getObjectByName(['Pinnate canopy','Wind-carved bridge','Glacial crystals 0','Basalt colonnade'][w.type]))
+ if(w.ember)assert(terrain.material.defines.CALDERA)
+ else if(w.azure)assert(water.material.uniforms.azure.value&&terrain.material.defines.AZURE_COAST)
+ else assert(scene.getObjectByName(['Pinnate canopy','Wind-carved bridge','Glacial crystals 0','Basalt colonnade'][w.type]))
  // Return from the far side of the vehicle and from the survey marker.
  for(const p of [new V(8,0,0),new V(0,0,11),new V(-5.3,0,-24),spawn.clone()]){
     const walker=new Walker(w,solids)
@@ -198,10 +202,10 @@ for(const w of worlds){
     assert(toward.pos.x<0)
  }
  if(!w.type||w.reef)for(let x=-radius;x<=radius;x++)for(let z=-radius;z<=radius;z++)
-    if(Math.hypot(x,z)<=radius)assert(sampleHeight(w.type,x,z)>-.62)
+    if(Math.hypot(x,z)<=radius)assert(sampleHeight(w,x,z)>-.62)
 }
 for(const start of [new V(),...hold])for(const w of worlds){
- sim.reset()
+ sim.reset();sim.system=sirius.id
  sim.pos.copy(start)
  sim.checkpoint=3
  const pass=new Passage(w,sim)
@@ -212,7 +216,7 @@ for(const start of [new V(),...hold])for(const w of worlds){
  for(let j=1;j<=240;j++){
     pass.position(j/240,false,sim)
     const r=sim.pos.distanceTo(w.centre)
-    assert(r<=d+.0001&&r>w.r)
+    assert((pass.route||r<=d+.0001)&&r>w.r&&solarGap(sim)>0)
     d=r
     assert(Math.abs(sim.q.length()-1)<1e-6)
  }
@@ -228,4 +232,4 @@ for(const start of [new V(),...hold])for(const w of worlds){
  sim.update(.5,{accel:1})
  assert(sim.vel.length()>1)
 }
-console.log('Four sites, surface bounds, collision, flight recovery and all interplanetary transfers OK')
+console.log('Six Sirius sites, surface bounds, collision, flight recovery and all interplanetary transfers OK')

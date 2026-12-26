@@ -162,7 +162,32 @@ const weathering=`
        relief=.009*grain.r+.003*grit.r+.012*sand*lee-.019*plates*fault;
      #endif
   #endif
+  #ifdef CALDERA
+    vec3 basalt=mix(vec3(.014,.012,.023),vec3(.177,.112,.092),smoothstep(.24,.89,crag));
+    diffuseColor.rgb=mix(diffuseColor.rgb,basalt,.84);
+    relief+=.028*face.r-.043*fault-.008*fine;
+    tint+=.23*(hills.r-.45)-.44*fault;
+  #elif defined(AZURE_COAST)
+    #ifndef DIRT
+      float salt=smoothstep(.52,.8,face.r+.12*grain.r)*smoothstep(-.5,1.6,p.y);
+      diffuseColor.rgb=mix(vec3(.019,.089,.099),vec3(.5,.72,.58),.51*salt+.13*band+.11*grain.r);
+      tint+=.11*cos(19.*p.y+1.1*hills.g);
+    #else
+      diffuseColor.rgb*=mix(vec3(.43,.72,.71),vec3(.89,1.,.98),smoothstep(-.21,.13,p.y));
+    #endif
+  #endif
   diffuseColor.rgb*=clamp(tint,.19,1.57);
+`
+const lava=`
+  // Emission is restricted to fractures and the vent. The ship's pad is cold.
+  float vent=length(p.xz+vec2(27.,39.));
+  float pool=1.-smoothstep(7.,12.,vent+face.r+2.3*hills.r);
+  float flow=p.x+16.-.29*p.z+.94*sin(.31*p.z)+3.1*hills.r+.83*face.r;
+  float channel=(1.-smoothstep(.19,1.23,abs(flow)))*(1.-smoothstep(-1.,29.,p.z));
+  float fissure=fault*smoothstep(.26,.71,hills.r+.22*grain.r)+fine*.21*smoothstep(.43,.64,face.r);
+  float heat=smoothstep(9.,15.,length(p.xz))*(pool*.96+channel*.88+.71*fissure);
+  float surge=.68+.21*sin(p.z*.93+p.x*.16+5.2*face.r-1.5*lavaTime)+.29*grain.r;
+  totalEmissiveRadiance+=heat*surge*mix(vec3(1.32,.053,.004),vec3(5.5,1.14,.026),min(1.,heat*surge));
 `
 const normalDetail=`
  vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
@@ -180,6 +205,8 @@ const rockRegions={
 function stone(k,floor=false,colors=true,planet=-1,w=null){
  if(w?.satellite)planet=4
  const mat=new T.MeshStandardMaterial({vertexColors:colors,roughness:k===2?.47:.91,defines:{REGION:k,PLANET:planet,...(floor?{DIRT:1}:{})}})
+ if(w?.ember){mat.defines.CALDERA=1;mat.roughness=.56}
+ if(w?.azure){mat.defines.AZURE_COAST=1;mat.roughness=.69}
  const map=rockMap()
  mat.onBeforeCompile=shader=>{
     const patch=w?.satellite?w.chart:rockRegions[planet]
@@ -203,6 +230,11 @@ function stone(k,floor=false,colors=true,planet=-1,w=null){
     shader.fragmentShader=vary+'uniform sampler2D minerals;\n'+shader.fragmentShader
       .replace('#include <color_fragment>','#include <color_fragment>\n'+weathering)
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+normalDetail)
+    if(floor&&w?.ember){
+       shader.uniforms.lavaTime=w.lavaClock
+       shader.fragmentShader='uniform float lavaTime;\n'+shader.fragmentShader
+          .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+lava)
+    }
     if(!floor)applyRock(shader)
  }
  return mat
@@ -591,14 +623,19 @@ export function formations(scene,w,solids,rnd){
     }
  }
  if(k===0){
-    if(!w.reef)for(const a of [[-26,-35,3.9,11],[21,-40,5.6,14],[-33,-5,4.2,10],[-46,12,4.1,10],[-27,36,3.8,7]])outcrop(...a)
+    if(w.azure){
+       // Thin needle stacks frame two tidal channels and leave the sample path open.
+       for(const [x,z,a] of [[-24,-12,3.6],[-31,11,2.1],[29,5,2.5],[24,-30,3.2],[-19,37,2.8],[42,28,3.9],[17,58,4.3],[-39,-37,4.8]]){
+          prism(x,z,a);outcrop(x,z,a*.7,a*1.4)
+       }
+    }else if(!w.reef)for(const a of [[-26,-35,3.9,11],[21,-40,5.6,14],[-33,-5,4.2,10],[-46,12,4.1,10],[-27,36,3.8,7]])outcrop(...a)
     for(let j=0;j<22;j++){
       const a=rnd()*tau,r=104+47*rnd()
       outcrop(r*cos(a),r*sin(a),4+10*rnd(),9+rnd()*13,true)
     }
  }else{
-    if(k===1&&w.solarIndex==null)bridge(scene,mat,solids)
-    const groups=k===1?[[-26,-31,5.6,19],[-16.8,-50,3.8,15],[13.1,-47,4.4,17],[34,-18,4.2,12],[44,14,6,16],[26,46,4,9],[-24,39,6,18],[-42,16,8,25],[-50,-12,6,12]]:
+    if(k===1&&!w.ember&&w.solarIndex==null)bridge(scene,mat,solids)
+    const groups=w.ember?[[-50,-39,3.7,8],[-42,-19,5,10],[14,-38,4.9,9],[37,-31,6.1,16],[27,14,6,8],[-31,36,6,9],[14,42,3,4]]:k===1?[[-26,-31,5.6,19],[-16.8,-50,3.8,15],[13.1,-47,4.4,17],[34,-18,4.2,12],[44,14,6,16],[26,46,4,9],[-24,39,6,18],[-42,16,8,25],[-50,-12,6,12]]:
     [[-31,-42,7,17],[33,-28,6.8,16],[-51,5,5,15],[31,31,5,11],[-31,35,7,19]]
     for(const [x,z,r,y] of groups){
        if(w.solarIndex===0)continue
@@ -614,7 +651,7 @@ export function formations(scene,w,solids,rnd){
  }
  for(let j=0;j<119;j++){
     const a=rnd()*tau,r=Math.sqrt(rnd())*64,x=r*cos(a),z=r*sin(a)
-    if(clear(x,z))continue
+    if(clear(x,z)||w.ember&&hypot(x+27,z+39)<11)continue
     const b=.18+1.68*rnd()**2
     if(k===2&&j%4===0)prism(x,z,b)
     else fragment(x,z,b,.38+.71*rnd())
@@ -646,8 +683,11 @@ export function formations(scene,w,solids,rnd){
     scatter(scene,block(seed,13,k),mat,items.filter(item=>item[3]>=.58),'Talus '+i)
  })
  peaks.forEach((items,i)=>scatter(scene,buttress(2.873*i+1,k),mat,items,'Weathered cliffs '+i))
- if(k===2){
+ if(k===2||w.azure){
     const ice=new T.MeshStandardMaterial({vertexColors:true,roughness:.31,metalness:.06,flatShading:false,emissive:0x035a79,emissiveIntensity:.24})
+    if(w.azure){
+       ice.color.set(0x65c6b0);ice.emissive.set(0x028875);ice.emissiveIntensity=.51
+    }
     ice.onBeforeCompile=shader=>{
        shader.uniforms.minerals={value:rockMap()}
        shader.vertexShader='varying vec3 facet;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n facet=position;')

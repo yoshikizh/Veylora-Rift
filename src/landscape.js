@@ -72,7 +72,8 @@ function ground(scene,w){
 }
 export function landscape(w){
  if(w.reef)w={...w,type:0}
- const scene=new T.Scene(),k=w.type,rnd=seeded(w.satellite?14852+w.seed:w.solarIndex!=null?9343+w.solarIndex*319:w.reef?83174:57154+17*k),solids=[[...stationXZ,w.solarIndex===3?1.18:w.solarIndex===2?.26:.69]]
+ if(w.ember)w={...w,lavaClock:{value:0}}
+ const scene=new T.Scene(),k=w.type,rnd=seeded(w.satellite?14852+w.seed:w.solarIndex!=null?9343+w.solarIndex*319:w.ember?42015:w.azure?85012:w.reef?83174:57154+17*k),solids=[[...stationXZ,w.solarIndex===3?1.18:w.solarIndex===2?.26:.69]]
  const solar=daylight(scene,w)
  scene.fog=new T.FogExp2(w.mist,w.fog??[.0056,.0094,.0067][k])
  const sky=landscapeSky(scene,w,solar.direction)
@@ -85,7 +86,11 @@ export function landscape(w){
  const flakeGeo=new T.BufferGeometry()
  flakeGeo.setAttribute('position',new T.BufferAttribute(flakes,3))
  const motes=new T.Points(flakeGeo,new T.PointsMaterial({color:[0xfff2bd,0xffca76,0xbbf4ff][k],size:[.034,.036,.059][k],depthWrite:false,transparent:true,opacity:k===2?.84:.5}))
- if(k===2){
+ if(w.ember){
+    motes.material.color.set(0xff8335);motes.material.size=.086
+    motes.material.opacity=.78;motes.material.blending=T.AdditiveBlending
+ }
+ if(k===2||w.ember){
     const pixels=new Uint8Array(32*32*4).fill(255)
     for(let y=0;y<32;y++)for(let x=0;x<32;x++){
        const r=Math.hypot(x-15.5,y-15.5)
@@ -97,12 +102,19 @@ export function landscape(w){
  }
  if(w.solarIndex!==0&&!w.airless)scene.add(motes)
  function tick(clock,dt,cam,focus,thrust,sampled,ship,pilot,sunRate=1){
+   if(w.ember)w.lavaClock.value=clock
    contact(ship,pilot)
    sky(clock,cam);updateBeacon(clock,sampled)
    solar.update(dt*sunRate,focus,clock)
    wash(clock,dt,ship,thrust)
    for(let i=0;i<flakes.length;i+=3){
-      flakes[i]+=dt*(k===1?4.3:.54);flakes[i+1]-=dt*(k===2?1.24:.18)
+      if(w.ember){
+         flakes[i]+=dt*(1.64+.67*Math.sin(clock+.59*flakes[i+1]))
+         flakes[i+1]+=dt*(1.14+.41*Math.cos(clock+i))
+         if(flakes[i+1]>26)flakes[i+1]-=30
+      }else{
+         flakes[i]+=dt*(k===1?4.3:.54);flakes[i+1]-=dt*(k===2?1.24:.18)
+      }
       if(flakes[i]>focus.x+47)flakes[i]-=94
       if(flakes[i]<focus.x-47)flakes[i]+=94
       if(flakes[i+1]<-4)flakes[i+1]+=34

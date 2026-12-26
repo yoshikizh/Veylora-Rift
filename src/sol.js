@@ -4,16 +4,16 @@ import {moonsByPlanet} from './satellites.js'
 
 // Real axes in AU, sidereal years, eccentricity, inclination, axial tilt,
 // equatorial radius (km). Last three values are display orbit, radius and phase.
-// Phases are staged for an arrival over the Pacific. This is not an ephemeris.
+// Staged phases put Earth beside the launch corridor and the Sun above the gates.
 const planets=[
- ['Mercury','#bcb2a9',.3871,.24085,.20563,7.005,.034,2440,61000,1450,134],
- ['Venus','#ffd485',.7233,.6152,.00677,3.395,177.36,6052,79000,2670,238],
- ['Earth','#57bfff',1,1,.01671,0,23.44,6378,98000,2800,52],
- ['Mars','#ff935f',1.5237,1.8808,.0934,1.85,25.19,3396,126000,1820,328],
- ['Jupiter','#efb582',5.2029,11.862,.04839,1.304,3.13,71492,171000,12100,163],
- ['Saturn','#f9d497',9.5367,29.457,.05386,2.49,26.73,60268,226000,10300,69],
- ['Uranus','#9de9ed',19.189,84.017,.04726,.773,97.77,25559,279000,6670,291],
- ['Neptune','#629afa',30.0699,164.79,.00859,1.77,28.32,24764,337000,6350,210]
+ ['Mercury','#bcb2a9',.3871,.24085,.20563,7.005,.034,2440,276000,1450,134],
+ ['Venus','#ffd485',.7233,.6152,.00677,3.395,177.36,6052,396000,2670,308],
+ ['Earth','#57bfff',1,1,.01671,0,23.44,6378,568000,2800,240],
+ ['Mars','#ff935f',1.5237,1.8808,.0934,1.85,25.19,3396,716000,1820,178],
+ ['Jupiter','#efb582',5.2029,11.862,.04839,1.304,3.13,71492,958000,12100,193],
+ ['Saturn','#f9d497',9.5367,29.457,.05386,2.49,26.73,60268,1210000,10300,121],
+ ['Uranus','#9de9ed',19.189,84.017,.04726,.773,97.77,25559,1460000,6670,291],
+ ['Neptune','#629afa',30.0699,164.79,.00859,1.77,28.32,24764,1760000,6350,106]
 ]
 const featured={
  Moon:[708,0xc3c1bb],Phobos:[149,0x97867a],Deimos:[97,0xb6a694],
@@ -32,12 +32,12 @@ function basis(angle,node,inc,tilt){
 export function populateSol(sys){
  sys.moons=[]
  for(const [i,[name,color,au,years,e,inc,tilt,km,a,r,phase]] of planets.entries()){
-   const [P,B]=basis(0,0,deg(inc),0)
+   const [P,B]=basis(0,0,deg(inc),.092)
    // Compress eccentricities with the orbit spacing to keep flyby corridors clear.
    const orbit={P:P.multiplyScalar(a),B:B.multiplyScalar(a),parent:sys.star,a,
-     rate:2*Math.PI/(7600*years),phase:deg(phase),e:e*.28}
+     rate:2*Math.PI/(53000*years),phase:deg(phase),e:e*.28}
    const body={name,color,au,years,km,tilt:deg(tilt),r,centre:new V(),solarIndex:i,
-     star:sys.star,orbit,moons:[],giant:i>=4,type:i===2?0:1}
+     star:sys.star,orbit,moons:[],index:i,giant:i>=4,storm:i>=4?i-4:undefined,type:i===2?0:1}
    sys.planets.push(body)
    for(const [id,axis,period,incl,ecc,node,anomaly,plane] of moonsByPlanet[i]){
      const major=featured[id]
@@ -60,8 +60,9 @@ export function populateSol(sys){
  sys.major=sys.moons.filter(m=>m.major)
  sys.orbiters=sys.planets.concat(sys.moons)
  moveSol(sys,0)
+ sys.star.centre.set(-8600,-950,-18300).sub(sys.planets[2].centre)
+ moveSol(sys,0)
  for(const body of sys.planets)body.xyz=body.centre.toArray()
- sys.gate.centre.copy(sys.planets[2].centre).add(new V(3600,3680,22100))
 }
 export function moveSol(sys,t){
  sys.star.clock=t

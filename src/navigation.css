@@ -57,7 +57,7 @@
 #flight #f-belt{background:#321e1ad9;color:#ffbd98;border-color:#ed996b80}
 #flight :is(#f-sun,#f-belt):hover{background:#733b17e3;color:white}
 #flight :is(#f-sun,#f-belt) kbd{font:600 11px Consolas;border:1px solid #ffce9261;border-radius:4px;padding:1px 4px}
-#flight:is(.boarding,.exploring,.jumping,.abroad) :is(#f-sun,#f-belt),#flight.observing :is(#f-steps,#f-guide){display:none}
+#flight:is(.boarding,.exploring,.jumping,.bh-tracking,.diving) :is(#f-sun,#f-belt),#flight.observing :is(#f-steps,#f-guide){display:none}
 @media(max-width:760px),(max-height:560px){#flight :is(#f-sun,#f-belt){height:23px;font-size:11px;margin-top:4px}}
 #flight #system-map{border:1px solid #a5dfff4a;background:#061424a6;margin-top:12px;font-size:12px;padding:0 11px;height:30px;letter-spacing:.05em}
 #flight #system-map:hover,#flight #f-jump:hover{background:#342765d4;color:#fff}
@@ -65,7 +65,7 @@
 #flight #system-map kbd,#flight #f-jump kbd,#chart-jump kbd{border:1px solid #cabfff61;color:inherit;font:600 11px Consolas;border-radius:4px;padding:1px 4px}
 #flight #f-bottom #f-jump,#flight #chart-jump{background:linear-gradient(125deg,#392365e3,#291d57c9);border:1px solid #c0acff94;color:#e6dcff}
 #flight #f-bottom #f-jump:hover,#flight #chart-jump:hover{background:#6044a7}
-#flight #f-hint,#flight.abroad :is(#f-land,#f-steps,#f-assist),#flight:is(.boarding,.exploring,.jumping) #system-map,#flight:is(.boarding,.exploring,.jumping) #sky-tags{display:none}
+#flight #f-hint,#flight.abroad :is(#f-steps,#f-assist),#flight.bh-tracking #f-land,#flight:is(.boarding,.exploring,.jumping) #system-map,#flight:is(.boarding,.exploring,.jumping) #sky-tags{display:none}
 #sky-tags{position:absolute;inset:0;pointer-events:none}
 #flight #sky-tags button{position:absolute;left:0;top:0;margin:0;line-height:1;padding:0 9px;display:flex;align-items:center;gap:5px;color:#edf8ff;background:#04101d9c;box-shadow:0 1px 5px #03091e57;height:22px;font-size:11px;font-weight:600;letter-spacing:.06em;border-radius:6px;backdrop-filter:blur(6px);text-shadow:0 1px 3px #040916}
 #flight.abroad #f-guide.edge:before{background:#c6a3ff}
@@ -89,16 +89,16 @@
 .map-row i{width:12px;height:12px;--body:var(--ink)}
 .map-row b{font-size:16px}.map-row small{color:#afc6d9;font-size:12px;font-weight:500}
 .map-row em{margin-left:auto;color:var(--ink);font:600 13px Consolas,var(--font)}
-#flight.sol-space :is(#f-assist,#f-steps),#flight #sol-jump[hidden]{display:none}
-#flight #sol-jump{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;background:#0d414aab;color:#92fff1;border:1px solid #5ee8da80;margin-bottom:8px;font-size:14px}
-#flight #sol-jump:hover{background:#135361}
-#flight.sol-space .map-row{height:clamp(39px,5.7vh,54px)}
-#flight.sol-space .map-row small{letter-spacing:0}
+#flight.abroad #f-sun{background:#0e2542cc;border-color:#83d1ff80;color:#b8edff}
+#flight #system-sheet .map-row{height:clamp(38px,5.5vh,54px)}
+#flight #system-sheet .map-row small{letter-spacing:0}
+#flight #system-sheet .ring-launch{color:#b5ecff;background:#12324ec9;border-color:#82d7f966}
+#flight #system-sheet .ring-launch:hover{background:#205885}
 .giant-row{display:flex;align-items:center;gap:6px}
 #flight .giant-row .map-row{min-width:0;flex:1;gap:6px}
 #flight .giant-row .map-row b{font-size:clamp(12px,1.35vw,15px)}
 #flight .storm-launch,#flight #f-bottom #f-dive{background:#452711e8;color:#ffcf9d;border:1px solid #f6b76a88}
-#flight .storm-launch{padding:0 10px;font-size:12px;border-radius:9px;flex-shrink:0;height:35px}
+#flight .storm-launch{padding:0 8px;font-size:12px;border-radius:9px;flex-shrink:0;height:35px}
 #flight .storm-launch:hover,#flight #f-bottom #f-dive:hover{background:#844224}
 #flight #f-bottom #f-climb,#flight.diving #f-arrive{color:#b4f3ff;background:#092735d9;border:1px solid #70ebfd85}
 #flight #f-climb:disabled{opacity:.58}
@@ -106,12 +106,12 @@
 .handheld #flight.diving #f-distance{font-size:11px}
 #flight.diving #f-arrive{display:flex;margin-top:9px;font-size:12px;height:32px;padding:0 12px}
 #flight :is(#f-climb,#f-dive) kbd{font:600 11px Consolas;border:1px solid #ffd9ae66;padding:1px 4px;border-radius:4px}
-#flight.diving :is(#f-land,#f-sun,#f-jump,#system-map,#sky-tags,#field-warning,#f-guide,#damage),
+#flight.diving :is(#f-land,#f-sun,#f-belt,#bh-start,#f-assist,#f-steps,#f-jump,#system-map,#sky-tags,#field-warning,#f-guide,#damage),
 #flight.storm-ready #f-land,#flight:is(.exploring,.jumping,.boarding) :is(#f-dive,#f-climb),
 #flight :is(#f-dive,#f-climb,#f-arrive)[hidden]{display:none!important}
 .handheld #flight .storm-launch{min-height:39px}
 @media(max-width:980px){#flight .giant-row small{font-size:10px}#flight .storm-launch{padding:0 7px}}
-@media(max-width:385px){#flight .giant-row small{display:none}}
+@media(max-width:1070px){#flight .giant-row small{display:none}}
 #flight :is(#moon-atlas,#land-moons){height:40px;background:linear-gradient(105deg,#103d4e,#142943);color:#abf5ff;border:1px solid #72dfea72;font-size:13px;padding:0 15px;border-radius:12px}
 #flight #moon-atlas{width:100%;margin:10px 0 0}
 #flight :is(#moon-atlas,#land-moons):hover{border-color:#a5f1ff}

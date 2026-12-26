@@ -36,6 +36,18 @@ vec2 vortex(vec2 q){
  float phi=(kind==3?1.:-1.)*(4.2+.32*t)/(1.+r*.105);
  return turn(phi)*q;
 }
+// Counter-rotating cells share a narrow cold front. Both the cloud deck
+// and the volume use this frame so their eyes stay aligned in descent.
+vec2 twins(vec2 p,out float r){
+ vec2 q=turn(.17*sin(.15*t))*p;
+ vec2 a=q-vec2(4.6,0.), b=q+vec2(4.6,0.);
+ r=min(length(a),length(b));
+ return mix(vortex(b),turn(-.56*t)*vortex(a),smoothstep(-.65,.65,q.x));
+}
+vec2 shear(vec2 q,out float r){
+ r=q.y+1.7*sin(q.x*.31+t*.21);
+ return vec2(.52*q.x+2.4*t*sin(.53*r),r*1.2);
+}
 // Distant storm bands retain fine detail even at grazing angles.
 vec3 deck(vec2 p,vec3 soot,vec3 sunlit){
  vec2 q=p*vec2(.84,1.23);
@@ -43,15 +55,19 @@ vec3 deck(vec2 p,vec3 soot,vec3 sunlit){
  vec2 v=vortex(q);
  if(kind==1){q=turn(t*.027)*p;r=hexagon(q);v=vec2(q.x*.55,r*1.7);}
  if(kind==2){v=vec2(.24*p.x+t*.62,p.y*1.7);r=p.y;}
+ if(kind==4)v=twins(q,r);
+ if(kind==5)v=shear(q,r);
  float warp=fractal(vec3(v*.33,t*.05));
- float arm=kind==0||kind==3?3.*atan(v.y,v.x):0.;
+ float arm=kind==0||kind==3||kind==4?3.*atan(v.y,v.x):0.;
  float band=sin(arm+r*1.83+warp*4.8+.18*t);
  float streak=fractal(vec3(v*.98+warp*2.7,band*.47+t*.049));
  float lace=fractal(vec3(v*4.+3.1*streak,t*.12));
  float tone=.072+.205*band+.61*streak+.34*lace;
- if(kind!=2)tone*=.18+.82*smoothstep(1.1,4.,r);
+ if(kind!=2&&kind!=5)tone*=.18+.82*smoothstep(1.1,4.,r);
  if(kind==1)tone+=.38*exp(-abs(r-6.4)*2.);
  if(kind==3)tone*=.22+.78*smoothstep(4.,7.,r);
+ if(kind==4)tone+=.37*exp(-abs(r-3.7)*1.3);
+ if(kind==5)tone+=.18*sin(.86*r+warp*2.);
  vec3 c=mix(soot,sunlit,smoothstep(.16,1.,tone));
  if(kind==0)c*=mix(vec3(1.13,.25,.14),vec3(1.),smoothstep(2.4,9.4,r));
  return c;
@@ -71,6 +87,12 @@ float density(vec3 p,float lid){
  }else if(kind==3){
     cell.x+=1.4*t;
     wall=1.-smoothstep(.4,2.1,abs(r-6.75));
+ }else if(kind==4){
+    cell=twins(q,r);
+    wall=1.-smoothstep(.42,2.24,abs(r-3.7));
+ }else if(kind==5){
+    cell=shear(q,r);
+    wall=.22+.86*pow(abs(sin(r*.48)),5.);
  }
  vec3 a=vec3(cell.x,p.y,cell.y);
  a.x+=t*mix(-.17,.44,smoothstep(1.,3.7,p.y));
@@ -78,7 +100,7 @@ float density(vec3 p,float lid){
  float fine=noise(a*.91+3.7*broad+.08*t);
  float billow=.68*broad+.32*fine;
  // Horizontal shear, convective towers and a broken upper deck.
- float arm=kind==0||kind==3?3.*atan(cell.y,cell.x):0.;
+ float arm=kind==0||kind==3||kind==4?3.*atan(cell.y,cell.x):0.;
  float stream=sin(arm+1.83*r+2.9*broad+.18*t);
  float bottom=2.17*wall-1.57+6.34*(billow-.5)+.69*stream;
  float top=4.13-4.8*(noise(a*vec3(.15,.42,.46)+21.)-.5)-.58*wall;
@@ -108,6 +130,8 @@ void main(){
  if(kind==1){bright=vec3(1.49,1.16,.64);shade=vec3(.109,.076,.048);sky=vec3(.42,.34,.18);}
  if(kind==2){bright=vec3(.59,1.19,1.25);shade=vec3(.021,.127,.158);sky=vec3(.12,.51,.55);}
  if(kind==3){bright=vec3(.62,.82,1.34);shade=vec3(.013,.031,.115);sky=vec3(.047,.15,.53);}
+ if(kind==4){bright=vec3(.75,1.29,1.62);shade=vec3(.019,.065,.2);sky=vec3(.11,.36,.74);}
+ if(kind==5){bright=vec3(1.62,.56,.84);shade=vec3(.109,.012,.117);sky=vec3(.62,.11,.28);}
  float daylight=1.-.89*depth;
  float horizon=exp(-3.9*abs(rd.y));
  vec3 farColor=mix(sky*.55,bright,.16+glint*.84+horizon*.5);
@@ -133,6 +157,8 @@ void main(){
      vec3 lit=mix(shade,bright,direct*direct*.91+.058)*(1.-.34*dens);
      lit+=bright*(.09+glint*.84)*max(0.,1.-veil*1.35);
      if(kind==0)lit*=mix(vec3(1.12,.39,.26),vec3(1.),smoothstep(2.6,8.2,length(p.xz)));
+     if(kind==4)lit+=vec3(.035,.22,.29)*smoothstep(.32,.88,direct);
+     if(kind==5)lit+=vec3(.44,.15,.026)*max(0.,direct-.32)*(.5+.5*sin(2.*p.y+.37*t));
      lit=mix(lit,sky,.74*(1.-exp(-fog*dist)))*daylight;
      float pulse=exp(-.035*dot(p-vec3(ro.x-3.,1.,ro.z-6.),p-vec3(ro.x-3.,1.,ro.z-6.)));
      lit+=flash*vec3(.58,.72,1.18)*(.13+2.4*pulse);
@@ -235,7 +261,7 @@ export function stormSky(renderer,noise){
    uniforms.viewToLocal.value.setFromMatrix4(rotation.makeRotationFromQuaternion(relative))
    const values={t:d.time,age:d.age,depth:d.depth,exitMix:d.exit,aspect:cam.aspect,
      lens:Math.tan(cam.fov*Math.PI/360),cover:d.cover,flash:d.flash,
-     seed:17*d.kind,kind:d.kind,track:d.track,gust:d.gust,burst:d.burst,wind:[1.,-.72,.69,-1.52][d.kind]}
+     seed:17*d.kind,kind:d.kind,track:d.track,gust:d.gust,burst:d.burst,wind:[1.,-.72,.69,-1.52,1.18,-1.39][d.kind]}
    for(const key in values)uniforms[key].value=values[key]
    const previous=renderer.getRenderTarget(),clear=renderer.autoClear
    try{

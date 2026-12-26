@@ -9,7 +9,7 @@ const sites=[
 ]
 const up=new V(0,1,0)
 export function siteLight(w){
- const [x,y,z,rate]=w.satellite?[.8,.32+.12*w.c,.31,.009]:w.solarIndex!=null?[[.79,.31,-.46,.002],[-.71,.56,.48,-.001],[.75,.83,-.37,.011],[-.61,.213,-.73,.009]][w.solarIndex]:sites[w.reef?3:w.type]
+ const [x,y,z,rate]=w.ember?[-.65,.245,-.76,.017]:w.azure?[.31,.72,-.63,-.016]:w.satellite?[.8,.32+.12*w.c,.31,.009]:w.solarIndex!=null?[[.79,.31,-.46,.002],[-.71,.56,.48,-.001],[.75,.83,-.37,.011],[-.61,.213,-.73,.009]][w.solarIndex]:sites[w.reef?3:w.type]
  const initial=new V(x,y,z).normalize()
  const relative=new V().subVectors(w.star.centre,new V(...w.xyz)).normalize()
  const local=new T.Quaternion().setFromUnitVectors(relative,initial)
@@ -47,6 +47,8 @@ export function daylight(scene,w){
  scene.environment=bounce(w);scene.environmentIntensity=[.49,.37,.56,.39][k]
  const sky=new T.HemisphereLight([0xb5e3ff,0xffdccc,0x9cc9ff,0xb0caff][k],w.soil[1],[.53,.49,.57,.43][k])
  const sun=new T.DirectionalLight(w.sun)
+ if(w.star.cool)sun.color.lerp(new T.Color(0xc5e5ff),w.ember||w.reef?.25:.65)
+ if(w.ember){sky.color.set(0xb598ab);sky.groundColor.set(0xd64110);sky.intensity=.66}
  sun.name=w.star.name+' / '+w.site
  const s=sun.shadow
  sun.castShadow=true;s.mapSize.setScalar(quality.shadow)

@@ -28,7 +28,7 @@ export function instruments(){
    <div id="f-ring"><span></span></div>
    <div id="f-guide"></div>
    <div id="f-stick"><i></i></div>
-   <div id="f-speed"><div class="f-unit"><span data-t="speed"></span> / M·S⁻¹</div>
+   <div id="f-speed"><div class="f-unit"><span data-t="speed"></span> / <span id="f-unit-speed">M·S⁻¹</span></div>
      <div id="f-velocity">000</div><div class="f-meter"><i id="f-engine"></i></div>
      <div class="f-label"><span id="f-power"></span><b id="f-pct"></b></div>
    </div>
@@ -78,7 +78,7 @@ export function instruments(){
  </div></div>`
  document.body.append(panel)
  const surfaceKeys=[['WASD','Walk'],['Shift','run'],['drag','look'],['wheel','distance'],['space','jump'],['E','evaKey'],['R','returnKey'],['T','liftKey'],['H','lightingKey'],['Enter','skipKey'],['Esc / P','pauseKey']]
- const rows=[['O','Sol'],['J','jumpKey'],['U','sunKey'],['V','map'],['L','chooseKey'],['1 / 2 / 3 / 4','numberKey'],['W / S','throttleKey'],['drag','steerKey'],['A / D','yawKey'],['↑ / ↓','pitchKey'],['Q / E','rollKey'],['spaceZ','liftAxis'],['Shift','holdBoost'],['X','brakeKey'],['C','camera'],['altDrag','freeLook'],['G','assist'],['F','full'],['M','soundKey'],['Esc / P','pauseKey']]
+ const rows=[['J','jumpKey'],['U','sunKey'],['I','ringFly'],['K','stormEnter'],['V','map'],['L','chooseKey'],['1 – 8','numberKey'],['W / S','throttleKey'],['drag','steerKey'],['A / D','yawKey'],['↑ / ↓','pitchKey'],['Q / E','rollKey'],['spaceZ','liftAxis'],['Shift','holdBoost'],['X','brakeKey'],['C','camera'],['altDrag','freeLook'],['G','assist'],['F','full'],['M','soundKey'],['Esc / P','pauseKey']]
  function manual(list){
    const keys={space:tr('space'),drag:tr('drag'),wheel:tr('wheel'),spaceZ:tr('space')+' / Z',altDrag:'Alt + '+tr('drag')}
    $('manual').innerHTML=list.map(([key,txt])=>'<div><kbd>'+(keys[key]||key)+'</kbd>'+tr(txt)+'</div>').join('')
@@ -120,7 +120,9 @@ export function instruments(){
     $('f-target').textContent=tr(sim.system?'returnRift':complete?'free':sim.checkpoint===5?'dawn':'gate','0'+(sim.checkpoint+1))
     $('f-distance').textContent=complete?sim.finish.toFixed(1)+' s':aim.distance
     steps.forEach((step,i)=>step.className=i<sim.checkpoint?'past':i===sim.checkpoint?'active':'')
-    $('f-velocity').textContent=String(Math.round(sim.vel.length())).padStart(3,'0')
+    const speed=Math.round(sim.vel.length()*sim.transfer)
+    $('f-unit-speed').textContent=speed>=10000?'KM·S⁻¹':'M·S⁻¹'
+    $('f-velocity').textContent=speed>=10000?String(Math.round(speed/1000)):String(speed).padStart(3,'0')
     $('f-engine').style.width=(sim.boost>.1?100:Math.abs(100*sim.throttle))+'%'
     $('f-power').textContent=tr(sim.boost>.15?'boosting':sim.throttle<0?'reverse':'mainThrust')
     $('f-pct').textContent=sim.boost>.15?tr('boostFlag'):Math.round(sim.throttle*100)+'%'
@@ -180,13 +182,13 @@ export function instruments(){
    menuArgs=p?[p,wrecked,boarding,surface,remote,trip,diving]:null
    if(!p)return
    const transit=[['J','cancelApproach'],['Enter','skipJump'],['P','resume']]
-   const remoteKeys=[['B','bhKey'],['K','bhDive'],['R','bhEscape'],...rows.filter(([code])=>!['O','G','L','U','1 / 2 / 3 / 4'].includes(code))]
+   const remoteKeys=[['B','bhKey'],['K','bhDive'],['R','bhEscape'],...rows.filter(([code])=>code!=='G')]
    if(handheld.matches){
       const gestures=[['drag','steerKey'],['accelerate','touchCruise'],['touchSteer','touchSteerHint'],['slow','touchSlow'],['touchPinch','touchRange']]
       manual(trip||surface||boarding||wrecked?[]:gestures.map(([key,label])=>[tr(key),label]))
    }else if(diving)manual([['A / D / ↑ / ↓','steerKey'],['W / S','accelerate'],['C','cockpit'],['R','stormRise'],['Enter','skipApproach']])
-   else manual(surface?surfaceKeys:trip?transit:remote===2?[['5 – 8','cloudPass'],['K','stormEnter'],...rows.filter(([k])=>!['G','O'].includes(k))]:remote?remoteKeys:rows)
-   $('p-desc').textContent=diving?tr('stormHelp'):trip?tr('helpJump',tr(trip.target.name)):tr(surface?'helpSurface':remote===2?'solHelp':remote?'helpRemote':'helpFlight')
+   else manual(surface?surfaceKeys:trip?transit:remote?remoteKeys:rows)
+   $('p-desc').textContent=diving?tr('stormHelp'):trip?tr('helpJump',tr(trip.target.name)):tr(surface?'helpSurface':remote?'helpRemote':'helpFlight')
    $('p-title').textContent=tr(wrecked?'wreck':boarding?'boardPaused':surface?'surfacePaused':'paused')
    $('f-resume').hidden=wrecked
    $('f-resume').textContent=tr(boarding?'resumeBoard':surface?'resumeSurface':'resumeFlight')

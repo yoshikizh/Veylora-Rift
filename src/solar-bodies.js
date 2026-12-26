@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {surfaceMaps} from './resources.js'
 import {mapFiles} from './map-catalog.js'
-import {saturnRing} from './rings.js'
-import {saturnProfile} from './ring-field.js'
+import {ringsOf} from './rings.js'
+import {ringProfile} from './ring-field.js'
 import {quality} from './quality.js'
 
 let earth,ocean,clouds,night
@@ -36,17 +36,11 @@ const output=`
  #include <colorspace_fragment>
 }`
 const rings=`
-uniform sampler2D saturnProfile;
-float stripe(float x,float a,float b,float w){
- return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));
-}
-float dust(float r,int k){
- float w=max(fwidth(r)*.6,.0005);
- if(k==6)return .42*stripe(r,1.988,2.007,w)+.24*stripe(r,1.76,1.78,w)+.13*stripe(r,1.86,1.87,w);
- if(k==4)return .064*stripe(r,1.46,1.82,w);
- if(k==7)return .15*stripe(r,2.50,2.52,w)+.1*stripe(r,2.11,2.15,w);
- float u=(r-${saturnRing.inner})/(${saturnRing.outer}-${saturnRing.inner});
- return texture2D(saturnProfile,vec2(u,.5)).r;
+uniform sampler2D bandProfile;
+uniform vec2 edges;
+float dust(float r){
+ float u=(r-edges.x)/(edges.y-edges.x);
+ return texture2D(bandProfile,vec2(u,.5)).r*step(0.,u)*step(u,1.);
 }
 `
 const coordinates=`
@@ -139,7 +133,7 @@ void main(){
      }
      float incidence=dot(sun,axis);
      float t=-dot(N,axis)/(abs(incidence)<.0001?.0001:incidence);
-     base*=(1.+grain*.086)*(1.-.66*step(0.,t)*dust(length(N+t*sun),kind));
+     base*=(1.+grain*.086)*(1.-.66*step(0.,t)*dust(length(N+t*sun)));
    }
    rgb=base*(.018+day*(.15+1.02*max(0.,mu)))+tint*rim*(.03+.64*day);
  }
@@ -151,7 +145,9 @@ export function solarPlanet(d,noise,field,portrait=false){
  const geo=new T.SphereGeometry(d.r,quality.segments,quality.segments*.75)
  const key=d.name.toLowerCase(),chart=surfaceImage(key)||earth
  const overlay=surfaceImage(k===1?'venusground':key+'opal')||chart
- const uniforms={saturnProfile:{value:saturnProfile},field:{value:noise},kind:{value:k},time,sun,axis:{value:axis},chart:{value:chart},overlay:{value:overlay},
+ const layout=ringsOf(d)
+ const edges=layout?new T.Vector2(layout.inner,layout.outer):new T.Vector2(0,1)
+ const uniforms={bandProfile:{value:ringProfile(layout)},edges:{value:edges},field:{value:noise},kind:{value:k},time,sun,axis:{value:axis},chart:{value:chart},overlay:{value:overlay},
    weather:{value:0},phase:{value:0},albedo:{value:earth},oceanMask:{value:ocean},cloudMap:{value:clouds},nightMap:{value:night}}
  root.add(new T.Mesh(geo,new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:field+rings+surface+output})))
  if(k===2){
@@ -179,8 +175,8 @@ export function solarPlanet(d,noise,field,portrait=false){
      `+output}))
    air.scale.setScalar(k===2?1.032:1.023);root.add(air)
  }
- if(k>=4){
-   const disk=new T.Mesh(new T.RingGeometry(1.18,2.57,224),new T.ShaderMaterial({
+ if(layout){
+   const disk=new T.Mesh(new T.RingGeometry(layout.inner,layout.outer,256),new T.ShaderMaterial({
     uniforms:{...uniforms,opacity:{value:1},rad:{value:d.r}},
     side:T.DoubleSide,transparent:true,depthWrite:false,vertexShader:`
       varying vec3 local;
@@ -196,9 +192,9 @@ export function solarPlanet(d,noise,field,portrait=false){
         float r=length(p),lit=1.-(1.-smoothstep(.95,1.04,length(cross(p,sun))))*step(dot(p,sun),0.);
         vec3 ice=mix(vec3(.395,.29,.19),vec3(.96,.862,.68),smoothstep(1.55,1.9,r));
         if(kind!=5)ice=vec3(.58,.7,.77);
-        gl_FragColor=vec4(ice*(.054+lit*(.47+.51*abs(dot(sun,axis)))),dust(r,kind)*opacity);
+        gl_FragColor=vec4(ice*(.054+lit*(.47+.51*abs(dot(sun,axis)))),dust(r)*opacity);
       `+output}))
-   if(k===5)root.userData.ring=disk
+   root.userData.ring=disk
    disk.scale.setScalar(d.r);disk.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis)
    root.add(disk)
  }
