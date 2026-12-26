@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.42** · Three.js / WebGL 2 · 2 つの恒星系と 466 か所の着陸地点
+**開発版 v0.1.43** · Three.js / WebGL 2 · 2 つの恒星系と 466 か所の着陸地点
 
 地球の近くから KITE-07 で出発します。太陽の縁に立ち上るプロミネンスを観察し、土星の環で氷塊の間を抜けたら、球状のワームホールを通って青白いシリウスへ。架空のシリウス星系では、6 つの天体に着陸し、2 つの巨大ガス惑星の嵐やブラックホール「寂淵」に飛び込めます。
 
@@ -80,9 +80,17 @@ WebGL 2 対応ブラウザでゲームを開き、**「エンジン始動」** �
 
 **Enter** で接近を省略し、ドラッグまたは矢印キーで雲の間を操縦します。**C** で操縦席に切り替え、**R** で早めに離脱できます。約 47 秒で自動的に雲の上へ戻ります。雲の内部、気圧、風速はゲーム用のシミュレーションです。
 
-**衛星に着陸する**　太陽系で **V** または **L** を押し、**「衛星着陸」** を選びます。母惑星で絞り込むか、衛星名や仮符号を入力します。登録した 456 個の衛星すべてで着陸、歩行、調査、再搭乗、離陸が可能です。**「宇宙の絶景」** からは月、エウロパ、タイタンへ直行できます。4 地点のツアーは岩石惑星を巡ります。
+**衛星に着陸する**　太陽系で **V** または **L** を押し、**「衛星着陸」** を選びます。母惑星で絞り込むか、衛星名・仮符号・地形で検索できます。登録した 456 個の衛星すべてで着陸、歩行、調査、再搭乗、離陸が可能です。4 地点のツアーは岩石惑星を巡ります。
 
-衛星一覧では画像地図 15 個、一部実写 18 個、類似地形 423 個を区別しています。未観測の領域は他の画像で補い、歩行エリアはゲーム内で再現しています。公転距離、時間、天体の大きさは調整しています。重力の推定値には約等号を付けています。微小重力では宇宙服の噴射で降下を補助します。
+**「宇宙の絶景」** から、探査資料を参考にした 5 か所に直行できます。徒歩で見て回れるように地形の縮尺を調整しました。
+
+- 月では[ハドレー谷](https://ntrs.nasa.gov/citations/19730034875)に沿ってクレーターの間を歩き、アペニン山脈を望めます。
+- イオでは[ロキ火口](https://www.jpl.nasa.gov/images/pia26293-looking-into-ios-loki-patera-artists-concept/)の溶岩湖に浮かぶ島の縁で、赤く光る溶岩が動きます。
+- エウロパでは氷の二重尾根に沿う[赤褐色の筋](https://science.nasa.gov/science-research/reddish-bands-on-europa/)と、傾いた氷板を観察できます。
+- エンケラドスの南極では、しま模様の亀裂から[氷の粒と水蒸気](https://science.nasa.gov/resource/spray-above-enceladus-ii/)が噴き出します。
+- タイタンでは丸い小石が並ぶ川岸をたどると、オレンジ色のかすみに包まれた[リゲイア海](https://science.nasa.gov/photojournal/titans-nile-like-river-valley/)に出ます。
+
+残り 451 個は衛星ごとに固定したシード値から地形、岩の形、表面の模様を着陸時に生成します。再訪しても目印は同じ位置にあります。歩行エリアはすべてゲーム用の再現です。軌道上の表示には画像地図 15 個、一部実写 18 個、類似地形 423 個を使い、未観測領域を他の画像で補っています。重力の推定値には約等号を付け、微小重力では宇宙服の噴射で降下を補助します。
 
 ## おすすめの 5 コース
 
@@ -171,11 +179,11 @@ Web 配信用には ImageMagick を用意し、単体版のビルド後に `node
 | 表示言語と翻訳 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | 操縦とコックピット | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | 巨大惑星の大気 | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) |
-| 衛星着陸と画像 | [src/moon-sites.js](src/moon-sites.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
+| 衛星着陸と画像 | [src/moon-sites.js](src/moon-sites.js) · [src/moon-land.js](src/moon-land.js) · [src/moon-effects.js](src/moon-effects.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
 | 6 つの環と破片、誘導航路 | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | 軌道、ワームホール、光速航行、シールド | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | ブラックホール、飛行、計器 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
-| 重力、光源、地形 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
+| 重力、光源、地形 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
 | 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
 ビルド時に ES モジュールと Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。53 点の素材は HTML に各 1 回だけ格納します。Meshoptimizer で三角形のインデックスを圧縮し、頂点座標、法線、UV を量子化してから GLB を gzip で圧縮します。ボーンのウェイトとアニメーションの値は保持されます。`EXT_meshopt_compression` のデコーダーを内蔵しているため、オフラインでも動作します。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。

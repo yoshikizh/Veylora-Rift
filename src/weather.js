@@ -14,7 +14,7 @@ const end=`
 }`
 const skyFrag=field+`
 varying vec3 p;
-uniform int kind,planetId;uniform bool dusk,ember;
+uniform int kind,planetId;uniform bool dusk,ember,titan;
 uniform sampler2D satelliteMap;
 uniform vec3 zenith, haze, sun;
 uniform float tm;
@@ -76,6 +76,10 @@ void main(){
     float veil=filteredFbm(d*vec3(4.,36.,4.)+vec3(.013*tm,4.,0.),.045);
     col=mix(zenith,haze,air)*(.91+.20*veil);
     col=mix(col,vec3(.44,.59,.72),.67*exp(-dist*5.5));
+ }else if(titan){
+    float layers=filteredFbm(d*vec3(3.8,27.,3.8)+vec3(.008*tm,.35,.001*tm),.035);
+    col=mix(zenith,haze,exp(-h*2.61))*(.86+.26*layers);
+    col+=vec3(1.,.62,.22)*(.37*exp(-dist*3.9)+.44*exp(-dist*22.));
  }else if(planetId==2){
     vec3 q=d/max(.085,h+.052);
     vec3 wind=vec3(.016*tm,9.,-.008*tm);
@@ -128,7 +132,7 @@ void main(){
  }
  vec3 disc=planetId<0?mix(vec3(.54,.82,1.),vec3(1.,.62,.39),ember?.61:dusk?.7:0.):vec3(1.,.77,.48);
  if(planetId==0)col+=vec3(1.,.96,.91)*(32.*(1.-smoothstep(.016,.018,dist))+.76*exp(-dist*68.));
- else if(planetId==1)col=mix(col,haze,.53)+.31*disc*exp(-dist*4.);
+ else if(planetId==1){if(!titan)col=mix(col,haze,.53)+.31*disc*exp(-dist*4.);}
  else if(planetId==2)col+=vec3(1.,.98,.92)*(.33*exp(-dist*6.)+1.56*exp(-dist*34.)+8.*(1.-smoothstep(.007,.01,dist)));
  else if(planetId==3)col+=vec3(.58,.76,1.)*(.56*exp(-dist*9.)+7.*(1.-smoothstep(.007,.01,dist)));
  else col+=disc*(kind==2?.38:1.)*(.49*exp(-dist*3.)+1.56*exp(-dist*14.)+9.*(1.-smoothstep(.025,.028,dist)));
@@ -267,7 +271,7 @@ export function landscapeSky(scene,w,direction){
  const sun={value:direction}
  const time={value:0},noise={value:texture()}
  const mat=new T.ShaderMaterial({
-   uniforms:{sun,ember:{value:!!w.ember},satelliteMap:{value:surfaceImage(w.solarIndex===3?'phobos':'moon')},
+   uniforms:{sun,ember:{value:!!w.ember},titan:{value:w.feature==='ligeia'},satelliteMap:{value:surfaceImage(w.solarIndex===3?'phobos':'moon')},
     planetId:{value:w.satellite?(w.airless?0:1):(w.solarIndex??-1)},kind:{value:w.type},dusk:{value:!!w.reef},tm:time,zenith:{value:new T.Color(w.sky)},haze:{value:new T.Color(w.mist)},field:noise},
    vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false
  })
@@ -278,8 +282,10 @@ export function landscapeSky(scene,w,direction){
  // An actual ringed parent or terrestrial globe rises over the landing
  // site. Compress angular scale to keep it visible at distant satellites.
  let parent
- const bearing=new T.Vector3(.089,.166,-1).normalize()
+ const bearing=new T.Vector3()
  if(w.satellite&&w.airless){
+    const [az,el]=w.skyBody
+    bearing.set(Math.sin(az),Math.tan(el),-Math.cos(az)).normalize()
     const ratio=w.parent.km/(w.axis||w.parent.km*2)
     const r=780*clamp(.068+.42*ratio,.069,.196)
     parent=solarPlanet({...w.parent,r,centre:new T.Vector3()},noise.value,field,true)

@@ -9,7 +9,7 @@ const sites=[
 ]
 const up=new V(0,1,0)
 export function siteLight(w){
- const [x,y,z,rate]=w.ember?[-.65,.245,-.76,.017]:w.azure?[.31,.72,-.63,-.016]:w.satellite?[.8,.32+.12*w.c,.31,.009]:w.solarIndex!=null?[[.79,.31,-.46,.002],[-.71,.56,.48,-.001],[.75,.83,-.37,.011],[-.61,.213,-.73,.009]][w.solarIndex]:sites[w.reef?3:w.type]
+ const [x,y,z,rate]=w.ember?[-.65,.245,-.76,.017]:w.azure?[.31,.72,-.63,-.016]:w.satellite?[...w.light,.009]:w.solarIndex!=null?[[.79,.31,-.46,.002],[-.71,.56,.48,-.001],[.75,.83,-.37,.011],[-.61,.213,-.73,.009]][w.solarIndex]:sites[w.reef?3:w.type]
  const initial=new V(x,y,z).normalize()
  const relative=new V().subVectors(w.star.centre,new V(...w.xyz)).normalize()
  const local=new T.Quaternion().setFromUnitVectors(relative,initial)
@@ -55,7 +55,12 @@ export function daylight(scene,w){
  const radius=19
  Object.assign(s.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:163})
  s.camera.updateProjectionMatrix();s.normalBias=.011;s.bias=-.000047;s.radius=1.65
- if(w.satellite){sky.intensity=w.airless?.15:.86;scene.environmentIntensity=w.airless?.19:.45}
+ if(w.satellite){
+     sky.color.set(w.icy?0xb6dcff:w.airless?0xd5dfff:0xffb871)
+     sky.intensity=w.airless?(w.icy?.26:.17):.84
+     scene.environmentIntensity=w.airless?.19:.45
+     if(!w.airless)s.radius=4
+  }
  if(w.solarIndex===0){sky.intensity=.045;scene.environmentIntensity=.09}
  if(w.solarIndex===3){sky.color.set(0xe7c9b5);sky.intensity=.69;scene.environmentIntensity=.46}
  if(w.solarIndex===1){sky.color.set(0xffba64);sky.intensity=1.02;s.radius=4}

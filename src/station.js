@@ -7,8 +7,8 @@ const C=T.Color,V=T.Vector3,tau=Math.PI*2
 const dark=0x162230,grey=0x48586a,aluminium=0xaeb6b1,white=0xe9e9dc,orange=0xd8420d,black=0x0b1119,solar=0x10396c
 const up=new V(0,1,0)
 export function observatory(scene,w,solids){
- const [x,z]=stationXZ,h=sampleHeight(w,x,z)
- if(w.solarIndex===2){
+ const [x,z]=w.beacon||stationXZ,h=sampleHeight(w,x,z)
+ if(w.satellite||w.solarIndex===2){
    // One portable survey probe, no buildings or permanent installation.
    const probe=new T.Group()
    const alloy=new T.MeshStandardMaterial({color:0xb5c4c8,metalness:.68,roughness:.34})

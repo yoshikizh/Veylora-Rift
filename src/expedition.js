@@ -82,8 +82,8 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    choosing=false;view.map(false);prepare()
    site=w
    // Look out over the reef from inland, and down the old delta toward the low sun.
-   parkAngle=w.ember?.52:w.azure?-.37:w.satellite?.16:w.solarIndex===2?-.83:w.solarIndex===3?.63:-2.39
-   parkTilt=w.ember?.18:w.azure?.26:w.satellite?.09:w.solarIndex===2?.315:w.solarIndex===3?.137:w.type===2?.112:.224
+   parkAngle=w.ember?.52:w.azure?-.37:w.satellite?w.view[0]:w.solarIndex===2?-.83:w.solarIndex===3?.63:-2.39
+   parkTilt=w.ember?.18:w.azure?.26:w.satellite?w.view[1]:w.solarIndex===2?.315:w.solarIndex===3?.137:w.type===2?.112:.224
    pass=new Passage(w,sim);walked=false;localSample=false;view.auto(autoplay,sites().length)
    level=cache.get(w)
    if(level)cache.delete(w)
@@ -114,7 +114,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    level.scene.add(actor);actor.add(pilot)
    actor.scale.setScalar(.303);actor.position.copy(spawn);actor.rotation.y=PI
    pilot.position.set(0,0,0);pilot.rotation.set(0,0,0);pilot.scale.setScalar(1)
-   yaw=0;tilt=walkTilt;zoom=4.65;jumpQueued=false
+   yaw=site.yaw??0;tilt=walkTilt;zoom=4.65;jumpQueued=false
    clips.Idle.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play()
    pose='Idle';mixer.update(0)
  }
@@ -198,6 +198,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     const dist=zoom*Math.max(1,1.23/cam.aspect)
     target.set(0,pad,0)
     cam.position.setFromSphericalCoords(dist,PI/2-tilt,yaw).add(target)
+    if(site.satellite)cam.position.y=Math.max(cam.position.y,sampleHeight(site,cam.position.x,cam.position.z)+.65)
     camera(48)
  }
  function spaceLeg(u,out,clock){
@@ -219,8 +220,10 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     attach(level.scene)
     const v=out?u:1-u
     const atEdge=pass.edge-site.r-7
-    const a=(atEdge-6)*Math.pow(v,2.42)+6*s(v,.012,.37)
     const slide=out?-198*Math.pow(v,2.65):218*Math.pow(v,2.82)
+    // On a tiny moon the orbital handoff can be lower than the new skyline.
+    const clearance=site.satellite?Math.abs(slide)*.52:0
+    const a=Math.max(clearance,(atEdge-6)*Math.pow(v,2.42)+6*s(v,.012,.37))
     frame.position.set(0,pad+a,slide)
     frame.rotation.set((out?.73:-.47)*s(v,.19,.96),0,(out?-.22:.21)*Math.sin(v*PI)*s(a,.03,.86),'YXZ')
     const jet=s(v,.002,.069)*(.73+.27*s(v,.052,.23))*(1-s(v,.4,.72))
@@ -242,6 +245,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     offset.y=Math.max(offset.y,1.25-frame.position.y)
     const thrum=.095*Math.sin(clock*46)*s(v,.44,1)
     cam.position.copy(frame.position).add(offset);cam.position.x+=thrum
+    if(site.satellite)cam.position.y=Math.max(cam.position.y,sampleHeight(site,cam.position.x,cam.position.z)+.65)
     target.copy(frame.position);target.y+=lerp((out?4:1.5)*arc,-.57,under)
     camera(lerp(48+arc*13,46,under))
     level.scene.fog.density=lerp(site.fog??[.0056,.0094,.0067,.0056][site.type],(site.airless||site.solarIndex===0)?.0011:.0048,s(v,.35,.95))
@@ -342,7 +346,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    const stick=view.stick
    const x=auto?0:stick.x+(+on('KeyD','ArrowRight')-on('KeyA','ArrowLeft'))
    const z=auto?+(t>.24&&a.toBeacon>2.95&&t<5.65):stick.z+(+on('KeyW','ArrowUp')-on('KeyS','ArrowDown'))
-   if(auto)yaw=-1.54*s(t,5.68,7.67)
+   if(auto)yaw=(site.yaw??0)-1.54*s(t,5.68,7.67)
    if(dt>0){
       a.update(dt,x,z,yaw,auto?t>1.12:stick.run||on('ShiftLeft','ShiftRight'),auto?t>=1.64&&t-dt<1.64:jumpQueued||on('Space'))
       jumpQueued=false
@@ -375,7 +379,9 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    offset.set(-Math.sin(yaw)*foot,Math.sin(armTilt),Math.cos(yaw)*foot)
    let distance=(zoom+2.96*airborne)*Math.max(1,.79/cam.aspect)
    // Keep the camera on the pilot's side of the hull or a nearby outcrop.
-   for(const [cx,cz,r] of a.solids){
+   for(const bounds of a.solids){
+      if(site.pools?.includes(bounds))continue
+      const [cx,cz,r]=bounds
       const dx=cx-target.x,dz=cz-target.z
       if(dx*dx+dz*dz>(distance+r+1)**2)continue
       const h=dx*offset.x+dz*offset.z

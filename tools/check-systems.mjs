@@ -11,10 +11,38 @@ import {RingFlight,ringRoutes,ringsOf} from '../src/rings.js'
 import {energyField,standoff} from '../src/barrier.js'
 import {Jump,duration,tunnelDuration,lightDuration} from '../src/passage.js'
 import {FlightDynamics,obstacles,rocks} from '../src/dynamics.js'
-import {moonWorlds} from '../src/moon-sites.js'
-import {worlds,solWorlds,solSurfaces,sitesFor,surfacesFor,Walker,Passage,contact} from '../src/survey.js'
+import {moonWorlds,featuredSites} from '../src/moon-sites.js'
+import {worlds,solWorlds,solSurfaces,sitesFor,surfacesFor,Walker,Passage,contact,sampleHeight} from '../src/survey.js'
 import {language,locales,setLanguage,tr} from '../src/i18n.js'
 import {messages} from '../src/messages.js'
+
+// Cheap height signatures catch a fallback to one terrain or one shared palette.
+const sites=moonWorlds.filter(w=>w.feature)
+assert.deepEqual(sites.map(w=>w.name),Object.keys(featuredSites))
+const profiles=new Set(),palettes=new Set()
+for(const w of moonWorlds){
+  const samples=[[32,14],[-27,19],[10,18],[-28,-16],[-3,-29],[55,-3]].map(([x,z])=>sampleHeight(w,x,z))
+  assert(samples.every(Number.isFinite)&&tr(w.site)&&tr(w.sample),w.name)
+  assert(sampleHeight(w,0,0)===0,w.name)
+  profiles.add(samples.map(y=>y.toFixed(2)).join())
+  palettes.add(w.soil.join())
+}
+assert.equal(profiles.size,moonWorlds.length)
+assert.equal(palettes.size,moonWorlds.length)
+if(process.argv.includes('--moon-sites')){
+  const {landscape}=await import('../src/landscape.js')
+  const {approachRoute}=await import('../src/return-path.js')
+  const {moonRoutes}=await import('../src/wonders.js')
+  assert.deepEqual(moonRoutes.map(([,name,site])=>[name,site]),sites.map(w=>[w.name,w.site]))
+  for(const w of [...sites,moonWorlds.find(w=>w.chart.source==='analogue'),moonWorlds.at(-1)]){
+    const level=landscape(w),pilot=new Walker(w,level.solids)
+    for(let i=0;i<180&&pilot.toBeacon>2.7;i++)pilot.update(.05,0,1,w.yaw,true,false)
+    assert(pilot.toBeacon<3.65&&approachRoute(pilot.pos,pilot.solids),w.name)
+    level.dispose()
+  }
+  console.log(profiles.size+' distinct moon profiles. Five direct routes and seven sample walks OK')
+  process.exit(0)
+}
 
 // Every language must cover static controls and the same dynamic flight data.
 assert.equal(language,'en')

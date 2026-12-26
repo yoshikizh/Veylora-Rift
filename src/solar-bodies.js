@@ -4,6 +4,7 @@ import {mapFiles} from './map-catalog.js'
 import {ringsOf} from './rings.js'
 import {ringProfile} from './ring-field.js'
 import {quality} from './quality.js'
+import {moonWorlds} from './moon-sites.js'
 
 let earth,ocean,clouds,night
 export let earthRevision=0
@@ -223,28 +224,30 @@ export function moonField(sys,noise,field){
  const vertex=`
  varying vec3 local,light;
  varying float seed,ice;
+ varying vec3 soil;
  uniform vec3 star,centre;
  uniform float id;
  #ifdef USE_INSTANCING
- attribute float frost;
+ attribute vec2 geology;
  #endif
  void main(){
     vec3 p=position;
     local=normal;
     #ifdef USE_INSTANCING
-      seed=float(gl_InstanceID);
-      ice=frost;
+      seed=geology.x;ice=geology.y;
+      soil=instanceColor;
       p*=.95+.089*sin(seed+position.x*4.2)*cos(position.y*4.7+position.z*2.8);
       p=(instanceMatrix*vec4(p,1.)).xyz;
       light=normalize(star-instanceMatrix[3].xyz);
     #else
-      light=normalize(star-centre);seed=id;ice=0.;
+      light=normalize(star-centre);seed=id;ice=0.;soil=vec3(1.);
     #endif
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`
  const fragment=field+`
  varying vec3 local,light;
  varying float seed,ice;
+ varying vec3 soil;
  uniform sampler2D chart,rocky,icy;
  uniform vec4 crop;
  uniform vec3 tint;
@@ -263,7 +266,15 @@ export function moonField(sys,noise,field){
     vec3 analogue=mix(readMap(rocky,alt)*vec3(1.05,.92,.82),readMap(icy,alt),ice);
     vec3 base;
     #ifdef USE_INSTANCING
-      base=analogue*(.5+.62*fract(seed*.7123));
+      // One draw for the unresolved bodies. Use their surface palettes
+      // and seamless 3D strata without uploading separate orbital maps.
+      vec3 survey=N*(2.4+fract(seed*.183)*4.3)+seed*.71;
+      float highland=noise3(survey)+.38*noise3(survey*3.12);
+      float crest=smoothstep(.42,1.01,highland);
+      float fault=1.-smoothstep(.006,.072,abs(highland-.65));
+      vec3 strata=mix(.52*soil,1.84*soil,crest);
+      base=mix(analogue,vec3(dot(analogue,vec3(.24,.67,.09)))*strata,.66);
+      base*=(.61+.56*fract(seed*.7123))*(1.-.34*fault);
     #else
       vec3 mapped;
       float edge=1.;
@@ -294,8 +305,10 @@ export function moonField(sys,noise,field){
    }})
  }
  const shape=new T.SphereGeometry(1,16,12)
- shape.setAttribute('frost',new T.InstancedBufferAttribute(Float32Array.from(minor,m=>+(m.chart.file==='mimas')),1))
+ const sites=minor.map(m=>moonWorlds[m.index])
+ shape.setAttribute('geology',new T.InstancedBufferAttribute(new Float32Array(sites.flatMap(w=>[w.seed,+w.icy])),2))
  const mesh=new T.InstancedMesh(shape,material(),minor.length)
+ sites.forEach((w,i)=>mesh.setColorAt(i,new T.Color(w.soil[1]).multiplyScalar(3.7)))
  mesh.frustumCulled=false;group.add(mesh)
  const geometry=new T.SphereGeometry(1,64,40)
  const bodies=mapped.map(m=>{

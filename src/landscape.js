@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {quality} from './quality.js'
-import {earthwork,formations} from './landforms.js'
+import {earthwork,formations,rockMap} from './landforms.js'
+import {moonGround,moonRocks} from './moon-land.js'
+import {moonEffects} from './moon-effects.js'
 import {grow} from './flora.js'
 import {downwash} from './particles.js'
 import {landscapeSky} from './weather.js'
@@ -16,7 +18,7 @@ function contactMap(scene){
  const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3()
  const direction=new T.Vector3()
  scene.traverse(o=>{
-    if(!o.isInstancedMesh||!(/^(Scree|Talus|Glacial crystals|Weathered cliffs|Basalt|Loose sediment)/.test(o.name)))return
+    if(!o.isInstancedMesh||!(/^(Scree|Talus|Glacial crystals|Weathered cliffs|Basalt|Loose sediment|Moon )/.test(o.name)))return
     for(let i=0;i<o.count;i++){
        o.getMatrixAt(i,m);m.decompose(p,q,scale)
        if(scale.x<.09||Math.abs(p.x)>73||Math.abs(p.z)>73)continue
@@ -43,16 +45,17 @@ function contactMap(scene){
 }
 function ground(scene,w){
  const shadows=contactMap(scene)
- const soil=earthwork(scene,w),minerals=soil.onBeforeCompile
+ const soil=w.satellite?moonGround(scene,w):earthwork(scene,w),minerals=soil.onBeforeCompile
  soil.addEventListener('dispose',()=>shadows.dispose())
  const walker={value:new V(0,100,0)},flyer={value:new V(0,100,0)}
  // Multiply the soft contact term into the lit material, following the deformed ground.
  soil.onBeforeCompile=shader=>{
     minerals(shader)
     shader.uniforms.footprints={value:shadows}
+    shader.uniforms.beaconXZ={value:new T.Vector2(...(w.beacon||stationXZ))}
     shader.uniforms.walker=walker;shader.uniforms.flyer=flyer
     shader.vertexShader='varying vec3 floorPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n floorPos=position;')
-    shader.fragmentShader='varying vec3 floorPos;uniform vec3 walker, flyer;uniform sampler2D footprints;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    shader.fragmentShader='varying vec3 floorPos;uniform vec3 walker, flyer;uniform vec2 beaconXZ;uniform sampler2D footprints;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
        vec2 delta=floorPos.xz-flyer.xz;
        float lift=max(0.,flyer.y-1.56);
        vec2 wing=vec2(abs(delta.x),delta.y)-vec2(2.6,2.);
@@ -62,7 +65,7 @@ function ground(scene,w){
        float shoe=length(floorPos.xz-walker.xz);
        float high=max(.0,walker.y-floorPos.y);
        float contact=exp(-shoe*shoe*4.6-high*.91);
-       float base=length(floorPos.xz-vec2(-5.3,-27.));
+       float base=length(floorPos.xz-beaconXZ);
        outgoingLight*=1.-.69*max(max(block,contact),exp(-base*base*.74));
        outgoingLight*=1.-texture2D(footprints,.5+floorPos.xz/144.).r;
        #include <opaque_fragment>
@@ -72,12 +75,16 @@ function ground(scene,w){
 }
 export function landscape(w){
  if(w.reef)w={...w,type:0}
+ if(w.satellite)w={...w,tile:rockMap(w)}
  if(w.ember)w={...w,lavaClock:{value:0}}
- const scene=new T.Scene(),k=w.type,rnd=seeded(w.satellite?14852+w.seed:w.solarIndex!=null?9343+w.solarIndex*319:w.ember?42015:w.azure?85012:w.reef?83174:57154+17*k),solids=[[...stationXZ,w.solarIndex===3?1.18:w.solarIndex===2?.26:.69]]
+ const scene=new T.Scene(),k=w.type,rnd=seeded(w.satellite?14852+w.seed:w.solarIndex!=null?9343+w.solarIndex*319:w.ember?42015:w.azure?85012:w.reef?83174:57154+17*k)
+ const solids=[[...(w.beacon||stationXZ),w.solarIndex===3?1.18:w.satellite||w.solarIndex===2?.26:.69]]
  const solar=daylight(scene,w)
  scene.fog=new T.FogExp2(w.mist,w.fog??[.0056,.0094,.0067][k])
  const sky=landscapeSky(scene,w,solar.direction)
- formations(scene,w,solids,rnd)
+ if(w.satellite)moonRocks(scene,w,solids,rnd)
+ else formations(scene,w,solids,rnd)
+ const effects=w.satellite&&moonEffects(scene,w,solar.direction,rnd)
  const contact=ground(scene,w);grow(scene,w,solids,rnd)
  const updateBeacon=observatory(scene,w,solids)
  const wash=downwash(scene,w)
@@ -103,10 +110,12 @@ export function landscape(w){
  if(w.solarIndex!==0&&!w.airless)scene.add(motes)
  function tick(clock,dt,cam,focus,thrust,sampled,ship,pilot,sunRate=1){
    if(w.ember)w.lavaClock.value=clock
+   if(effects)effects(clock)
    contact(ship,pilot)
    sky(clock,cam);updateBeacon(clock,sampled)
    solar.update(dt*sunRate,focus,clock)
    wash(clock,dt,ship,thrust)
+   if(!motes.parent)return
    for(let i=0;i<flakes.length;i+=3){
       if(w.ember){
          flakes[i]+=dt*(1.64+.67*Math.sin(clock+.59*flakes[i+1]))
@@ -127,6 +136,7 @@ export function landscape(w){
  // Keep the shared rock maps resident. Release only the site's own render resources.
  const owned=new Set([scene.environment,flakeGeo,motes.material])
  if(motes.material.map)owned.add(motes.material.map)
+ if(w.satellite)owned.add(w.tile)
  scene.traverse(o=>{
    if(o.isInstancedMesh)owned.add(o)
    if(o.geometry)owned.add(o.geometry)

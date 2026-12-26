@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.42** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.43** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
@@ -80,9 +80,17 @@ Every regular launch starts near Earth. Open the chart with **V**. The number ke
 
 Press **Enter** to skip the approach. Drag or use the arrow keys to steer among the clouds. Use **C** for the cockpit and **R** to climb out early. The ship returns above the clouds automatically after about 47 seconds. The interiors, pressures and wind speeds are artistic simulations.
 
-**Land on a moon.** In the Solar System, open **V** or **L** and choose **Moon landings**. Filter by parent planet or type a name or designation. All 456 catalogued moons support landing, walking, sampling, reboarding and takeoff. The Moon, Europa and Titan also have direct routes in **Cosmic wonders**. The four-stop Solar System tour visits the rocky planets.
+**Land on a moon.** In the Solar System, press **V** or **L** and choose **Moon landings**. Filter by planet or search by name, designation or terrain. You can walk, collect a sample and take off on all 456 moons. The four-stop tour covers the rocky planets.
 
-The directory marks 15 image maps, 18 partial views and 423 terrain analogues. Missing coverage is filled from other imagery. Walking areas are simulated, with compressed orbital distances, time and sizes. An approximate sign marks estimated gravity. Suit jets limit jump time on very small moons.
+**Cosmic wonders** has five direct routes inspired by spacecraft observations. Each site compresses the landscape into a short walk.
+
+- On the Moon, follow [Hadley Rille](https://ntrs.nasa.gov/citations/19730034875) past craters toward the Apennine front.
+- On Io, watch the glowing edges of the lava lake at [Loki Patera](https://www.jpl.nasa.gov/images/pia26293-looking-into-ios-loki-patera-artists-concept/) shift around islands of solid crust.
+- On Europa, trace the [reddish bands](https://science.nasa.gov/science-research/reddish-bands-on-europa/) between paired ice ridges and tipped slabs.
+- On Enceladus, look for [jets of ice grains](https://science.nasa.gov/resource/spray-above-enceladus-ii/) above the south polar fractures.
+- On Titan, follow a channel past rounded pebbles to the hazy shore of [Ligeia Mare](https://science.nasa.gov/photojournal/titans-nile-like-river-valley/).
+
+The other 451 moons each use a stable seed for terrain, rock shapes and surface textures. The game builds them on demand so familiar landmarks stay put when you return. All walking areas are artistic reconstructions. The orbital views use 15 image maps, 18 partial views and 423 analogues, with gaps filled from other imagery. The ≈ symbol marks estimated gravity. Suit jets limit airtime on small moons.
 
 ## Five routes to try
 
@@ -171,11 +179,11 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Interface language and translations | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | Flight controls and cockpit | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | Giant planet atmospheres | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) |
-| Moon landings and imagery | [src/moon-sites.js](src/moon-sites.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
+| Moon landings and imagery | [src/moon-sites.js](src/moon-sites.js) · [src/moon-land.js](src/moon-land.js) · [src/moon-effects.js](src/moon-effects.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
 | Six rings, debris and flight paths | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | Orbits, wormhole, light speed and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | Black hole, flight and instruments | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
-| Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
+| Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
 | Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
 The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the 53 assets once. Meshoptimizer compresses the triangle indices and quantizes vertex positions, normals and UVs before gzip compression. The bone weights and animation tracks retain their original values. The `EXT_meshopt_compression` decoder runs offline. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.

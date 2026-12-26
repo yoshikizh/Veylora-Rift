@@ -216,6 +216,7 @@ export const hullBounds=[
 export class Walker{
  constructor(w,solids=[]){
    this.world=w
+   this.beacon=w.beacon||stationXZ
    // The suit's downward jets bound airtime on the smallest satellites.
    this.downforce=w.satellite?Math.max(.85,9.81*w.gravity):9.81*w.gravity
    this.solids=[...hullBounds,...solids]
@@ -228,7 +229,7 @@ export class Walker{
  }
  get distance(){return Math.hypot(this.pos.x,this.pos.z)}
  get nearby(){return this.distance<=10.5&&this.ground}
- get toBeacon(){return Math.hypot(this.pos.x-stationXZ[0],this.pos.z-stationXZ[1])}
+ get toBeacon(){return Math.hypot(this.pos.x-this.beacon[0],this.pos.z-this.beacon[1])}
  update(dt,side,forward,heading,run,jump){
    const speed=run?4.6:1.48
    const mag=speed/Math.max(1,Math.hypot(side,forward))

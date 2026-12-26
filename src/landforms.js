@@ -4,17 +4,12 @@ import {surfaceImage} from './solar-bodies.js'
 import {applyRock} from './geology.js'
 import {seeded} from './dynamics.js'
 import {sampleHeight,shoreAt,channels} from './survey.js'
+import {grid,noise,fractal} from './relief.js'
+import {quality} from './quality.js'
+export {noise}
 const {lerp,smoothstep:s}=T.MathUtils
 const C=T.Color,tau=2*Math.PI,{abs,sin,cos,pow,hypot}=Math
-const grid=Float32Array.from({length:65536},seeded(7763))
-// Periodic smooth noise shared by terrain, rock weathering and plant distribution.
-export function noise(x,y,mask=255){
- const i=Math.floor(x),j=Math.floor(y)
- const a=(i&mask),b=(i+1)&mask,u=(j&mask)<<8,v=((j+1)&mask)<<8
- x-=i;y-=j;x=x*x*(3-2*x);y=y*y*(3-2*y)
- return lerp(lerp(grid[a+u],grid[b+u],x),lerp(grid[a+v],grid[b+v],x),y)
-}
-const fractal=(x,z)=>.53*noise(x,z)+.27*noise(z*2.14,x*2.14+8)+.14*noise(x*4.42-6,z*4.42)+.06*noise(z*9.06,x*9.06)
+
 export const path=(x,z)=>s(abs(x+5.3+.81*sin(.36*z)),1.32,3.78)
 export const vegetation=(x,z,r)=>s(r,8.3,13.8)*(1-s(r+3*sin(.14*x)+1.6*cos(.28*z),38,56))*path(x,z)*s(fractal(x*.15,z*.15+7),.258,.59)
 export function islandCover(x,z,w){
@@ -25,37 +20,55 @@ export function islandCover(x,z,w){
 let strata
 // Packed tileable fBm, fracture distance and mineral noise. Mipmaps stop the
 // centimetre-scale grit shimmering in orbit and under the moving chase cam.
-function rockMap(){
- if(strata)return strata
- const size=512,out=new Uint8Array(size*size*4)
+// Only the current landing cache holds a moon's tile. Four packed channels
+// supply rock albedo, distance to a fracture, small-scale roughness and grit.
+export function rockMap(w=null){
+ if(!w&&strata)return strata
+ const size=w?(quality.mobile?128:256):512,out=new Uint8Array(size*size*4)
+ const key=w?1+w.seed:0,cells=w?4+key%6:6
+ const warp=w?.profile.fracture??.5,dx=key*.618034%1,dz=key*.414214%1
+ const seed=key*113,scale=Math.min(256,size>>1)
  for(let i=0;i<size*size;i++){
-   const x=(i%size)/size,z=Math.floor(i/size)/size
+   const x=(i%size)/size+dx,z=Math.floor(i/size)/size+dz
    let h=0,weight=.454
-   for(let k=4;k<=256;k*=2){
+   for(let k=4;k<=scale;k*=2){
       h+=weight*noise(x*k,z*k,k-1);weight*=.55
    }
-   const u=x*6+h*.57,v=z*6+.24*noise(x*8,z*8,7)+h*.24
+   const u=x*cells+h*(.21+.72*warp),v=z*cells+.24*noise(x*8,z*8,7)+h*.24
    let near=8,next=8
    for(let a=Math.floor(u)-1;a<=Math.floor(u)+1;a++)for(let b=Math.floor(v)-1;b<=Math.floor(v)+1;b++){
-      const j=(a+6)%6+6*((b+6)%6)
-      const d=(a+.086+.83*grid[j]-u)**2+(b+.11+.78*grid[73+j]-v)**2
+      const j=seed+(a+cells)%cells+cells*((b+cells)%cells)
+      const d=(a+.086+.83*grid[j]-u)**2+(b+.11+.78*grid[(w?103:73)+j]-v)**2
       if(d<near){next=near;near=d}else next=Math.min(next,d)
    }
    out[i*4]=h*255
    out[i*4+1]=Math.min(255,490*(Math.sqrt(next)-Math.sqrt(near)))
-   out[i*4+2]=(noise(x*64,z*64,63)*.39+noise(x*256,z*256)*.61)*255
-   out[i*4+3]=grid[i&65535]*255
+   out[i*4+2]=(noise(x*64,z*64,63)*.39+noise(x*scale,z*scale,scale-1)*.61)*255
+   out[i*4+3]=grid[(i+seed)&65535]*255
  }
- strata=new T.DataTexture(out,size,size)
- strata.wrapS=strata.wrapT=T.RepeatWrapping
- strata.generateMipmaps=true;strata.magFilter=T.LinearFilter;strata.minFilter=T.LinearMipmapLinearFilter;strata.anisotropy=4;strata.needsUpdate=true
- return strata
+ const tile=new T.DataTexture(out,size,size)
+ tile.wrapS=tile.wrapT=T.RepeatWrapping
+ tile.generateMipmaps=true;tile.magFilter=T.LinearFilter;tile.minFilter=T.LinearMipmapLinearFilter
+ tile.anisotropy=4;tile.needsUpdate=true
+ if(!w)strata=tile
+ else tile.name=w.name+' / breccia and regolith'
+ return tile
 }
 const weathering=`
   vec3 slope=normalize(strataN);
   vec3 wt=pow(abs(slope),vec3(4.));
   wt/=dot(wt,vec3(1.));
   vec3 p=strataP;
+  #if PLANET==4
+    p*=rockSpec.x;
+    #ifdef DIRT
+       // Warp the grain with the regional strata. Breaking phase at the
+       // metre scale hides the tiling without a second texture.
+       vec4 drift=texture2D(minerals,p.xz*.031);
+       p.xz=mat2(bedding.x,bedding.y,-bedding.y,bedding.x)*p.xz;
+       p.xz+=(drift.rb-.5)*vec2(1.41,.25);
+    #endif
+  #endif
   #ifdef DIRT
     vec4 face=texture2D(minerals,p.xz*.105);
     vec4 grain=texture2D(minerals,p.zx*.55);
@@ -75,8 +88,44 @@ const weathering=`
     float dune=p.x*4.68+p.z*1.63+3.7*face.r+1.3*grain.r+2.3*hills.g;
     float ripples=smoothstep(-1.,1.,sin(dune*5.))*smoothstep(.38,.72,face.r);
     #if PLANET==4
-       relief+=.008*(hills.r-.5)-.012*fault-.003*fine;
-       tint+=.25*(grain.r-.45)+.22*(face.r-.51)-.13*fault;
+       float span=length(fwidth(p.xz));
+       float closeGrain=1.-smoothstep(.019,.109,span);
+       float exposed=smoothstep(.30,.76,drift.r+.14*grain.r);
+       // Fractures taper with projected size to avoid dotted lines in the distance.
+       fault=(1.-smoothstep(.032,.21,face.g))*(1.-smoothstep(.058,.31,span));
+       fine=(1.-smoothstep(.018,.18,grain.g))*closeGrain;
+       float bed=sin(13.*p.y+12.*p.x+.63*grain.r+4.7*face.r+2.8*drift.r)*closeGrain;
+       float crack=rockSpec.y*(fault+.24*fine)*exposed;
+       relief+=.014*(hills.r-.5)-.007*crack+.0017*bed*exposed;
+       tint+=.43*(grain.r-.45)+.26*(face.r-.51)-.18*crack+.053*bed*exposed;
+       tint+=.24*(grit.a-.5)+.15*(grit.b-.5);
+       diffuseColor.rgb=mix(diffuseColor.rgb,veinColor,min(.44,.52*crack));
+       if(deposit==1){
+          // Dark mare regolith and dust around shallow impact pits.
+          float debris=smoothstep(.58,.82,face.r+.29*grain.r);
+          float pit=(1.-smoothstep(.0,.16,grain.r))*debris;
+          tint+=.26*(drift.r-.5)+.45*(grit.b-.5)-.4*pit;
+          relief=.003*grain.r+.004*grit.r-.009*pit;
+       }else if(deposit==2){
+          // Black crust shows through sulfur-rich deposits near Loki.
+          float basalt=smoothstep(.51,.72,.51*hills.r+.34*grain.r+.15*face.r);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.029,.021,.019),basalt*.65);
+          tint+=.28*smoothstep(.54,.89,grain.r)-.17*basalt;
+          relief+=.018*basalt;
+       }else if(deposit==3){
+          float vein=1.-smoothstep(.006,.069,abs(sin(.48*p.x+.16*p.z+1.3*drift.r+.46*face.r)));
+          vein*=smoothstep(.31,.73,hills.r+.21*grain.r);
+          diffuseColor.rgb=mix(diffuseColor.rgb,veinColor,.67*vein);
+          relief-=.009*vein;
+       }else if(deposit==4){
+          float dust=smoothstep(.19,.71,grain.r+.36*slope.y-.23*face.r);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.78,.96),dust*.49);
+          relief=mix(relief,.007*grain.r+.003*grit.r,dust);
+       }else if(rockSpec.w>.5){
+          float wrack=sin(14.*strataP.y+1.7*hills.r+.74*face.r);
+          tint+=.073*wrack-.29*(1.-smoothstep(-.81,-.07,strataP.y));
+          relief=.005*grain.r+.002*grit.r+.001*wrack;
+       }
     #elif REGION==2
        float slab=1.-smoothstep(.29,.69,hills.r+face.r*.31+grain.r*.16);
        float vein=(1.-smoothstep(.005,.068,hills.g+face.r*.03))*smoothstep(.20,.51,face.r);
@@ -112,8 +161,10 @@ const weathering=`
        relief=.006*grain.r+.009*face.r-.007*split;
        tint=.83+.29*(crag-.51)-.2*split-.21*fault+.13*sin(11.4*deltaBed);
     #elif PLANET==4
-       relief+=.006*band;
-       tint+=.12*band-.24*fault;
+       relief+=rockSpec.y*(.008*band-.01*fault);
+       tint+=rockSpec.y*(.27*band-.38*fault);
+       diffuseColor.rgb=mix(diffuseColor.rgb,veinColor,.39*fault*rockSpec.y);
+       diffuseColor.rgb+=rockSpec.z*vec3(.074,.097,.119)*cap*(.3+.8*face.r);
     #elif REGION==1
        relief+=.005*band;
        float bed=sin(level*1.65+.44*sin(level*3.49)+hills.r*.43);
@@ -127,7 +178,7 @@ const weathering=`
        tint+=.092*band;
     #endif
   #endif
-  #if PLANET==4 || PLANET==0 || PLANET==1 || PLANET==3
+  #if defined(OBSERVED_PATCH) || PLANET==0 || PLANET==1 || PLANET==3
      // Low-frequency albedo from the observed patch. The metre-scale
      // relief above is synthetic and does not imply a surveyed landing spot.
      vec2 patchUV=area.xy+area.zw*clamp((p.xz+.37*p.y)/105.,vec2(-.84),vec2(.84));
@@ -202,14 +253,29 @@ const rockRegions={
   1:{file:'venusground',crop:[.46,.76,.062,.12]},
   3:{file:'mars',crop:[.715,.398,.042,.082]}
 }
-function stone(k,floor=false,colors=true,planet=-1,w=null){
- if(w?.satellite)planet=4
+export function stone(k,floor=false,colors=true,planet=-1,w=null){
  const mat=new T.MeshStandardMaterial({vertexColors:colors,roughness:k===2?.47:.91,defines:{REGION:k,PLANET:planet,...(floor?{DIRT:1}:{})}})
  if(w?.ember){mat.defines.CALDERA=1;mat.roughness=.56}
  if(w?.azure){mat.defines.AZURE_COAST=1;mat.roughness=.69}
- const map=rockMap()
+ const map=w?.tile||rockMap()
+ const patch=w?.satellite?(w.chart.source==='analogue'?null:w.chart):rockRegions[planet]
+ if(w?.satellite&&patch)mat.defines.OBSERVED_PATCH=1
  mat.onBeforeCompile=shader=>{
-    const patch=w?.satellite?w.chart:rockRegions[planet]
+    if(w?.satellite){
+       const p=w.profile,ice=+w.icy,wet=+(w.feature==='ligeia')
+       const split=({hadley:.1,loki:.72,tiger:.33,linea:.44,ligeia:.08})[w.feature]??.41+.65*p.fracture
+       shader.uniforms.rockSpec={value:new T.Vector4(p.grain,split,ice,wet)}
+       shader.uniforms.deposit={value:({hadley:1,loki:2,linea:3,tiger:4})[w.feature]||0}
+       shader.uniforms.bedding={value:new T.Vector2(Math.cos(p.alignment),Math.sin(p.alignment))}
+       shader.uniforms.veinColor={value:new C(w.feature==='linea'?0xaa4c2f:w.icy?0x338098:w.soil[0])}
+       shader.fragmentShader='uniform int deposit;uniform vec4 rockSpec;uniform vec2 bedding;uniform vec3 veinColor;\n'+shader.fragmentShader
+       if(floor)shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+          #include <roughnessmap_fragment>
+          float polish=rockSpec.z*smoothstep(.18,.82,face.r+.14*grain.r);
+          float damp=rockSpec.w*(1.-smoothstep(-.84,.23,strataP.y+.14*(grain.r-.5)));
+          roughnessFactor=clamp(.88-.45*polish-.58*damp+.21*(grit.b-.5),.21,.97);
+       `)
+    }
     if(patch){
        const [x,y,a,b]=patch.crop||[.25+(w.seed%50)*.01,.48,.17,.21]
        shader.uniforms.regionMap={value:surfaceImage(patch.file)}
@@ -240,7 +306,7 @@ function stone(k,floor=false,colors=true,planet=-1,w=null){
  return mat
 }
 export function earthwork(scene,w){
- const k=w.type,res=362,sulfurColor=new C(0xa33108)
+ const k=w.type,res=362
  const geo=new T.PlaneGeometry(2,2,res,res).rotateX(-Math.PI/2)
  const p=geo.attributes.position,colors=[],c=new C(),palette=w.soil.map(c=>new C(c))
  const warp=x=>x*(k===0?55+38*x*x:73+144*x*x)
@@ -248,8 +314,7 @@ export function earthwork(scene,w){
     const x=warp(p.getX(i)),z=warp(p.getZ(i)),r=hypot(x,z)
     const patch=fractal(x*.113,z*.122),wave=fractal(-z*.21,x*.36+39)
     let h=sampleHeight(w,x,z)
-    if(w.satellite)h+=s(r,62,119)*(2+17*(fractal(x*.023+w.seed,z*.038)-.47))
-    else if(w.solarIndex===3)h+=s(r,62,125)*(1.4+5*(fractal(x*.035,z*.022)-.53))
+    if(w.solarIndex===3)h+=s(r,62,125)*(1.4+5*(fractal(x*.035,z*.022)-.53))
     else if(k!==0)h+=s(r,64,114)*(4+29*(fractal(x*.035,z*.022)-.5)+4.3*(patch-.5))
     p.setXYZ(i,x,h,z)
     let tone=k===0?.69+.51*patch-vegetation(x,z,r)*(.77+.23*wave):.14+.71*patch+.24*wave+.062*h+.144*cos(z*.43+x*.22+wave*4)
@@ -268,12 +333,7 @@ export function earthwork(scene,w){
        c.copy(palette[1]).lerp(palette[2],.23+.51*patch+.195*s(z,0,24))
        c.lerp(palette[0],bed*(.2+.43*wave)+.11*(1-patch))
     }
-    if(w.satellite){
-       const seam=z*w.c-x*w.s+3.2*sin(.083*(x*w.c+z*w.s))+1.6*sin(.14*(x*w.c+z*w.s)+.3*(z*w.c-x*w.s))
-       if(w.terrain==='fault'||w.terrain==='rift')c.lerp(palette[0],.83*(1-s(abs(sin(.144*seam)),.018,.22)))
-       if(w.terrain==='sulfur')c.lerp(sulfurColor,s(wave+.24*patch,.68,.86))
-       if(w.terrain==='dunes')c.lerp(palette[2],s(h,.5,2.4)*.58)
-    }
+
     const fall=.68+.38*wave
     colors.push(c.r*fall,c.g*fall,c.b*fall)
  }
@@ -339,7 +399,7 @@ function ranges(scene,k,mat,w){
  }
 }
 // Fractured beveled blocks, shaped by a set of cutting planes per outcrop.
-function block(seed,detail,k){
+export function block(seed,detail,k,shape=null){
  const rnd=seeded(seed),raw=new T.IcosahedronGeometry(1,detail)
  // The original non-indexed icosahedron split normals on every triangle.
  // Weld first so every vertex follows one deformation and one smooth normal.
@@ -347,14 +407,15 @@ function block(seed,detail,k){
  const g=mergeVertices(raw,.00001),p=g.attributes.position,cols=[]
  raw.dispose()
  const planes=Array.from({length:11},()=>[rnd()*2-1,rnd()*2-1,rnd()*2-1,.61+rnd()*.45])
- const exponent=k===1?.65:.835
+ const exponent=shape?.exponent??(k===1?.65:.835)
  const bevel=v=>Math.sign(v)*pow(abs(v),exponent)
  for(let i=0;i<p.count;i++){
     let x=bevel(p.getX(i)),y=bevel(p.getY(i)),z=bevel(p.getZ(i)),t=1
-    for(const [a,b,c,d] of planes)t=Math.min(t,d/Math.max(.1,a*x+b*y+c*z))
+    if(shape&&!shape.round)y=Math.min(y,shape.cap+.08*x-.06*z)
+    if(!shape?.round)for(const [a,b,c,d] of planes)t=Math.min(t,d/Math.max(.1,a*x+b*y+c*z))
     const wear=fractal(x*2+y*3.1+seed,z*3+y*2.2)
-    const r=t*(.926+.172*wear+.019*sin(11*x+5*z+seed)*cos(7*y+seed))
-    p.setXYZ(i,(x+.21*y)*r,(y+.08*x-.027*z)*r,z*r)
+    const r=t*(1+(shape?.wear??1)*(-.074+.172*wear+.019*sin(11*x+5*z+seed)*cos(7*y+seed)))
+    p.setXYZ(i,(x+(shape?.round?.025:.21)*y)*r,(y+.08*x-.027*z)*r,z*r)
     const q=(.54+.76*wear)*(.59+.48*s(y,-.4,.66));cols.push(q,q,q)
  }
  g.computeVertexNormals();g.setAttribute('color',new T.Float32BufferAttribute(cols,3))
@@ -515,52 +576,9 @@ function dryDelta(scene,w,mat,solids,rnd){
  plates.forEach((items,i)=>scatter(scene,block(83+i*39,4,1),mat,items,'Scree / eroded slabs '+i))
  scatter(scene,block(98,1,1),mat,gravel,'Loose sediment / basalt',false)
 }
-// Satellites use their own seeded outcrops. Leave the path to the instrument
-// and the landing legs clear for walking and the automatic return route.
-function moonRocks(scene,w,mat,solids,rnd){
- const {terrain}=w
- const broken=terrain==='rift'||terrain==='fault'||terrain==='groove'
- const ground=(x,z)=>sampleHeight(w,x,z)
- const low=new C(w.soil[0]),high=new C(w.soil[2])
- const piles=[[],[],[],[]],gravel=[]
- function add(x,z,r,y,angle,horizon=false){
-   if(!horizon&&(hypot(x,z)<11||abs(x+5.3)<3.5&&z<0&&z>-34||abs(x)<11&&z>0))return
-   const col=low.clone().lerp(high,.15+rnd()*.7)
-   const group=r<.3?gravel:piles[Math.floor(rnd()*4)]
-   const depth=broken?r*(.28+.26*rnd()):r*(.6+.4*rnd())
-   group.push([x,ground(x,z)-y*.19,z,r,y,depth,(rnd()-.5)*.69,angle,(rnd()-.5)*.47,col])
-   if(!horizon&&r>.32)solids.push([x,z,r*.91])
- }
- for(let i=0;i<43;i++){
-   const a=i*tau/43,r=85+56*rnd()
-   const h=terrain==='dunes'?2:terrain==='sulfur'?12:broken?5.5:6
-   const width=10+17*rnd(),height=h*(.31+1.45*rnd())
-   add(cos(a)*r,sin(a)*r,width,height,-a,true)
-   if(broken){
-      const delta=width*.69/r
-      add(cos(a+delta)*r,sin(a+delta)*r,width*.72,height*.64,-a-.18,true)
-   }
- }
- for(let j=0;j<83;j++){
-   const angle=rnd()*tau,range=15+46*rnd(),x=cos(angle)*range,z=sin(angle)*range
-   const base=.26+rnd()**3*(terrain==='dunes'?1.1:broken?3.4:2.1)
-   add(x,z,base,base*(broken?1.07:.72),broken?-.42*w.seed:angle)
-   for(let i=0;i<14;i++){
-      const r=.026+.2*rnd()**3
-      add(x+8*(rnd()-.5),z+8*(rnd()-.5),r,r*(.33+rnd()),rnd()*tau)
-   }
- }
- for(let i=0;i<380;i++){
-   const a=rnd()*tau,d=rnd()*39+4,r=.026+.15*rnd()**3
-   if(d>=11)add(d*cos(a),d*sin(a),r,r*.66,a)
-   else if(d>5&&abs(d*cos(a)+5.3)>1.2)gravel.push([d*cos(a),ground(d*cos(a),d*sin(a)),d*sin(a),r,.46*r,r*.7,0,a,0,high])
- }
- piles.forEach((items,i)=>scatter(scene,block(92+w.seed+i,6,1),mat,items,'Satellite breccia'))
- scatter(scene,block(297+w.seed,1,1),mat,gravel,'Regolith')
-}
+
 export function formations(scene,w,solids,rnd){
  const k=w.type,mat=stone(k,false,true,w.solarIndex,w),earth=new C([w.reef?0x413e45:0x475050,0xb75635,0x476589][k])
- if(w.satellite)return moonRocks(scene,w,mat,solids,rnd)
  if(w.solarIndex===2)return reefCoast(scene,w,mat,solids,rnd)
  if(w.solarIndex===3)return dryDelta(scene,w,mat,solids,rnd)
  const talus=[[],[],[],[]],pebbles=[],peaks=[[],[],[]],crystals=[[],[]]

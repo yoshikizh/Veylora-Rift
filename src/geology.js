@@ -36,7 +36,14 @@ const paint=`
   float hardness=1.14;
   float stoneRoughness=aoRough.y;
   vec3 rockColor=diffuseColor.rgb;
-  #if PLANET==2
+  #if PLANET==4
+     // Reduce pitting on water ice and on rounded, wet shoreline cobbles.
+     float polish=clamp(.64*rockSpec.z+.92*rockSpec.w,0.,1.);
+     hardness=mix(1.06,.24,polish);
+     pores=mix(pores,1.,.57*polish);
+     stoneRoughness=mix(aoRough.y,.22+.37*grain.r,polish);
+     rockColor*=1.-.47*rockSpec.w*(1.-smoothstep(-.84,.32,strataP.y));
+  #elif PLANET==2
      float salt=1.-smoothstep(.08,.55,p.y+.27*(face.r-.5));
      float damp=1.-smoothstep(-.33,.18,p.y+.21*(grain.r-.5));
      rockColor=mix(rockColor,mineral*vec3(1.36,1.38,1.21),.36);

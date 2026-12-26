@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.42**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
+**开发版 v0.1.43**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
 
 从地球附近驾驶星鸢号出发。近看太阳边缘升起的日珥，穿行土星环的冰岩，再穿过球形虫洞，飞向蓝白色的天狼星。在这个虚构的天狼星系中，你可以探索六处地表，潜入两颗气态行星的风暴，或挑战黑洞「寂渊」。
 
@@ -80,9 +80,17 @@
 
 按 **Enter** 可跳过接近航段。拖动或按方向键在云间操纵，按 **C** 切换驾驶舱，按 **R** 可提前爬升。约 47 秒后飞船会自动返回云顶上方。云层内部景象、气压和风速均为游戏模拟。
 
-**卫星着陆**　进入太阳系后按 **V** 或 **L**，选择 **卫星着陆**，按母星筛选或输入名称、临时编号。目录中的 456 颗卫星均可着陆、步行、勘测、登船和起飞。也可从 **宇宙奇观** 直达月球、木卫二和土卫六。太阳系的着陆连播只访问四颗类地行星。
+**卫星着陆**　进入太阳系后按 **V** 或 **L**，选择 **卫星着陆**，按母星筛选，或搜索名称、临时编号和地貌。456 颗卫星均可着陆、步行、勘测、登船和起飞。太阳系的着陆连播只访问四颗类地行星。
 
-目录标出了 15 颗使用影像地图的卫星、18 颗使用局部照片的卫星和 423 颗采用同类地貌的卫星。影像缺测区使用其他地貌素材补全，步行区为模拟场景。轨道距离、时间和天体大小经过调整。重力前的约等号表示估算值，微重力环境下航天服会辅助下落。
+从 **宇宙奇观** 可直达五处参考航天探测资料设计的着陆点。各处地貌都缩小到了步行可探索的尺度。
+
+- 月球沿[哈德利月溪](https://ntrs.nasa.gov/citations/19730034875)穿过撞击坑群，远眺亚平宁山脉。
+- 木卫一的[洛基熔岩湖](https://www.jpl.nasa.gov/images/pia26293-looking-into-ios-loki-patera-artists-concept/)中有冷却的岩壳和岛屿，边缘的熔岩会流动发光。
+- 木卫二的冰板之间隆起成对的冰脊，谷底可见交错的[红褐色条带](https://science.nasa.gov/science-research/reddish-bands-on-europa/)。
+- 土卫二南极的虎纹裂隙中会喷出[冰粒和水汽](https://science.nasa.gov/resource/spray-above-enceladus-ii/)。
+- 土卫六的河道穿过圆砾滩，流入橙色雾霭下的[丽姬亚海](https://science.nasa.gov/photojournal/titans-nile-like-river-valley/)。
+
+其余 451 颗卫星各有固定种子，地形、岩块形状与地表纹理按需生成，重访时地标保持不变。所有步行区都是艺术化模拟。轨道视图使用 15 份影像地图、18 份局部照片和 423 份同类地貌模拟，缺测区用其他影像补全。重力前的约等号表示估算值，微重力环境下航天服会辅助下落。
 
 ## 五条推荐航线
 
@@ -171,11 +179,11 @@ npm run build
 | 界面语言与译文 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | 飞行手感和驾驶舱 | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | 巨行星大气 | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) |
-| 卫星着陆与贴图 | [src/moon-sites.js](src/moon-sites.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
+| 卫星着陆与贴图 | [src/moon-sites.js](src/moon-sites.js) · [src/moon-land.js](src/moon-land.js) · [src/moon-effects.js](src/moon-effects.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
 | 六条星环、碎块和引导航线 | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | 轨道、虫洞、光速航行和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
-| 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
+| 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) · [src/relief.js](src/relief.js) |
 | 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
 构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。53 份运行素材只在 HTML 中存储一次。打包时用 Meshoptimizer 压缩三角形索引，量化顶点位置、法线和 UV，再对 GLB 做 gzip 压缩。骨骼权重和动画轨道保留原始数值。网页自带 `EXT_meshopt_compression` 解码器，离线可用。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。

@@ -86,7 +86,11 @@
 .w-uranus i,.w-uranus-rings i {background:linear-gradient(125deg,#e3ffff,#65d1cf 37%,#3599b8 73%)}
 .w-neptune i,.w-neptune-rings i {background:radial-gradient(ellipse 18% 10% at 41% 57%,#0e1c4c 15%,transparent),repeating-linear-gradient(-12deg,#1b3d94,#4783ed 20%,#a5ceff 25%,#4774d6 28%)}
 .w-moon {--hue:#d2d6e3}
+.w-io {--hue:#ffc667}
+.w-io i {background:radial-gradient(ellipse at 32% 57%,#34242e 6%,#ff721d 7%,#8f3c14 14%,transparent 23%),radial-gradient(at 65% 25%,#3e2622 4%,#f4a431 15%,transparent 24%),radial-gradient(at 34% 36%,#ffe795,#e69232 60%,#471b12);box-shadow:inset -8px -5px 10px #250c21,0 0 11px #ff963b77}
 .w-europa {--hue:#afe6fc}
+.w-enceladus {--hue:#b8f5ff}
+.w-enceladus i {background:repeating-linear-gradient(145deg,transparent 0 15%,#2f8fa888 17%,#8dd4da55 19%,transparent 25%),radial-gradient(at 32% 35%,#fff,#c4effa 48%,#244575);box-shadow:inset -8px -7px 12px #15375e,0 0 14px #8fddff99}
 .w-titan {--hue:#eac188}
 .w-moon i {background:radial-gradient(ellipse at 34% 28%,#656971 7%,transparent 14%),radial-gradient(ellipse at 64% 36%,#666a6e 10%,transparent 23%),radial-gradient(ellipse at 30% 56%,#777b82 10%,transparent 25%),#b9babe;box-shadow:inset -9px -6px 12px #08101e,0 0 13px #c6dbea55}
 .w-europa i {background:repeating-linear-gradient(116deg,transparent 0 9%,#81584d 10%,transparent 12%),repeating-linear-gradient(44deg,#bbc7c1,#e7ece6 18%,#a97454 21%);box-shadow:inset -9px -6px 12px #1e2135,0 0 11px #afe6fc77}
