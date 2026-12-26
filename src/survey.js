@@ -1,5 +1,6 @@
 import {Vector3 as V,Quaternion as Q,MathUtils as M,Matrix4} from 'three'
 import {home,sol,corridor,exclusionRadius} from './systems.js'
+import {moonWorlds,moonHeight} from './moon-sites.js'
 import {bodies} from './dynamics.js'
 const {clamp,smoothstep:step,damp,lerp}=M
 export const worlds=[
@@ -14,7 +15,11 @@ export const solWorlds=[
  {site:'Jiajing',gravity:1,sky:0x0967c6,mist:0x98dcf3,sun:0xfff5dc,accent:'#66ead7',sample:'coral',atmos:'lagoon',soil:[0x36552a,0xc2996d,0xffedcd],fog:.0032},
  {site:'Jezero',gravity:.379,sky:0x806051,mist:0xe6b28a,sun:0xffedd7,accent:'#ff9766',sample:'delta',atmos:'martianAir',soil:[0x49352e,0xa06142,0xdb995c],fog:.0046}
 ].map((w,i)=>({...sol.planets[i],...w,slot:i,system:sol}))
+// Charts and automated tours keep four primary destinations. Manual contact
+// and flight planning include every solid satellite.
 export const sitesFor=id=>id===2?solWorlds:worlds
+export const solSurfaces=solWorlds.concat(moonWorlds)
+export const surfacesFor=id=>id===2?solSurfaces:worlds
 export const pad=1.56, radius=63, spawn=new V(-5.3,0,-4.6)
 export const stationXZ=[-5.3,-27]
 // The tidal inlet curls towards the parked ship. Shore coordinate is also
@@ -37,6 +42,7 @@ const craters=[[24,17,11],[-22,-21,10],[22,-29,14],[-37,12,14],[6,30,5],[-8,-42,
 export function sampleHeight(w,x,z){
  const type=w.type??w,planet=w.solarIndex
  const r=Math.hypot(x,z)
+ if(w.satellite)return moonHeight(w,x,z,r)
  const edge=step(r,9,36)
  if(planet===2){
     const shore=shoreAt(x,z,w),inland=step(z-.29*x,-6,30)*(1-step(shore,28,49))
@@ -74,7 +80,28 @@ export function sampleHeight(w,x,z){
  // Slight wind-carved ripples belong to the collision surface as well as the rendered mesh.
  return h+step(r,7,14)*(1-step(r,51,62))*(.047*Math.sin(2.11*x+.38*z+Math.sin(.76*z))+.018*Math.cos(x*.62-2.7*z))
 }
-export const approachHeight=w=>Math.max(315,w.r*.22)
+export const approachHeight=w=>w.satellite?Math.max(51,w.r*.31):Math.max(315,w.r*.22)
+const orbitEdge=w=>w.r+(w.satellite?clamp(w.r*.45,31,164):Math.max(160,.038*w.r+22))
+const departureRadius=w=>w.r+(w.satellite?Math.max(189,w.r*.64):Math.max(800,w.r*.32))
+// Pick a lit arrival and departure corridor clear of neighbouring moons,
+// the pressure boundary and primary landing zones in the compressed orbits.
+function satelliteNormal(w,from){
+ const sunny=w.star.centre.clone().sub(w.centre).normalize()
+ const pole=new V(0,1,0).applyAxisAngle(new V(1,0,0),w.parent.tilt)
+ const outward=w.centre.clone().sub(w.parent.centre).normalize()
+ const end=new V(),best=outward.clone()
+ let score=-Infinity
+ for(let i=0;i<27;i++){
+    const d=sunny.clone().addScaledVector(pole,((i%9)-4)*.56)
+      .addScaledVector(outward,Math.floor(i/9)*1.31).normalize()
+    if(i===26)d.copy(outward)
+    end.copy(w.centre).addScaledVector(d,departureRadius(w))
+    if(end.distanceTo(w.parent.centre)<exclusionRadius(w.parent)+60||contact(end,solSurfaces))continue
+    const fit=2*d.dot(sunny)+.44*d.dot(from)+.34*Math.abs(d.dot(pole))
+    if(fit>score){best.copy(d);score=fit}
+ }
+ return best
+}
 export function contact(pos,sites=worlds){
  let next,ratio=1
  for(const w of sites){
@@ -96,10 +123,15 @@ export class Passage{
    const v=this.start.clone().sub(w.centre)
    this.range=v.length()
    this.normal=v.normalize()
-   const {points}=corridor(w.system,this.start,w.centre,w.centre)
-   if(points.length>2){
+   this.edge=orbitEdge(w)
+   const points=w.satellite?[]:corridor(w.system,this.start,w.centre,w.centre).points
+   if(w.satellite){
+      this.normal=satelliteNormal(w,this.normal)
+      const end=w.centre.clone().addScaledVector(this.normal,this.edge)
+      this.route=corridor(w.system,this.start,end).route
+   }else if(points.length>2){
       this.normal.subVectors(points.at(-2),w.centre).normalize()
-      const end=w.centre.clone().addScaledVector(this.normal,w.r+Math.max(160,.038*w.r+22))
+      const end=w.centre.clone().addScaledVector(this.normal,this.edge)
       this.route=corridor(w.system,this.start,end,w.centre).route
    }
    if(w.solarIndex===2&&this.range>w.r*1.42){
@@ -108,19 +140,18 @@ export class Passage{
       const lat=M.degToRad(18.66)
       this.normal.set(0,Math.sin(lat),Math.cos(lat)).applyAxisAngle(Y,.003*w.system.time)
         .applyAxisAngle(new V(1,0,0),w.tilt)
-      const end=w.centre.clone().addScaledVector(this.normal,w.r+Math.max(160,.038*w.r+22))
+      const end=w.centre.clone().addScaledVector(this.normal,this.edge)
       this.route=corridor(w.system,this.start,end).route
    }
    this.inward=facing(this.normal.clone().negate())
    this.escape=this.normal.clone()
-   const release=w.centre.clone().addScaledVector(this.normal,w.r+Math.max(800,w.r*.32))
-   if(contact(release,w.system===sol?solWorlds:worlds)){
+   const release=w.centre.clone().addScaledVector(this.normal,departureRadius(w))
+   if(!w.satellite&&contact(release,w.system===sol?solSurfaces:worlds)){
      // The moon's departure corridor can intersect the larger ocean planet's
      // upper atmosphere. Arc toward the station while climbing in that case.
      this.escape.copy(w.centre).normalize().negate()
    }
    this.outward=facing(this.escape)
-   this.edge=w.r+Math.max(160,.038*w.r+22)
    this.arc=clamp((this.range-w.r-440)*.146,0,1260)
    if(!this.route){
       for(const body of [w.system.star,...w.system.planets,...(w.system.major||[])]){
@@ -138,7 +169,7 @@ export class Passage{
    const {w,edge,range,normal}=this
    // On long transfers, reserve the last part of the shot for low orbit.
    const eased=range>45000?(range-edge*(range/edge)**(1-step(u,0,1)))/(range-edge):1-(1-u)**3*(1+3*u)
-   const d=out?lerp(edge,w.r+Math.max(800,w.r*.32),u*(2-u)):lerp(range,edge,eased)
+   const d=out?lerp(edge,departureRadius(w),u*(2-u)):lerp(range,edge,eased)
    const arc=out?0:this.arc*Math.sin(Math.PI*u)**2*(1-.92*u)
    const radial=out?normal.clone().lerp(this.escape,step(u,0,.81)).normalize():normal
    sim.pos.copy(w.centre).addScaledVector(radial,d).addScaledVector(this.up,arc)
@@ -168,6 +199,8 @@ export const hullBounds=[
 export class Walker{
  constructor(w,solids=[]){
    this.world=w
+   // The suit's downward jets bound airtime on the smallest satellites.
+   this.downforce=w.satellite?Math.max(.85,9.81*w.gravity):9.81*w.gravity
    this.solids=[...hullBounds,...solids]
    this.pos=spawn.clone()
    this.vel=new V()
@@ -186,10 +219,12 @@ export class Walker{
    const vz=(side*Math.sin(heading)-forward*Math.cos(heading))*mag
    this.launched=this.landed=false
    if(this.ground&&jump&&!this.jump){
-     this.ground=false;this.vel.y=4.2;this.launched=true
+     this.ground=false
+     this.vel.y=this.world.satellite?Math.min(3.4,Math.sqrt(6.2*this.downforce)):4.2
+     this.launched=true
    }
    this.jump=jump
-   const g=9.81*this.world.gravity,p=this.pos,v=this.vel
+   const g=this.downforce,p=this.pos,v=this.vel
    const n=Math.ceil(dt*90)
    for(let i=0;i<n;i++){
       const h=dt/n

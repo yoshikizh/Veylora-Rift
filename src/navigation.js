@@ -10,7 +10,7 @@ const svg=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke
 const logo=svg('<ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-27 12 12)"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="6" r="1.75" fill="currentColor"/>')
 const vortex=svg('<path d="M1 12C6-1 22 3 19 12S5 22 5 13 17 7 15 13 8 13 11 12M23 12c-4 12-20 11-21 2"/>')
 const sunIcon=svg('<circle cx="12" cy="12" r="5"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>')
-export function navigation(sim,cam,{jump,toSol,flyby,beginDive,land,chart,skip,sun,belt,nadir:guide}){
+export function navigation(sim,cam,{jump,toSol,flyby,beginDive,openMoons,landMoon,land,chart,skip,sun,belt,nadir:guide}){
  const panel=by('flight')
  by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="system-map" data-tip="map" data-shortcut="V">'+logo+'<span></span><kbd>V</kbd></button>')
  by('f-status').insertAdjacentHTML('beforeend','<button class="glass" id="f-sun">'+sunIcon+'<span></span><kbd>U</kbd></button>')
@@ -30,9 +30,8 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,land,chart,skip,s
      <div class="orrery">
        <div class="route-h"><div><div class="nav-id">KITE  /  <span data-t="chart"></span></div><h2></h2></div><div class="sheet-tools"><div class="languages"></div><button class="glass" id="close-map"><span data-t="backFlight"></span> ×</button></div></div>
        <div id="sky-layout"><canvas id="planetarium" width="1200" height="980" data-label="diagram"></canvas>
-         <div id="catalog"><small></small><div id="world-items"></div><button id="sol-jump">${vortex}<span></span><kbd>O</kbd></button><button id="chart-jump">${vortex}<span></span><kbd>J</kbd></button></div>
+         <div id="catalog"><small></small><button id="moon-atlas" hidden></button><div id="world-items"></div><button id="sol-jump">${vortex}<span></span><kbd>O</kbd></button><button id="chart-jump">${vortex}<span></span><kbd>J</kbd></button></div>
        </div>
-       <details id="moon-atlas" hidden><summary></summary><div></div></details>
        <div class="map-key"><span>▲ <b data-t="ship"></b></span><span>◎ <b data-t="rift"></b></span><span></span></div>
      </div>
    </div>`)
@@ -50,9 +49,9 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,land,chart,skip,s
     node.style.setProperty('--body',body.color||(gate?'#ceb2ff':i?'#a6eaff':'#ffcd81'))
     node.innerHTML='<i></i><span></span>'+(i!==1&&j<sys.planets.length?'<kbd>'+(j+1)+'</kbd>':'')
     const title=()=>node.title=gate?tr('jumpTo',tr(systems[body.peer.system].name)):body===nadir?tr('bhKey'):
-      i===1||sys.major&&moon?tr('openMap'):star?tr('observe')+' (U)':body.giant?tr('cloudPass'):tr('landOn',tr(body.name))
+      i===1?tr('openMap'):star?tr('observe')+' (U)':body.giant?tr('cloudPass'):tr('landOn',tr(body.name))
     title();onLanguageChange(title)
-    node.onclick=gate?(body.peer.system===2?toSol:jump):body===nadir?blackHole:i===1||sys.major&&moon?chart:star?sun:body.giant?()=>flyby(j):()=>land(j)
+    node.onclick=gate?(body.peer.system===2?toSol:jump):body===nadir?blackHole:i===1?chart:i===2&&moon?()=>landMoon(body):star?sun:body.giant?()=>flyby(j):()=>land(j)
     node.hidden=true;root.append(node)
     return {body,node,label:node.querySelector('span'),moon,star,gate}
  }))
@@ -192,7 +191,10 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,land,chart,skip,s
     put(by('sol-jump').querySelector('span'),tr('jumpTo',tr('Sol')))
     const atlas=by('moon-atlas')
     atlas.hidden=id!==2
-    if(id===2)moonAtlas(atlas,sys)
+    if(id===2){
+       put(atlas,tr('moonsTotal',sys.moons.length)+' ↗')
+       atlas.onclick=openMoons
+    }
     const items=by('world-items');items.replaceChildren()
     if(id===1){
        const row=document.createElement('button')
@@ -235,24 +237,6 @@ export function navigation(sim,cam,{jump,toSol,flyby,beginDive,land,chart,skip,s
    for(const obj of objects.flat())obj.node.hidden=true
  }
  return {map,read,reset,get open(){return !sheet.hidden}}
-}
-function moonAtlas(atlas,sys){
- put(atlas.querySelector('summary'),tr('moonsTotal',sys.moons.length))
- const content=atlas.querySelector('div')
- content.replaceChildren()
- for(const p of sys.planets){
-   if(!p.moons.length)continue
-   const group=document.createElement('details'),title=document.createElement('summary')
-   title.textContent=tr(p.name)+'  ·  '+p.moons.length
-   group.append(title)
-   const entries=document.createElement('div')
-   for(const m of [...p.moons].sort((a,b)=>(a.axis??117000)-(b.axis??117000))){
-     const cell=document.createElement('span')
-     cell.textContent=(m.major?tr(m.name):m.name)+'  ·  '+(m.axis?m.axis.toLocaleString('en-US')+' km':tr('bRing'))
-     entries.append(cell)
-   }
-   group.append(entries);content.append(group)
- }
 }
 function diagram(canvas,sys,sim){
  const c=canvas.getContext('2d'),origin=sys.star.centre

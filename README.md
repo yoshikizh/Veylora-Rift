@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.39** · Three.js / WebGL 2 · Three star systems · Eight landing sites
+**Development build v0.1.40** · Three.js / WebGL 2 · Three star systems · 464 landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -55,7 +55,7 @@ Tap **Land** to pick a site. After touchdown, tap **Disembark**. Push the left s
 
 Select **Cosmic wonders** in Overview or the pause menu. Choose a stellar flyby, ring flight, ocean landing, wormhole crossing, black hole dive or aurora. Select **Solar System** to fly through the second wormhole or **Earth** to land directly on Jiajing Island. The four-stop tour visits Xihe. Use **Take over** during an approach or steer during guided flight. The wormhole tunnel, final plunge past the horizon and landing sequences are scripted. On arrival, replay the route, pick another destination or close the controls and keep exploring.
 
-**Share a route.** Open **Cosmic wonders**, tap **Share**, then pick a route. You can also share on arrival. A hosted link starts the flight muted. Tap the speaker to enable audio. Add `?experience=star`, `?experience=rings`, `?experience=landing`, `?experience=wormhole`, `?experience=blackhole`, `?experience=aurora`, `?experience=solar`, `?experience=earth`, `?experience=jupiter`, `?experience=saturn`, `?experience=uranus`, `?experience=neptune` or `?experience=tour` to the game URL. Missing or unknown values open the viewer. Offline files provide only the suffix.
+**Share a route.** Open **Cosmic wonders**, tap **Share**, then pick a route. You can also share on arrival. A hosted link starts the flight muted. Tap the speaker to enable audio. Add `?experience=star`, `?experience=rings`, `?experience=landing`, `?experience=wormhole`, `?experience=blackhole`, `?experience=aurora`, `?experience=solar`, `?experience=earth`, `?experience=moon`, `?experience=europa`, `?experience=titan`, `?experience=jupiter`, `?experience=saturn`, `?experience=uranus`, `?experience=neptune` or `?experience=tour` to the game URL. Missing or unknown values open the viewer. Offline files provide only the suffix.
 
 **Preview on a phone.** With Node.js 22 or newer, double-click `tools/preview.cmd` on Windows or run `node tools/preview.mjs --lan`. On the same trusted network, open the displayed address. The preview uses the web build if available and otherwise serves the standalone game. Append `&perf=1` to a route link to see the frame meter. Close the terminal to stop the preview.
 
@@ -70,13 +70,15 @@ In Xihe, press **O** or open the chart with **V** and select **Travel to Solar S
 | **5 / 6** | Jupiter / Saturn | Fly over the cloud bands or look out across the rings. |
 | **7 / 8** | Uranus / Neptune | Approach the tilted rings or skim the blue cloud tops. |
 
-**L** lists the four rocky landing sites. Press **E** to disembark, **R** to return and **T** to lift off. The four giant planets have no solid surface to land on. Steer to take over a flyby. Pressure protection keeps you above the clouds in free flight.
+**L** lists the four rocky planets and opens the moon directory. Press **E** to disembark, **R** to return and **T** to lift off. The four giant planets have no solid surface to land on. Steer to take over a flyby. Pressure protection keeps you above the clouds in free flight.
 
 **Dive into a giant planet.** Select **Dive** on the chart or press **K** during a flyby. You can also choose a giant in **Cosmic wonders**. Follow the spiral of Jupiter's Great Red Spot into thunderclouds, skim Saturn's polar hexagon, descend into the blue-green haze of Uranus or chase bright clouds around a dark vortex on Neptune.
 
 Press **Enter** to skip the approach. Drag or use the arrow keys to steer among the clouds. Use **C** for the cockpit and **R** to climb out early. The ship returns above the clouds automatically after about 47 seconds. The interiors, pressures and wind speeds are artistic simulations.
 
-Expand the moon list on the chart for 456 natural satellites, including 21 modeled in more detail. Moons are for observation only. The game compresses orbital distances and time, adjusts relative sizes and stages the initial positions for the flight. The landing sites are small scenes inspired by real locations.
+**Land on a moon.** In the Solar System, open **V** or **L** and choose **Moon landings**. Filter by parent planet or type a name or designation. All 456 catalogued moons support landing, walking, sampling, reboarding and takeoff. The Moon, Europa and Titan also have direct routes in **Cosmic wonders**. The four-stop Solar System tour visits the rocky planets.
+
+The directory marks 15 image maps, 18 partial views and 423 terrain analogues. Missing coverage is filled from other imagery. Walking areas are simulated, with compressed orbital distances, time and sizes. An approximate sign marks estimated gravity. Suit jets limit jump time on very small moons.
 
 ## Five routes to try
 
@@ -163,18 +165,22 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Interface language and translations | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | Flight controls and cockpit | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | Giant planet atmospheres | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) |
+| Moon landings and imagery | [src/moon-sites.js](src/moon-sites.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
 | Chixia rings and guided flyby | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | Orbits, wormhole, light speed and boundary | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | Black hole, flight and instruments | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
 | Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
-The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the ten assets once. Meshoptimizer compresses the triangle indices and quantizes vertex positions, normals and UVs before gzip compression. The bone weights and animation tracks retain their original values. The `EXT_meshopt_compression` decoder runs offline. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.
+The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the 53 assets once. Meshoptimizer compresses the triangle indices and quantizes vertex positions, normals and UVs before gzip compression. The bone weights and animation tracks retain their original values. The `EXT_meshopt_compression` decoder runs offline. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.
 
 ## Licenses
 
 - **Earth by day and night** uses NASA Earth Observatory imagery from [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/) (July 2004, Reto Stockli, NASA GSFC) and [Black Marble](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/) (2016).
 - **Clouds and ocean reflections** use Earth Clouds and Earth Specular Map by [Solar System Scope](https://www.solarsystemscope.com/textures/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The layers were resampled and converted to grayscale JPEG for moving clouds, shadows and ocean highlights.
+- **Planet and moon textures** use the Mercury, Venus Atmosphere, Venus Surface, Mars, Saturn, Uranus, Neptune and Moon maps by [Solar System Scope](https://www.solarsystemscope.com/textures/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Maps were resized, converted to JPEG and blended with observations.
+- **Spacecraft imagery** includes [Cassini's Jupiter mosaic](https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/) (NASA/JPL/Space Science Institute), [USGS Astrogeology](https://astrogeology.usgs.gov/search/) mosaics and [NASA Photojournal](https://science.nasa.gov/photojournal/) images. Mission credits and image IDs are in [the build script](tools/build.mjs) and the standalone HTML.
+- **Saturn, Uranus and Neptune** also use [Hubble OPAL](https://doi.org/10.17909/T9G593) data from NASA/ESA, program GO13937 (PI A. Simon), archived at STScI, operated by AURA under NASA contract NAS 5-26555. Mean surface gravity for 40 moons is derived from [JPL physical parameters](https://ssd.jpl.nasa.gov/sats/phys_par/). The remaining values are game estimates.
 - Satellite names and orbital data come from the NASA/JPL [discovery catalog](https://ssd.jpl.nasa.gov/sats/discovery.html) and [mean elements](https://ssd.jpl.nasa.gov/sats/elem/).
 - **Original code** © 2026 yoshikizh, under the [MIT License](LICENSE).
 - **Original artwork**, including models, character animations and original textures, is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the author and work, link to the license and indicate any changes. Suggested credit — [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

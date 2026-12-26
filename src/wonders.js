@@ -2,6 +2,7 @@ import {stormNames,stormRoutes} from './giant-dive.js'
 import {bindUI,tr} from './i18n.js'
 import {routeLink,shareRoute} from './sharing.js'
 
+export const moonRoutes=[['moon','Moon','site_basalt'],['europa','Europa','site_fault'],['titan','Titan','site_dunes']]
 export const routes=[
  ['star','wonderSun','羲和'],
  ['rings','ringFly','赤霞星'],
@@ -12,6 +13,7 @@ export const routes=[
  ['solar','Sol','solRoute'],
  ['earth','Earth','Jiajing'],
  ...['Jupiter','Saturn','Uranus','Neptune'].map((name,i)=>[stormRoutes[i],name,stormNames[i]]),
+ ...moonRoutes,
  ['tour','tour','wonderSurvey']
 ]
 

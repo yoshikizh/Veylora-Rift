@@ -1,4 +1,5 @@
 import {Vector3 as V,MathUtils as M} from 'three'
+import {imageFor} from './map-catalog.js'
 import {moonsByPlanet} from './satellites.js'
 
 // Real axes in AU, sidereal years, eccentricity, inclination, axial tilt,
@@ -50,6 +51,9 @@ export function populateSol(sys){
        r:major?.[0]??(12+((sys.moons.length*41)%24)),color:major?.[1]??0xa39b92,
        orbit:{parent:body,a:distance,P:p.multiplyScalar(distance),B:b.multiplyScalar(distance),
          rate:2*Math.PI/(540*Math.pow((period||.47)/.32,.44)),e:(ecc||0)*.036,phase:0}}
+     moon.index=sys.moons.length
+     moon.chart=imageFor(id)
+     if(!moon.chart.file)moon.chart.file=i>=5&&scale<4?'mimas':'phobos'
      body.moons.push(moon);sys.moons.push(moon)
    }
  }

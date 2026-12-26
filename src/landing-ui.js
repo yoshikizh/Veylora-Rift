@@ -1,13 +1,15 @@
 import * as T from 'three'
 import {tr,bindUI,onLanguageChange,handheld} from './i18n.js'
+import {moonName,gravityLabel} from './moon-directory.js'
+import {solSurfaces} from './survey.js'
 import {walkStick} from './touch.js'
 import {worlds,radius,stationXZ,sampleHeight} from './survey.js'
 import {planet,texture} from './sector.js'
 import {icon} from './icons.js'
 const $=id=>document.getElementById(id)
 const text=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v}
-const code=w=>'0'+(w.slot+1)
-const gravity=w=>w.gravity.toFixed(2)+' G'
+const code=w=>w.satellite?'M'+String(w.index+1).padStart(3,'0'):String(w.slot+1).padStart(2,'0')
+const gravity=w=>w.satellite?gravityLabel(w):w.gravity.toFixed(2)+' G'
 const cards=sites=>sites.map(w=>`<button class="dest" data-land="${w.slot}" style="--local:${w.accent}">
  <span class="index">0${w.slot+1}</span><span class="log"></span>
  <canvas aria-hidden="true" width="480" height="304"></canvas>
@@ -45,7 +47,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
      <div class="route-h"><div><div class="nav-id">KITE-07 &nbsp; / &nbsp; <span data-t="survey"></span></div><h2 data-t="choose"></h2></div>
      <div class="sheet-tools"><div class="languages"></div><button class="glass" id="atlas-back"><span data-t="backFlight"></span> ×</button></div></div>
      <div class="dest-list">${cards(worlds)}</div>
-     <div class="route-foot"><button id="exp-play" class="continue">${icon('play')}<span data-t="tour"></span></button><span id="route-note" data-t="tourNote"></span><span id="logged"></span></div>
+     <div class="route-foot"><button id="exp-play" class="continue">${icon('play')}<span data-t="tour"></span></button><button id="land-moons" class="glass" hidden></button><span id="route-note" data-t="tourNote"></span><span id="logged"></span></div>
    </div>
  </div>
  <div id="surface" hidden>
@@ -106,7 +108,10 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
    const plots=[...document.querySelectorAll('.dest .log')]
    logs=[visits,records,sites]
    plots.forEach((item,i)=>{item.textContent=records.has(i)?tr('surveyed'):visits.has(i)?tr('landed'):''})
-   text('logged',tr('logged',visits.size,records.size))
+   const sol=sites[0].solarIndex!=null
+   $('land-moons').hidden=!sol;$('route-note').hidden=sol
+   text('land-moons',tr('moonsTotal',solSurfaces.length-4)+' ↗')
+   text('logged',tr(sol?'moonLog':'logged',visits.size,records.size,solSurfaces.length))
  }
  function solar(active){
     const b=$('day-speed')
@@ -115,8 +120,8 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
     b.querySelector('span').textContent=tr(active?'lightingFast':'lighting')
  }
  function siteLabels(w){
-    text('site-name',tr('site',code(w),tr(w.site)))
-    text('land-name',tr(w.name));text('grav',gravity(w))
+    text('site-name',w.satellite?tr(w.parent.name)+' / '+tr(w.site)+' · '+tr(w.chart.source):tr('site',code(w),tr(w.site)))
+    text('land-name',w.satellite?moonName(w):tr(w.name));text('grav',gravity(w))
  }
  onLanguageChange(()=>{
     if(!$('atlas').hidden&&logs)map(true,...logs)
@@ -151,7 +156,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
     const rover=w.solarIndex===3
     text('survey-label',done?tr('recorded',tr(w.sample)):tr(rover?'approachRover':'surveyPrompt'))
     text('survey-target',tr(done?'kite':rover?'surveyRover':'surveyTarget')+'   '+Math.round(d)+' m')
-    text('walk-help',actor.distance>=radius-.14?tr('surveyLimit'):actor.air>.12?tr('airborne',actor.air.toFixed(1),(9.81*w.gravity).toFixed(2)):tr('walkHelp'))
+    text('walk-help',actor.distance>=radius-.14?tr('surveyLimit'):actor.air>.12?tr('airborne',actor.air.toFixed(1),(9.81*w.gravity).toPrecision(3))+(actor.downforce>9.81*w.gravity?' · '+tr('moonLift'):''):tr('walkHelp'))
     const btn=$('board')
     if(btn.disabled===actor.ground)btn.disabled=$('jump').disabled=!actor.ground
     if(btn.dataset.near!==String(near)){

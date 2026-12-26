@@ -11,7 +11,8 @@ import {RingFlight} from '../src/rings.js'
 import {energyField,clearance,standoff,warningRange} from '../src/barrier.js'
 import {Jump,duration,tunnelDuration,lightDuration} from '../src/passage.js'
 import {FlightDynamics,obstacles,rocks} from '../src/dynamics.js'
-import {worlds,solWorlds,Walker,Passage,contact} from '../src/survey.js'
+import {moonWorlds} from '../src/moon-sites.js'
+import {worlds,solWorlds,solSurfaces,Walker,Passage,contact} from '../src/survey.js'
 import {language,locales,setLanguage,tr} from '../src/i18n.js'
 import {messages} from '../src/messages.js'
 
@@ -86,6 +87,28 @@ const sim=new FlightDynamics(obstacles(rocks()))
    pass.release(craft)
    assert(!contact(craft.pos,solWorlds))
  }
+ assert.equal(solSurfaces.length,460)
+ assert.equal(new Set(solSurfaces.map(w=>w.slot)).size,460)
+ assert.equal(moonWorlds.filter(w=>w.chart.source!=='analogue').length,33)
+ for(const w of moonWorlds){
+   assert(w.gravity>0&&w.chart.file&&w.centre===sol.moons[w.index].centre)
+   assert(tr(w.site)&&tr(w.sample)&&tr(w.chart.source))
+   assert.equal(contact(w.centre,solSurfaces),w)
+   const hop=new Passage(w,craft)
+   hop.position(1,false,craft)
+   assert(Math.abs(craft.pos.distanceTo(w.centre)-hop.edge)<.05,w.name)
+   hop.release(craft)
+   assert(!contact(craft.pos,solSurfaces),'Departure overlap at '+w.name)
+   assert(craft.pos.distanceTo(w.parent.centre)>w.parent.r*(w.parent.giant?1.09:1))
+ }
+ for(const w of [moonWorlds[0],moonWorlds[1],moonWorlds.at(-1)]){
+   const walker=new Walker(w)
+   walker.update(.05,0,0,0,false,true)
+   assert(walker.air>0)
+   for(let i=0;i<120&&!walker.ground;i++)walker.update(.05,0,0,0,false,false)
+   assert(walker.ground)
+ }
+ console.log('All 456 satellite approaches and releases clear. Low gravity jumps OK')
  for(const giant of sol.planets.slice(4)){
    assert(!contact(giant.centre,solWorlds))
    const flyby=new CloudPass(craft,giant)

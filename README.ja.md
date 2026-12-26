@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.39** · Three.js / WebGL 2 · 3 つの恒星系と 8 つの着陸地点
+**開発版 v0.1.40** · Three.js / WebGL 2 · 3 つの恒星系と 464 か所の着陸地点
 
 宇宙船 KITE-07 で球状のワームホールに近づき、手前で機体を止めてみてください。縁に沿って星の光が曲がり、球の中には別の恒星系の青白い太陽が見えます。帰りは蒼い海が広がる「滄瀾星」に降り立ち、海岸と氷の衛星「霜月」でジャンプの滞空時間を比べてみましょう。
 
@@ -55,7 +55,7 @@ WebGL 2 対応ブラウザでゲームを開き、**「エンジン始動」** �
 
 全体表示または一時停止メニューの **「宇宙の絶景」** から、恒星、環、海岸、ワームホール、ブラックホール、オーロラを選べます。**「太陽系」** を選ぶともう一つのワームホールを通り、**「地球」** を選ぶと加井島に直行します。羲和星系の 4 地点を巡るコースもあります。接近中に **「手動操縦」** を押すか、操縦できる区間で機首を動かすと引き継げます。ワームホール内部、事象の地平面通過後、着陸中は自動で進みます。到着後は再生、目的地変更、自由探索を選べます。
 
-**コースを共有**　**「宇宙の絶景」** の **「共有」** をタップしてコースを選びます。到着後にも共有できます。リンクを開くと無音で出発します。スピーカーをタップすると音が出ます。ゲーム URL の末尾に `?experience=star`、`?experience=rings`、`?experience=landing`、`?experience=wormhole`、`?experience=blackhole`、`?experience=aurora`、`?experience=solar`、`?experience=earth`、`?experience=jupiter`、`?experience=saturn`、`?experience=uranus`、`?experience=neptune`、`?experience=tour` を指定できます。未指定または無効な場合は展示画面を開きます。単体版では末尾のパラメータだけを表示します。
+**コースを共有**　**「宇宙の絶景」** の **「共有」** をタップしてコースを選びます。到着後にも共有できます。リンクを開くと無音で出発します。スピーカーをタップすると音が出ます。ゲーム URL の末尾に `?experience=star`、`?experience=rings`、`?experience=landing`、`?experience=wormhole`、`?experience=blackhole`、`?experience=aurora`、`?experience=solar`、`?experience=earth`、`?experience=moon`、`?experience=europa`、`?experience=titan`、`?experience=jupiter`、`?experience=saturn`、`?experience=uranus`、`?experience=neptune`、`?experience=tour` を指定できます。未指定または無効な場合は展示画面を開きます。単体版では末尾のパラメータだけを表示します。
 
 **スマートフォンで確認**　Node.js 22 以降で Windows の `tools/preview.cmd` をダブルクリックするか、`node tools/preview.mjs --lan` を実行します。同じ信頼できるネットワーク内の端末で表示された URL を開きます。Web 版があれば優先し、なければ単体版を配信します。コースの URL に `&perf=1` を追加すると FPS を表示します。ウィンドウを閉じると配信を終了します。
 
@@ -70,13 +70,15 @@ WebGL 2 対応ブラウザでゲームを開き、**「エンジン始動」** �
 | **5 / 6** | 木星 / 土星 | 縞模様の雲をかすめ、雲の上から土星の環を眺めます。 |
 | **7 / 8** | 天王星 / 海王星 | 大きく傾いた環に近づいたり、青い雲の上を飛んだりできます。 |
 
-**L** で岩石惑星の着陸先を選び、着陸後は **E** で船外へ、**R** で自動帰還、**T** で離陸します。巨大惑星には着陸できる固体の地表がありません。接近観測中は機首を動かすと手動操縦に切り替わります。通常飛行では気圧保護が働きます。
+**L** で岩石惑星や衛星の着陸先を選び、着陸後は **E** で船外へ、**R** で自動帰還、**T** で離陸します。巨大惑星には着陸できる固体の地表がありません。接近観測中は機首を動かすと手動操縦に切り替わります。通常飛行では気圧保護が働きます。
 
 **巨大惑星の大気に突入**　星図で **「突入」** を選ぶか、接近観測中に **K** を押します。**「宇宙の絶景」** からも各惑星へ直行できます。木星の大赤斑と雷雲、土星の北極の六角形、天王星の青緑の霞、海王星の暗い渦と白雲を体験できます。
 
 **Enter** で接近を省略し、ドラッグまたは矢印キーで雲の間を操縦します。**C** で操縦席に切り替え、**R** で早めに離脱できます。約 47 秒で自動的に雲の上へ戻ります。雲の内部、気圧、風速はゲーム用のシミュレーションです。
 
-星図で衛星一覧を開くと、456 個の衛星を確認できます。うち 21 個はより細かく描いています。太陽系の衛星は観測専用です。飛行を楽しめるように軌道の距離と時間を縮め、天体の大きさの比率と初期位置を調整しました。着陸地点は実在の場所をもとにした小さな探索エリアです。
+**衛星に着陸する**　太陽系で **V** または **L** を押し、**「衛星着陸」** を選びます。母惑星で絞り込むか、衛星名や仮符号を入力します。登録した 456 個の衛星すべてで着陸、歩行、調査、再搭乗、離陸が可能です。**「宇宙の絶景」** からは月、エウロパ、タイタンへ直行できます。4 地点のツアーは岩石惑星を巡ります。
+
+衛星一覧では画像地図 15 個、一部実写 18 個、類似地形 423 個を区別しています。未観測の領域は他の画像で補い、歩行エリアはゲーム内で再現しています。公転距離、時間、天体の大きさは調整しています。重力の推定値には約等号を付けています。微小重力では宇宙服の噴射で降下を補助します。
 
 ## おすすめの 5 コース
 
@@ -163,18 +165,22 @@ Web 配信用には ImageMagick を用意し、単体版のビルド後に `node
 | 表示言語と翻訳 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | 操縦とコックピット | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | 巨大惑星の大気 | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) |
+| 衛星着陸と画像 | [src/moon-sites.js](src/moon-sites.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
 | 赤霞星の環と自動飛行 | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | 軌道、ワームホール、光速航行、シールド | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | ブラックホール、飛行、計器 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光源、地形 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
 | 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
-ビルド時に ES モジュールと Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。10 点の素材は HTML に各 1 回だけ格納します。Meshoptimizer で三角形のインデックスを圧縮し、頂点座標、法線、UV を量子化してから GLB を gzip で圧縮します。ボーンのウェイトとアニメーションの値は保持されます。`EXT_meshopt_compression` のデコーダーを内蔵しているため、オフラインでも動作します。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。
+ビルド時に ES モジュールと Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。53 点の素材は HTML に各 1 回だけ格納します。Meshoptimizer で三角形のインデックスを圧縮し、頂点座標、法線、UV を量子化してから GLB を gzip で圧縮します。ボーンのウェイトとアニメーションの値は保持されます。`EXT_meshopt_compression` のデコーダーを内蔵しているため、オフラインでも動作します。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。
 
 ## ライセンス
 
 - **地球の昼夜**　NASA Earth Observatory の [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/)（2004 年 7 月、Reto Stöckli、NASA GSFC）と [Black Marble](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/)（2016 年）を使用しています。
 - **地球の雲と海面反射**　[Solar System Scope](https://www.solarsystemscope.com/textures/) の Earth Clouds と Earth Specular Map（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）を解像度調整後にグレースケール JPEG に変換し、雲の移動や影、海面の光に使用しています。
+- **惑星と衛星のテクスチャ**　[Solar System Scope](https://www.solarsystemscope.com/textures/) の水星、金星の大気と地表、火星、土星、天王星、海王星、月の地図（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）をリサイズして JPEG に変換し、観測画像と合成しています。
+- **探査機の観測画像**　[カッシーニによる木星の合成画像](https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/)（NASA/JPL/Space Science Institute）、[USGS Astrogeology](https://astrogeology.usgs.gov/search/) の地図、[NASA Photojournal](https://science.nasa.gov/photojournal/) の写真を使用しています。各ミッションのクレジットと画像番号は[ビルドスクリプト](tools/build.mjs)と単体版 HTML に記載しています。
+- **土星、天王星、海王星**には NASA/ESA の[ハッブル宇宙望遠鏡 OPAL](https://doi.org/10.17909/T9G593) 計画 GO13937（研究代表者 A. Simon）の観測データも使用しています。データは NASA との契約 NAS 5-26555 に基づき AURA が運営する STScI が保管しています。衛星 40 個の平均表面重力は [JPL の物理データ](https://ssd.jpl.nasa.gov/sats/phys_par/)から求め、残りはゲーム用の推定値としています。
 - 衛星名と軌道データは NASA/JPL の[衛星発見記録](https://ssd.jpl.nasa.gov/sats/discovery.html)と[平均軌道要素](https://ssd.jpl.nasa.gov/sats/elem/)に基づいています。
 - **独自のプログラムコード** © 2026 yoshikizh。[MIT ライセンス](LICENSE) で公開しています。
 - **オリジナルの美術素材**（モデル、キャラクターアニメーション、自作テクスチャ）は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開しています。再利用の際は作者名、作品名、ライセンスへのリンクを記載し、変更した場合はその旨を明記してください。クレジット表記例は「[Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)」です。

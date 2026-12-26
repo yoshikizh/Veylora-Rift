@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
+import {surfaceImage} from './solar-bodies.js'
 import {applyRock} from './geology.js'
 import {seeded} from './dynamics.js'
 import {sampleHeight,shoreAt,channels} from './survey.js'
@@ -73,7 +74,10 @@ const weathering=`
   #ifdef DIRT
     float dune=p.x*4.68+p.z*1.63+3.7*face.r+1.3*grain.r+2.3*hills.g;
     float ripples=smoothstep(-1.,1.,sin(dune*5.))*smoothstep(.38,.72,face.r);
-    #if REGION==2
+    #if PLANET==4
+       relief+=.008*(hills.r-.5)-.012*fault-.003*fine;
+       tint+=.25*(grain.r-.45)+.22*(face.r-.51)-.13*fault;
+    #elif REGION==2
        float slab=1.-smoothstep(.29,.69,hills.r+face.r*.31+grain.r*.16);
        float vein=(1.-smoothstep(.005,.068,hills.g+face.r*.03))*smoothstep(.20,.51,face.r);
        float blue=clamp(slab*(.68+.4*face.r)+.86*vein,0.,1.);
@@ -107,6 +111,9 @@ const weathering=`
        float split=1.-smoothstep(.022,.113,abs(seam));
        relief=.006*grain.r+.009*face.r-.007*split;
        tint=.83+.29*(crag-.51)-.2*split-.21*fault+.13*sin(11.4*deltaBed);
+    #elif PLANET==4
+       relief+=.006*band;
+       tint+=.12*band-.24*fault;
     #elif REGION==1
        relief+=.005*band;
        float bed=sin(level*1.65+.44*sin(level*3.49)+hills.r*.43);
@@ -119,6 +126,15 @@ const weathering=`
        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.194,.043),cap*smoothstep(.24,.68,hills.r)*.91);
        tint+=.092*band;
     #endif
+  #endif
+  #if PLANET==4 || PLANET==0 || PLANET==1 || PLANET==3
+     // Low-frequency albedo from the observed patch. The metre-scale
+     // relief above is synthetic and does not imply a surveyed landing spot.
+     vec2 patchUV=area.xy+area.zw*clamp((p.xz+.37*p.y)/105.,vec2(-.84),vec2(.84));
+     vec3 groundMap=texture2D(regionMap,patchUV).rgb;
+     float terrainLuma=dot(groundMap,vec3(.25,.61,.14));
+     tint*=.83+.58*sqrt(terrainLuma);
+     diffuseColor.rgb=mix(diffuseColor.rgb,groundMap,.16*smoothstep(.004,.12,terrainLuma));
   #endif
   #if PLANET==0
      diffuseColor.rgb=vec3(1.04,1.,.973)*dot(diffuseColor.rgb,vec3(.35,.46,.19));
@@ -155,10 +171,24 @@ const normalDetail=`
  vec3 surf=(dFdx(relief)*rS+dFdy(relief)*rT)*sign(det);
  normal=normalize(max(abs(det),1e-9)*normal-surf*.79);
 `
-function stone(k,floor=false,colors=true,planet=-1){
+// Broad colour samples from the rocky worlds. Keep terrain detail at walking scale.
+const rockRegions={
+  0:{file:'mercury',crop:[.95,.33,.048,.084]},
+  1:{file:'venusground',crop:[.46,.76,.062,.12]},
+  3:{file:'mars',crop:[.715,.398,.042,.082]}
+}
+function stone(k,floor=false,colors=true,planet=-1,w=null){
+ if(w?.satellite)planet=4
  const mat=new T.MeshStandardMaterial({vertexColors:colors,roughness:k===2?.47:.91,defines:{REGION:k,PLANET:planet,...(floor?{DIRT:1}:{})}})
  const map=rockMap()
  mat.onBeforeCompile=shader=>{
+    const patch=w?.satellite?w.chart:rockRegions[planet]
+    if(patch){
+       const [x,y,a,b]=patch.crop||[.25+(w.seed%50)*.01,.48,.17,.21]
+       shader.uniforms.regionMap={value:surfaceImage(patch.file)}
+       shader.uniforms.area={value:new T.Vector4(x,1-y,a*.73,b*.73)}
+       shader.fragmentShader='uniform sampler2D regionMap;uniform vec4 area;\n'+shader.fragmentShader
+    }
     shader.uniforms.minerals={value:map}
     const vary='varying vec3 strataP,strataN;\n'
     shader.vertexShader=vary+shader.vertexShader.replace('#include <project_vertex>',`
@@ -178,7 +208,7 @@ function stone(k,floor=false,colors=true,planet=-1){
  return mat
 }
 export function earthwork(scene,w){
- const k=w.type,res=362
+ const k=w.type,res=362,sulfurColor=new C(0xa33108)
  const geo=new T.PlaneGeometry(2,2,res,res).rotateX(-Math.PI/2)
  const p=geo.attributes.position,colors=[],c=new C(),palette=w.soil.map(c=>new C(c))
  const warp=x=>x*(k===0?55+38*x*x:73+144*x*x)
@@ -186,7 +216,8 @@ export function earthwork(scene,w){
     const x=warp(p.getX(i)),z=warp(p.getZ(i)),r=hypot(x,z)
     const patch=fractal(x*.113,z*.122),wave=fractal(-z*.21,x*.36+39)
     let h=sampleHeight(w,x,z)
-    if(w.solarIndex===3)h+=s(r,62,125)*(1.4+5*(fractal(x*.035,z*.022)-.53))
+    if(w.satellite)h+=s(r,62,119)*(2+17*(fractal(x*.023+w.seed,z*.038)-.47))
+    else if(w.solarIndex===3)h+=s(r,62,125)*(1.4+5*(fractal(x*.035,z*.022)-.53))
     else if(k!==0)h+=s(r,64,114)*(4+29*(fractal(x*.035,z*.022)-.5)+4.3*(patch-.5))
     p.setXYZ(i,x,h,z)
     let tone=k===0?.69+.51*patch-vegetation(x,z,r)*(.77+.23*wave):.14+.71*patch+.24*wave+.062*h+.144*cos(z*.43+x*.22+wave*4)
@@ -205,11 +236,17 @@ export function earthwork(scene,w){
        c.copy(palette[1]).lerp(palette[2],.23+.51*patch+.195*s(z,0,24))
        c.lerp(palette[0],bed*(.2+.43*wave)+.11*(1-patch))
     }
+    if(w.satellite){
+       const seam=z*w.c-x*w.s+3.2*sin(.083*(x*w.c+z*w.s))+1.6*sin(.14*(x*w.c+z*w.s)+.3*(z*w.c-x*w.s))
+       if(w.terrain==='fault'||w.terrain==='rift')c.lerp(palette[0],.83*(1-s(abs(sin(.144*seam)),.018,.22)))
+       if(w.terrain==='sulfur')c.lerp(sulfurColor,s(wave+.24*patch,.68,.86))
+       if(w.terrain==='dunes')c.lerp(palette[2],s(h,.5,2.4)*.58)
+    }
     const fall=.68+.38*wave
     colors.push(c.r*fall,c.g*fall,c.b*fall)
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
- const soil=stone(k,true,true,w.solarIndex),mesh=new T.Mesh(geo,soil)
+ const soil=stone(k,true,true,w.solarIndex,w),mesh=new T.Mesh(geo,soil)
  mesh.name='Survey terrain';mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)
  return soil
 }
@@ -446,8 +483,52 @@ function dryDelta(scene,w,mat,solids,rnd){
  plates.forEach((items,i)=>scatter(scene,block(83+i*39,4,1),mat,items,'Scree / eroded slabs '+i))
  scatter(scene,block(98,1,1),mat,gravel,'Loose sediment / basalt',false)
 }
+// Satellites use their own seeded outcrops. Leave the path to the instrument
+// and the landing legs clear for walking and the automatic return route.
+function moonRocks(scene,w,mat,solids,rnd){
+ const {terrain}=w
+ const broken=terrain==='rift'||terrain==='fault'||terrain==='groove'
+ const ground=(x,z)=>sampleHeight(w,x,z)
+ const low=new C(w.soil[0]),high=new C(w.soil[2])
+ const piles=[[],[],[],[]],gravel=[]
+ function add(x,z,r,y,angle,horizon=false){
+   if(!horizon&&(hypot(x,z)<11||abs(x+5.3)<3.5&&z<0&&z>-34||abs(x)<11&&z>0))return
+   const col=low.clone().lerp(high,.15+rnd()*.7)
+   const group=r<.3?gravel:piles[Math.floor(rnd()*4)]
+   const depth=broken?r*(.28+.26*rnd()):r*(.6+.4*rnd())
+   group.push([x,ground(x,z)-y*.19,z,r,y,depth,(rnd()-.5)*.69,angle,(rnd()-.5)*.47,col])
+   if(!horizon&&r>.32)solids.push([x,z,r*.91])
+ }
+ for(let i=0;i<43;i++){
+   const a=i*tau/43,r=85+56*rnd()
+   const h=terrain==='dunes'?2:terrain==='sulfur'?12:broken?5.5:6
+   const width=10+17*rnd(),height=h*(.31+1.45*rnd())
+   add(cos(a)*r,sin(a)*r,width,height,-a,true)
+   if(broken){
+      const delta=width*.69/r
+      add(cos(a+delta)*r,sin(a+delta)*r,width*.72,height*.64,-a-.18,true)
+   }
+ }
+ for(let j=0;j<83;j++){
+   const angle=rnd()*tau,range=15+46*rnd(),x=cos(angle)*range,z=sin(angle)*range
+   const base=.26+rnd()**3*(terrain==='dunes'?1.1:broken?3.4:2.1)
+   add(x,z,base,base*(broken?1.07:.72),broken?-.42*w.seed:angle)
+   for(let i=0;i<14;i++){
+      const r=.026+.2*rnd()**3
+      add(x+8*(rnd()-.5),z+8*(rnd()-.5),r,r*(.33+rnd()),rnd()*tau)
+   }
+ }
+ for(let i=0;i<380;i++){
+   const a=rnd()*tau,d=rnd()*39+4,r=.026+.15*rnd()**3
+   if(d>=11)add(d*cos(a),d*sin(a),r,r*.66,a)
+   else if(d>5&&abs(d*cos(a)+5.3)>1.2)gravel.push([d*cos(a),ground(d*cos(a),d*sin(a)),d*sin(a),r,.46*r,r*.7,0,a,0,high])
+ }
+ piles.forEach((items,i)=>scatter(scene,block(92+w.seed+i,6,1),mat,items,'Satellite breccia'))
+ scatter(scene,block(297+w.seed,1,1),mat,gravel,'Regolith')
+}
 export function formations(scene,w,solids,rnd){
- const k=w.type,mat=stone(k,false,true,w.solarIndex),earth=new C([w.reef?0x413e45:0x475050,0xb75635,0x476589][k])
+ const k=w.type,mat=stone(k,false,true,w.solarIndex,w),earth=new C([w.reef?0x413e45:0x475050,0xb75635,0x476589][k])
+ if(w.satellite)return moonRocks(scene,w,mat,solids,rnd)
  if(w.solarIndex===2)return reefCoast(scene,w,mat,solids,rnd)
  if(w.solarIndex===3)return dryDelta(scene,w,mat,solids,rnd)
  const talus=[[],[],[],[]],pebbles=[],peaks=[[],[],[]],crystals=[[],[]]

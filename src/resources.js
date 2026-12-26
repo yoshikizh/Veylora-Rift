@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mapFiles} from './map-catalog.js'
 import {quality} from './quality.js'
 
 // Both builds use the same ids. Keep bytes encoded until the route needs them.
@@ -25,7 +26,8 @@ export function readResources() {
     models: [0, 1].map(read),
     rocks: [2, 3, 4].map(read),
     cabin: [5, 6, 7].map(read),
-    infallSound: read(8), earth: [9,10,11,12].map(read)
+    infallSound: read(8), earth: [9,10,11,12].map(read),
+    solarMaps: mapFiles.map((_,i)=>read(i+13))
   }
 }
 

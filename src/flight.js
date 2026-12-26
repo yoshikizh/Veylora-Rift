@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {quality} from './quality.js'
-import {wonders} from './wonders.js'
+import {wonders,moonRoutes} from './wonders.js'
 import {exitPoint} from './systems.js'
 import {bindUI,handheld,tr} from './i18n.js'
 import {arrangeDeck,steerTouch} from './touch.js'
@@ -11,6 +11,7 @@ import {GiantDive,stormRoutes} from './giant-dive.js'
 import {SolarApproach,CloudPass} from './solar.js'
 import {RingFlight} from './rings.js'
 import {Jump,lens,duration,pulseAt,lightAt,brakeAt,lightDuration} from './passage.js'
+import {moonDirectory} from './moon-directory.js'
 import {navigation} from './navigation.js'
 import {sector} from './sector.js'
 import {cabin,smooth} from './cockpit.js'
@@ -19,6 +20,8 @@ import {instruments} from './flight-ui.js'
 const {clamp,lerp,damp}=T.MathUtils, V=T.Vector3, Q=T.Quaternion
 const $=id=>document.getElementById(id),PI=Math.PI
 const keysUsed=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','KeyX','Space','KeyZ','ControlLeft','ControlRight','ShiftLeft','ShiftRight','AltLeft','AltRight']
+const moonLegs=new Map(moonRoutes.map(([id,name])=>[id,systems[2].moons.find(m=>m.name===name)]))
+const isLanding=id=>moonLegs.has(id)||['landing','aurora','earth'].includes(id)
 const distLabel=d=>d>1000?(d/1000).toFixed(2)+' km':Math.round(d)+' m'
 export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exhaust,exit,infallSound,surface,deck,launch}){
  const ui=instruments(),audio=new EngineAudio(infallSound),cockpit=cabin(ship,pilot)
@@ -76,7 +79,13 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  const localSolids=sim.solids,deepSolids=systemSolids(systems[1]),solids=[localSolids,deepSolids,systemSolids(systems[2])]
  let trip=null,excursion=null,dive=null,restoreView=false
  const prior=new V()
- const nav=navigation(sim,cam,{jump:()=>bridge(),toSol:()=>bridge(false,systems[0].gates[1]),flyby,beginDive,sun:seekSun,belt:seekRing,nadir:seekNadir,land:i=>{
+ function landMoon(body){
+    if(sim.system!==2||trip||dive||paused||survey.active||sim.wrecked||state!=='flight')return
+    show.hide();nav.map(false);survey.moon(body)
+ }
+ const openMoons=moonDirectory(survey.records,landMoon)
+ $('land-moons').onclick=openMoons
+ const nav=navigation(sim,cam,{openMoons,landMoon,jump:()=>bridge(),toSol:()=>bridge(false,systems[0].gates[1]),flyby,beginDive,sun:seekSun,belt:seekRing,nadir:seekNadir,land:i=>{
     if(trip||paused||sim.system===1||survey.active||state!=='flight')return
     nav.map(false);survey.key('Digit'+(i+1))
  },chart:chartSystem,skip:()=>trip?.mode==='approach'?stopApproach():skipJump()})
@@ -247,6 +256,11 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
        sim.system=2;sim.solids=solids[2]
        sim.pos.copy(exitPoint(systems[2]))
        beginDive(4+stormRoutes.indexOf(id))
+    }
+    else if(moonLegs.has(id)){
+       sim.system=2;sim.solids=solids[2]
+       sim.pos.copy(exitPoint(systems[2]))
+       survey.moon(moonLegs.get(id))
     }
     else if(id==='earth'){
        sim.system=2;sim.solids=solids[2]
@@ -586,9 +600,9 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(dt>0){
        if(show.active==='tour'&&!survey.touring)show.hide()
        if(show.active==='blackhole'&&well.mode==='orbit'&&well.t>3.2)seekNadir('dive')
-       if(survey.mode==='park'&&['landing','aurora','earth'].includes(show.active))show.finish(show.active)
+       if(survey.mode==='park'&&isLanding(show.active))show.finish(show.active)
        if(show.finished&&survey.active&&survey.mode!=='park')show.hide()
-       if(show.active&&survey.active&&!['landing','aurora','earth','tour'].includes(show.active))show.hide()
+       if(show.active&&survey.active&&show.active!=='tour'&&!isLanding(show.active))show.hide()
     }
     if(trip)warp(dt)
     const active=state==='flight'&&!pathState&&!trip
@@ -652,7 +666,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
               tr('stormReadings',dive.pressure.toFixed(2),Math.round(dive.jet))
            $('f-climb').disabled=!!dive.leave
         }else if(!survey.active)nav.read(trip,excursion)
-        const canDive=!!nearbyGiant()
+        const canDive=!survey.aimingMoon&&!!nearbyGiant()
         $('flight').classList.toggle('storm-ready',canDive)
         $('f-dive').hidden=!canDive
     }

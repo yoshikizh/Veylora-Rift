@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.39**　·　Three.js / WebGL 2　·　三星系飞行　·　八处可步行的着陆区
+**开发版 v0.1.40**　·　Three.js / WebGL 2　·　三星系飞行　·　464 处可步行的着陆区
 
 从驾驶舱望出去，虫洞里那颗蓝白色恒星属于另一个星系。你可以在球面外刹停，看背景星光沿边缘弯曲，也可以直接飞进去。返航后，试着穿过沧澜星的云层，把星鸢号停在潮汐海岸。
 
@@ -55,7 +55,7 @@
 
 从联合展示或暂停菜单进入 **宇宙奇观**，可选恒星近观、星环穿行、海岸着陆、虫洞穿梭、黑洞深潜、极光观测，也可选 **太阳系** 穿越第二个虫洞，选 **地球** 直达加井岛，或在羲和星系四站连播。接近时点 **手动接管**，或在可操控航段直接转向。虫洞内部、跨过黑洞视界后和着陆演出由系统控制。到达后可重玩、换目的地，或关闭操作条继续自由探索。
 
-**分享路线**　在 **宇宙奇观** 点 **分享** 后选路线，或在到达后直接分享。链接会静音启动，点扬声器开启声音。游戏网址末尾可加 `?experience=star`、`?experience=rings`、`?experience=landing`、`?experience=wormhole`、`?experience=blackhole`、`?experience=aurora`、`?experience=solar`、`?experience=earth`、`?experience=jupiter`、`?experience=saturn`、`?experience=uranus`、`?experience=neptune` 或 `?experience=tour`。无参数或参数无效时打开展示页。离线文件仅提供参数，不会发送本机路径。
+**分享路线**　在 **宇宙奇观** 点 **分享** 后选路线，或在到达后直接分享。链接会静音启动，点扬声器开启声音。游戏网址末尾可加 `?experience=star`、`?experience=rings`、`?experience=landing`、`?experience=wormhole`、`?experience=blackhole`、`?experience=aurora`、`?experience=solar`、`?experience=earth`、`?experience=moon`、`?experience=europa`、`?experience=titan`、`?experience=jupiter`、`?experience=saturn`、`?experience=uranus`、`?experience=neptune` 或 `?experience=tour`。无参数或参数无效时打开展示页。离线文件仅提供参数，不会发送本机路径。
 
 **手机试玩**　电脑装有 Node.js 22 或更高版本时，Windows 双击 `tools/preview.cmd`，也可运行 `node tools/preview.mjs --lan`。在同一可信局域网内，用手机打开窗口中显示的网址。优先使用当前版本网页包，没有时使用单文件版。直达网址末尾追加 `&perf=1` 可显示帧率。关闭窗口即停止服务。
 
@@ -70,13 +70,15 @@
 | **5 / 6** | 木星 / 土星 | 掠过条带状云层，或从云顶上方眺望土星环。 |
 | **7 / 8** | 天王星 / 海王星 | 靠近倾斜的行星环，或沿深蓝色云顶飞行。 |
 
-按 **L** 可查看四颗类地行星的着陆点。落地后按 **E** 下船、**R** 自动返船、**T** 起飞。四颗巨行星没有可供着陆的固体表面，近飞时可随时转向接管，自由飞行时气压保护会阻止飞船继续下沉。
+按 **L** 选择四颗类地行星的着陆点或打开卫星目录。落地后按 **E** 下船、**R** 自动返船、**T** 起飞。四颗巨行星没有可供着陆的固体表面，近飞时可随时转向接管，自由飞行时气压保护会阻止飞船继续下沉。
 
 **潜入巨行星大气**　在星图中选择 **潜入大气**，或在近飞时按 **K**。也可以在 **宇宙奇观** 里直接选一颗巨行星。木星航线从大红斑上方进入雷暴云层，土星穿过北极六边形急流，天王星潜入青绿色雾层，海王星掠过暗斑周围的高速亮云。
 
 按 **Enter** 可跳过接近航段。拖动或按方向键在云间操纵，按 **C** 切换驾驶舱，按 **R** 可提前爬升。约 47 秒后飞船会自动返回云顶上方。云层内部景象、气压和风速均为游戏模拟。
 
-展开星图中的卫星目录可查看 456 颗天然卫星，其中 21 颗有更细致的模型。太阳系的卫星仅供观测。游戏压缩了轨道距离和时间，调整了天体相对大小和初始位置。各着陆点以真实地点为原型，采用小范围场景。
+**卫星着陆**　进入太阳系后按 **V** 或 **L**，选择 **卫星着陆**，按母星筛选或输入名称、临时编号。目录中的 456 颗卫星均可着陆、步行、勘测、登船和起飞。也可从 **宇宙奇观** 直达月球、木卫二和土卫六。四站连播仍只访问四颗类地行星。
+
+目录标出了 15 颗使用影像地图的卫星、18 颗使用局部照片的卫星和 423 颗采用同类地貌的卫星。影像缺测区使用其他地貌素材补全，步行区为模拟场景。轨道距离、时间和天体大小经过调整。重力前的约等号表示估算值，微重力环境下航天服会辅助下落。
 
 ## 五条推荐航线
 
@@ -163,18 +165,22 @@ npm run build
 | 界面语言与译文 | [src/i18n.js](src/i18n.js) · [src/messages.js](src/messages.js) |
 | 飞行手感和驾驶舱 | [src/dynamics.js](src/dynamics.js) · [src/flight.js](src/flight.js) · [src/avionics.js](src/avionics.js) |
 | 巨行星大气 | [src/giant-dive.js](src/giant-dive.js) · [src/storm-sky.js](src/storm-sky.js) |
+| 卫星着陆与贴图 | [src/moon-sites.js](src/moon-sites.js) · [src/moon-directory.js](src/moon-directory.js) · [src/map-catalog.js](src/map-catalog.js) · [src/solar-bodies.js](src/solar-bodies.js) |
 | 赤霞星环和引导航线 | [src/rings.js](src/rings.js) · [src/ring-field.js](src/ring-field.js) |
 | 轨道、虫洞、光速航行和屏障 | [src/systems.js](src/systems.js) · [src/passage.js](src/passage.js) · [src/rift.js](src/rift.js) · [src/lightspeed.js](src/lightspeed.js) · [src/barrier.js](src/barrier.js) |
 | 黑洞、飞行与仪表 | [src/black-hole.js](src/black-hole.js) · [src/infall.js](src/infall.js) · [src/nadir.js](src/nadir.js) · [src/nadir-ui.js](src/nadir-ui.js) · [src/engine-audio.js](src/engine-audio.js) |
 | 重力、光照和地貌 | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
 | 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
-构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。十份运行素材只在 HTML 中存储一次。打包时用 Meshoptimizer 压缩三角形索引，量化顶点位置、法线和 UV，再对 GLB 做 gzip 压缩。骨骼权重和动画轨道保留原始数值。网页自带 `EXT_meshopt_compression` 解码器，离线可用。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。
+构建工具把 ES 模块和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。53 份运行素材只在 HTML 中存储一次。打包时用 Meshoptimizer 压缩三角形索引，量化顶点位置、法线和 UV，再对 GLB 做 gzip 压缩。骨骼权重和动画轨道保留原始数值。网页自带 `EXT_meshopt_compression` 解码器，离线可用。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。
 
 ## 使用许可
 
 - **地球昼夜影像**来自 NASA 地球观测站的 [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/)（2004 年 7 月，Reto Stöckli，NASA GSFC）和 [Black Marble](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/)（2016 年）。
 - **地球云层与海面反光**采用 [Solar System Scope](https://www.solarsystemscope.com/textures/) 的 Earth Clouds 和 Earth Specular Map（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。贴图经重采样并转换为灰度 JPEG，用于动态云层、云影和海面高光。
+- **行星和卫星贴图**使用 [Solar System Scope](https://www.solarsystemscope.com/textures/) 的水星、金星大气、金星地表、火星、土星、天王星、海王星和月球地图（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。地图经缩放并转为 JPEG，与观测影像混合使用。
+- **探测器影像**包括[卡西尼号木星拼图](https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/)（NASA/JPL/Space Science Institute）、[USGS 行星地质中心](https://astrogeology.usgs.gov/search/)拼图及 [NASA Photojournal](https://science.nasa.gov/photojournal/) 照片。[构建脚本](tools/build.mjs)和离线 HTML 中列出了任务署名和影像编号。
+- **土星、天王星和海王星**还采用 NASA/ESA [哈勃 OPAL](https://doi.org/10.17909/T9G593) 计划 GO13937 的观测数据（负责人 A. Simon）。数据由 STScI 存档，AURA 根据 NASA 合同 NAS 5-26555 运营该机构。40 颗卫星的平均地表重力根据 [JPL 物理参数](https://ssd.jpl.nasa.gov/sats/phys_par/)计算，其余为游戏估算值。
 - 卫星名称和轨道数据来自 NASA/JPL [卫星发现名录](https://ssd.jpl.nasa.gov/sats/discovery.html)和[平均轨道根数表](https://ssd.jpl.nasa.gov/sats/elem/)。
 - **自有程序代码** © 2026 yoshikizh，采用 [MIT License](LICENSE)。
 - **自有美术资产** 包括模型、角色动画和原创贴图，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。复用时请标注作者、作品和许可链接，说明做过的修改。署名可写为 [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。

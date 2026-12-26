@@ -72,7 +72,7 @@ function ground(scene,w){
 }
 export function landscape(w){
  if(w.reef)w={...w,type:0}
- const scene=new T.Scene(),k=w.type,rnd=seeded(w.solarIndex!=null?9343+w.solarIndex*319:w.reef?83174:57154+17*k),solids=[[...stationXZ,w.solarIndex===3?1.18:w.solarIndex===2?.26:.69]]
+ const scene=new T.Scene(),k=w.type,rnd=seeded(w.satellite?14852+w.seed:w.solarIndex!=null?9343+w.solarIndex*319:w.reef?83174:57154+17*k),solids=[[...stationXZ,w.solarIndex===3?1.18:w.solarIndex===2?.26:.69]]
  const solar=daylight(scene,w)
  scene.fog=new T.FogExp2(w.mist,w.fog??[.0056,.0094,.0067][k])
  const sky=landscapeSky(scene,w,solar.direction)
@@ -95,7 +95,7 @@ export function landscape(w){
     flake.minFilter=flake.magFilter=T.LinearFilter
     flake.needsUpdate=true
  }
- if(w.solarIndex!==0)scene.add(motes)
+ if(w.solarIndex!==0&&!w.airless)scene.add(motes)
  function tick(clock,dt,cam,focus,thrust,sampled,ship,pilot,sunRate=1){
    contact(ship,pilot)
    sky(clock,cam);updateBeacon(clock,sampled)

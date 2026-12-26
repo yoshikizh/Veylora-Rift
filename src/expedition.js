@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {playAction} from './animation.js'
 import {tr,onLanguageChange,handheld} from './i18n.js'
-import {approachHeight,sitesFor,pad,contact,Passage,Walker,spawn,sampleHeight} from './survey.js'
+import {moonName} from './moon-directory.js'
+import {approachHeight,sitesFor,surfacesFor,pad,contact,Passage,Walker,spawn,sampleHeight} from './survey.js'
 import {approachRoute} from './return-path.js'
 import {landscape} from './landscape.js'
 import {spaceFar} from './systems.js'
@@ -77,12 +78,12 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     phase('')
  }
  function begin(w){
-   if(!w||!sites().includes(w)||m||blocked())return
+   if(!w||!surfacesFor(sim.system).includes(w)||m||blocked())return
    choosing=false;view.map(false);prepare()
    site=w
    // Look out over the reef from inland, and down the old delta toward the low sun.
-   parkAngle=w.solarIndex===2?-.83:w.solarIndex===3?.63:-2.39
-   parkTilt=w.solarIndex===2?.315:w.solarIndex===3?.137:w.type===2?.112:.224
+   parkAngle=w.satellite?.16:w.solarIndex===2?-.83:w.solarIndex===3?.63:-2.39
+   parkTilt=w.satellite?.09:w.solarIndex===2?.315:w.solarIndex===3?.137:w.type===2?.112:.224
    pass=new Passage(w,sim);walked=false;localSample=false;view.auto(autoplay)
    level=cache.get(w)
    if(level)cache.delete(w)
@@ -168,6 +169,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
      }
      return
    }
+   if(k==='KeyL'&&!choosing&&aimed?.satellite){begin(aimed);return}
    if(k==='KeyL'||choosing&&k==='Escape')chart(!choosing)
    if(/^Digit[1234]$/.test(k))begin(sites()[+k.at(-1)-1])
  }
@@ -242,7 +244,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     cam.position.copy(frame.position).add(offset);cam.position.x+=thrum
     target.copy(frame.position);target.y+=lerp((out?4:1.5)*arc,-.57,under)
     camera(lerp(48+arc*13,46,under))
-    level.scene.fog.density=lerp(site.fog??[.0056,.0094,.0067,.0056][site.type],site.solarIndex===0?.0011:.0048,s(v,.35,.95))
+    level.scene.fog.density=lerp(site.fog??[.0056,.0094,.0067,.0056][site.type],(site.airless||site.solarIndex===0)?.0011:.0048,s(v,.35,.95))
     return a
  }
  function flightPath(out,clock){
@@ -253,11 +255,11 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     const leg=t<boundary?t/boundary:clamp(elapsed/(span-boundary),0,1)
     const h=orbital?spaceLeg(leg,out,clock):lowLeg(leg,out,clock)
     air.set(site,clock,out?-elapsed:elapsed,out)
-    const name=site.solarIndex===0&&Math.abs(elapsed)<1.55?'vacuumTransfer':out?(u<.14?'takeoff':elapsed<-1.55?'climb':elapsed<1.45?'exitAir':'orbit'):
+    const name=(site.airless||site.solarIndex===0)&&Math.abs(elapsed)<1.55?'vacuumTransfer':out?(u<.14?'takeoff':elapsed<-1.55?'climb':elapsed<1.45?'exitAir':'orbit'):
        (elapsed< -1.52?'approachOrbit':elapsed<1.5?'entry':leg<.46?'low':leg<.75?'gear':'vertical')
     view.pass(out?tr('ascent')+'  /  02':tr('descent')+'  /  01',name,u,h)
     cockpit.pose(10,clock,false)
-    wind=site.solarIndex===0?0:Math.max(0,1-Math.abs(elapsed)/3.6)
+    wind=(site.airless||site.solarIndex===0)?0:Math.max(0,1-Math.abs(elapsed)/3.6)
     if(t>=span){if(out)finish();else park()}
  }
  // Distance covered per full cycle in model units, from the planted part
@@ -361,7 +363,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    cockpit.deploy(1-s(a.pos.distanceTo(spawn),.6,2.45))
    if(!localSample&&a.toBeacon<3.65){
       localSample=true;records().surveyed.add(site.slot);audio.cue('finish')
-      ui.toast('sampleCount',3.5,()=>tr(site.sample),auto?autoplay+1:records().surveyed.size,sites().length)
+      ui.toast('sampleCount',3.5,()=>tr(site.sample),auto?autoplay+1:records().surveyed.size,auto?sites().length:surfacesFor(sim.system).length)
    }
    const sky=s(-tilt,0,.48)
    const airborne=Math.min(1,a.air/3.75)*(1-sky)
@@ -415,13 +417,13 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  function landingLabel(){
     labelSystem=sim.system
     const list=tr(labelSystem===2?'rockySites':'land')
-    toPlanet.title=aimed?tr('directLand',tr(aimed.name)):handheld.matches?list:tr('chooseKey')+' (L)'
+    toPlanet.title=aimed?tr('directLand',moonName(aimed)):handheld.matches?list:tr('chooseKey')+' (L)'
     const range=targetRange>1000?(targetRange/1000).toFixed(1)+' km':Math.round(targetRange)+' m'
-    const label=aimed?tr(aimed.name)+(handheld.matches?'':' ↓ '+range):list
+    const label=aimed?moonName(aimed)+(handheld.matches?'':' ↓ '+range):list
     toPlanet.setAttribute('aria-label',toPlanet.title)
     const node=toPlanet.querySelector('.destination')
     if(node.textContent!==label)node.textContent=label
-    toPlanet.querySelector('kbd').textContent=aimed?String(aimed.slot+1):'L'
+    toPlanet.querySelector('kbd').textContent=aimed&&!aimed.satellite?String(aimed.slot+1):'L'
  }
  onLanguageChange(landingLabel)
  function near(guided=false){
@@ -431,10 +433,11 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
        }
        return
     }
-    const w=contact(sim.pos,sites())
+    const surfaces=surfacesFor(sim.system)
+    const w=contact(sim.pos,surfaces)
     if(w){begin(w);return}
     let best=null,t=Infinity
-    for(const body of sites()){
+    for(const body of surfaces){
        const range=tempDir.copy(body.centre).sub(sim.pos).length()
        const alignment=tempDir.normalize().dot(sim.forward)
        const height=range-body.r
@@ -449,7 +452,8 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     }
  }
  function land(){if(aimed)begin(aimed);else chart(true)}
- return {tick,reset,key,look,wheel,chart,stop,land,near,play,
+ return {tick,reset,key,look,wheel,chart,stop,land,near,play,records,
+   moon:w=>{stop();begin(surfacesFor(sim.system)[4+w.index])},get aimingMoon(){return !!aimed?.satellite},
    releaseTouch(){view.stick.reset();jumpQueued=false},
    get touring(){return autoplay>=0},
    get active(){return !!m},get choosing(){return choosing},get mode(){return m}}

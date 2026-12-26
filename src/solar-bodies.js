@@ -1,17 +1,25 @@
 import * as T from 'three'
 import {surfaceMaps} from './resources.js'
+import {mapFiles} from './map-catalog.js'
 import {quality} from './quality.js'
 
 let earth,ocean,clouds,night
 export let earthRevision=0
-export function loadEarth(read){
+const layers=new Map()
+export const surfaceImage=name=>layers.get(name)
+export function loadEarth(read,images){
  const atlas=surfaceMaps(read,(tex,i)=>{
    tex.colorSpace=i?T.NoColorSpace:T.SRGBColorSpace
    tex.wrapS=T.RepeatWrapping;tex.anisotropy=4
    if(i)tex.image.getContext('2d').clearRect(0,0,1,1)
  },quality.modest?1024:2048)
  ;[earth,ocean,clouds,night]=atlas.maps
+ const charts=surfaceMaps(images,(tex,i)=>{
+   tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.RepeatWrapping;tex.anisotropy=4
+   tex.name=mapFiles[i];layers.set(tex.name,tex)
+ },quality.modest?512:1024)
  atlas.load().then(()=>earthRevision++)
+ charts.load().then(()=>earthRevision++)
 }
 
 const vert=`
@@ -48,14 +56,14 @@ uniform sampler2D cloudMap;
 varying vec3 n,eye;
 vec3 tilt(vec3 v){return vec3(v.x,dot(v,axis),dot(v,vec3(0.,-axis.z,axis.y)));}
 vec3 spin(vec3 p,float a){return vec3(p.x*cos(a)-p.z*sin(a),p.y,p.z*cos(a)+p.x*sin(a));}
-// All four mosaics have Greenwich at the centre. Match the meridian
-// used for Hainan and keep mip selection continuous across 180 degrees.
-vec3 atlas(sampler2D layer,vec3 p){
- vec2 uv=vec2(fract(.5+110.5/360.+atan(p.x,p.z)/6.2831853),.5+asin(clamp(p.y,-1.,1.))/3.14159265);
+// Keep mip selection continuous at the date line for every mosaic.
+vec3 worldMap(sampler2D layer,vec3 p,float offset){
+ vec2 uv=vec2(fract(offset+atan(p.x,p.z)/6.2831853),.5+asin(clamp(p.y,-1.,1.))/3.14159265);
  vec2 du=dFdx(uv),dv=dFdy(uv);
  du.x-=round(du.x);dv.x-=round(dv.x);
  return textureGrad(layer,uv,du,dv).rgb;
 }
+vec3 atlas(sampler2D layer,vec3 p){return worldMap(layer,p,.5+110.5/360.);}
 float clouds(vec3 p){
  float shear=.018*sin(weather*.024+6.*p.y);
  return smoothstep(.045,.93,atlas(cloudMap,spin(p,.0011*weather+shear)).r);
@@ -63,7 +71,7 @@ float clouds(vec3 p){
 `
 const surface=coordinates+`
 uniform int kind;
-uniform sampler2D albedo,oceanMask,nightMap;
+uniform sampler2D albedo,oceanMask,nightMap,chart,overlay;
 uniform float phase;
 vec3 terrestrial(vec3 N,vec3 p,vec3 v,float mu,float day,float rim){
  vec3 land=atlas(albedo,p);
@@ -83,80 +91,67 @@ vec3 terrestrial(vec3 N,vec3 p,vec3 v,float mu,float day,float rim){
  rgb+=vec3(.048,.32,.87)*(.013+rim*.98)*smoothstep(-.26,.3,mu);
  return rgb;
 }
-float crater(vec3 p,float pixel){
- vec3 c=floor(p);
- float k=noise3(c+92.);
- float d=length(fract(p)-.35-.3*vec3(k,noise3(c+67.),noise3(c+136.)))/(.08+k*.22);
- return (.29*exp(-36.*(d-1.)*(d-1.))-.31*(1.-smoothstep(.42,.95,d)))*(1.-smoothstep(.05,.45,pixel));
-}
 void main(){
  vec3 N=normalize(n),v=normalize(eye),p=tilt(N);
- float pixel=length(fwidth(p)),mu=dot(N,sun),rim=pow(1.-max(0.,dot(N,v)),2.4);
+ float mu=dot(N,sun),rim=pow(max(0.,1.-max(0.,dot(N,v))),2.4);
  float day=smoothstep(-.13,.28,mu);
- float speed=kind==1?-.001:kind==2?.003:kind==6?-.016:.014;
+ float speed=kind==0?.001:kind==1?-.001:kind==2?.003:kind==6?-.016:.014;
  p=spin(p,speed*time+phase);
+ vec3 rgb;
  if(kind==2){
-   gl_FragColor=vec4(terrestrial(N,p,v,mu,day,rim),1.);
+   rgb=terrestrial(N,p,v,mu,day,rim);
  }else{
- float a=filteredFbm(5.*p,pixel*5.);
- float b=filteredFbm(26.*p+1.65*a,pixel*26.);
- float c=filteredFbm(134.*p+2.2*b,pixel*143.);
- vec3 base=vec3(0.),tint=vec3(0.);
- if(kind==0||kind==3){
-   float pits=crater(p*11.,pixel*11.)+crater(p*43.,pixel*43.)*.64+crater(p*143.,pixel*143.)*.46;
-   float value=(.18+.46*a+.23*b+.18*c+pits*(kind==0?.84:.24));
-   base=kind==0?vec3(.54,.483,.421)*value:mix(vec3(.184,.065,.032),vec3(1.,.372,.121),smoothstep(.32,.67,a*.64+.36*b))*value;
-   if(kind==3)base=mix(base,vec3(.86,.75,.62),smoothstep(.914,.981,abs(p.y)+.112*(b-.46)));
-   tint=kind==0?vec3(0.):vec3(.5,.158,.069);
- }else{
-   // Latitude-dependent shear and nested vortices. The storm is part of
-   // the rotating sphere so that it disappears naturally beyond the limb.
-   float lat=p.y,distortion=kind==1?.23:kind==6?.004:.029;
-   float storm=0.,vortex=0.;
-   if(kind==4||kind==7){
-     vec2 d=vec2(p.x+.13,lat+(kind==4?.33:.25))*vec2(4.5,10.2);
-     float r=length(d);
-     float mask=smoothstep(.21,.52,p.z);
-     storm=(1.-smoothstep(.62,1.22,r))*mask;
-     float phi=atan(d.y,d.x)+r*6.-time*.37;
-     vortex=mask*exp(-.58*r*r)*sin(17.*r+2.*phi+5.*b);
-     lat+=mask*.109*d.y*exp(-.52*r*r)+vortex*.015;
-   }
-   float y=lat+(a-.5)*distortion+(b-.5)*distortion*.48;
-   vec3 jet=spin(p,time*.0028*sin(37.*lat)+.29*(a-.5));
-   float eddy=filteredFbm(jet*vec3(13.,94.,13.)+1.8*b,pixel*73.);
-   float bands=.47+.23*cos(y*32.+.42)+.097*cos(87.*y)+.089*sin(y*168.)+.31*(eddy-.5)+.09*(c-.5);
-   if(kind==1){base=mix(vec3(.41,.185,.04),vec3(1.22,.975,.552),.32*a+.31*bands+.31*b);tint=vec3(1.,.57,.2);}
-   if(kind==4){
-     base=mix(vec3(.26,.085,.043),vec3(1.,.847,.665),smoothstep(.1,.77,bands))*(.72+.44*eddy);
-     base=mix(base,vec3(.78,.145,.057)*(.93+.35*vortex),storm*.94);tint=vec3(.87,.63,.47);
-   }
-   if(kind==5){
-     base=mix(vec3(.92,.69,.358),vec3(.279,.217,.168),pow(abs(y),1.56))*(.67+.57*bands);tint=vec3(1.,.77,.46);
-     if(lat>.91){
-       float hex=length(p.xz)*cos(mod(atan(p.z,p.x)+.5236,1.0472)-.5236)+.016*(eddy-.5);
-       base=mix(base,vec3(.061,.16,.155)*(.68+eddy),1.-smoothstep(.19,.23,hex));
-       base+=vec3(.61,.48,.25)*exp(-abs(hex-.219)*117.);
+   float pixel=length(fwidth(p));
+   float grain=(noise3(p*172.)-.5)*(1.-smoothstep(.002,.012,pixel));
+   vec3 tint=vec3(0.),base;
+   if(kind==0||kind==3){
+     base=worldMap(chart,p,.5)*(1.28+.12*grain);
+     if(kind==3)tint=vec3(.48,.15,.054);
+   }else if(kind==1){
+     vec3 cover=worldMap(chart,spin(p,time*.014+.021*sin(6.*p.y)),.5);
+     base=mix(worldMap(overlay,p,.5),cover,.87);
+     tint=vec3(1.,.64,.28);
+   }else{
+     // Keep Cassini's Red Spot and the Neptune vortex on their dive meridians.
+     float lat=p.y;
+     vec3 q=spin(p,.012*sin(lat*33.+time*.16)+.009*sin(lat*86.-time*.08));
+     base=worldMap(chart,q,kind==4?.388:kind==7?.601:.5);
+     if(kind==4){
+        base*=vec3(1.23,1.04,.91);
+        tint=vec3(.92,.66,.49);
+     }else{
+        // Exclude OPAL's unseen poles and the shadow of Saturn's rings.
+        vec3 obs=worldMap(overlay,q,.5);
+        float valid=kind==5?smoothstep(.02,.19,lat):kind==6?smoothstep(-.5,-.28,lat):1.-smoothstep(.29,.48,lat);
+        valid*=smoothstep(.005,.043,dot(obs,vec3(.24,.65,.11)));
+        if(kind==5){
+           base=mix(base,obs*vec3(1.17,1.05,.89),.75*valid);
+           if(lat>.91){
+              float hex=length(p.xz)*cos(mod(atan(p.z,p.x)+.5236,1.0472)-.5236);
+              base=mix(base,base*vec3(.35,.68,.92),1.-smoothstep(.19,.23,hex));
+              base+=vec3(.29,.24,.12)*exp(-abs(hex-.219)*117.);
+           }
+           tint=vec3(1.,.77,.46);
+        }else{
+           base=mix(base,obs*(kind==6?vec3(.76,1.,1.09):vec3(.29,.62,1.41)),(kind==6?.68:.45)*valid);
+           tint=kind==6?vec3(.26,.87,1.):vec3(.16,.54,1.);
+        }
      }
+     float incidence=dot(sun,axis);
+     float t=-dot(N,axis)/(abs(incidence)<.0001?.0001:incidence);
+     base*=(1.+grain*.086)*(1.-.66*step(0.,t)*dust(length(N+t*sun),kind));
    }
-   if(kind==6){base=mix(vec3(.134,.48,.55),vec3(.67,.94,.89),smoothstep(-.32,1.,lat))*(.92+.14*bands);tint=vec3(.26,.87,1.);}
-   if(kind==7){
-     base=mix(vec3(.035,.114,.428),vec3(.164,.489,.826),bands)*(1.-.65*storm);
-     base+=vec3(.62,.76,.92)*smoothstep(.715,.852,eddy)*smoothstep(.15,.6,abs(lat));tint=vec3(.16,.54,1.);
-   }
-   float incidence=dot(sun,axis);
-   float t=-dot(N,axis)/(abs(incidence)<.0001?.0001:incidence);
-   if(kind>=4)base*=1.-.66*step(0.,t)*dust(length(N+t*sun),kind);
+   rgb=base*(.018+day*(.15+1.02*max(0.,mu)))+tint*rim*(.03+.64*day);
  }
- vec3 rgb=base*(.025+day*(.15+.98*max(0.,mu)))+tint*rim*(.044+.73*day);
  gl_FragColor=vec4(rgb,1.);
- }
 `
 export function solarPlanet(d,noise,field,portrait=false){
  const root=new T.Group(),k=d.solarIndex,axis=new T.Vector3(0,Math.cos(d.tilt),Math.sin(d.tilt))
  const sun={value:new T.Vector3()},time={value:0}
  const geo=new T.SphereGeometry(d.r,quality.segments,quality.segments*.75)
- const uniforms={field:{value:noise},kind:{value:k},time,sun,axis:{value:axis},
+ const key=d.name.toLowerCase(),chart=surfaceImage(key)||earth
+ const overlay=surfaceImage(k===1?'venusground':key+'opal')||chart
+ const uniforms={field:{value:noise},kind:{value:k},time,sun,axis:{value:axis},chart:{value:chart},overlay:{value:overlay},
    weather:{value:0},phase:{value:0},albedo:{value:earth},oceanMask:{value:ocean},cloudMap:{value:clouds},nightMap:{value:night}}
  root.add(new T.Mesh(geo,new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:field+rings+surface+output})))
  if(k===2){
@@ -207,9 +202,10 @@ export function solarPlanet(d,noise,field,portrait=false){
    root.add(disk)
  }
  root.name=d.name
- root.userData.sync=clock=>{
+ root.userData.sync=(clock,lighting=null)=>{
    root.position.copy(d.centre)
-   if(portrait)sun.value.set(-.45,.58,.81).normalize()
+   if(lighting)sun.value.copy(lighting)
+   else if(portrait)sun.value.set(-.45,.58,.81).normalize()
    else sun.value.subVectors(d.star.centre,d.centre).normalize()
    // Guided passes freeze orbital positions. Keep the jets moving under the ship.
    uniforms.weather.value=clock??(d.star.clock||0)
@@ -221,34 +217,105 @@ export function solarPlanet(d,noise,field,portrait=false){
  return root
 }
 
-// Large moons share a detailed shader. The small satellites cost one draw.
+// Retain a single instanced draw for unresolved satellites. The two
+// geological analogues use different source mosaics and nonuniform shapes.
 export function moonField(sys,noise,field){
- const group=new T.Group(),minor=sys.moons.filter(m=>!m.major)
- const mesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({color:0x948679}),minor.length)
- const matrix=new T.Matrix4()
+ const group=new T.Group(),minor=sys.moons.filter(m=>m.chart.source==='analogue')
+ const mapped=sys.moons.filter(m=>m.chart.source!=='analogue')
+ const matrix=new T.Matrix4(),sun=new T.Vector3()
+ const vertex=`
+ varying vec3 local,light;
+ varying float seed,ice;
+ uniform vec3 star,centre;
+ uniform float id;
+ #ifdef USE_INSTANCING
+ attribute float frost;
+ #endif
+ void main(){
+    vec3 p=position;
+    local=normal;
+    #ifdef USE_INSTANCING
+      seed=float(gl_InstanceID);
+      ice=frost;
+      p*=.95+.089*sin(seed+position.x*4.2)*cos(position.y*4.7+position.z*2.8);
+      p=(instanceMatrix*vec4(p,1.)).xyz;
+      light=normalize(star-instanceMatrix[3].xyz);
+    #else
+      light=normalize(star-centre);seed=id;ice=0.;
+    #endif
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+ }`
+ const fragment=field+`
+ varying vec3 local,light;
+ varying float seed,ice;
+ uniform sampler2D chart,rocky,icy;
+ uniform vec4 crop;
+ uniform vec3 tint;
+ uniform float meridian;
+ uniform bool disc,haze;
+ vec3 readMap(sampler2D tex,vec2 uv){
+    vec2 dx=dFdx(uv),dy=dFdy(uv);
+    dx.x-=round(dx.x);dy.x-=round(dy.x);
+    return textureGrad(tex,uv,dx,dy).rgb;
+ }
+ void main(){
+    vec3 N=normalize(local);
+    vec2 uv=vec2(fract(.5+(atan(N.x,N.z)-meridian)/6.2831853),.5+asin(clamp(N.y,-1.,1.))/3.14159265);
+    vec2 alt=vec2(fract(uv.x+seed*.618),.1+.8*uv.y);
+    float grit=(noise3(78.*N+seed)-.5)*(1.-smoothstep(.002,.025,length(fwidth(N))));
+    vec3 analogue=mix(readMap(rocky,alt)*vec3(1.05,.92,.82),readMap(icy,alt),ice);
+    vec3 base;
+    #ifdef USE_INSTANCING
+      base=analogue*(.5+.62*fract(seed*.7123));
+    #else
+      vec3 mapped;
+      float edge=1.;
+      if(disc){
+        // Orthographically project the observed face only.
+        float front=cos(meridian)*N.z+sin(meridian)*N.x;
+        vec2 q=vec2(cos(meridian)*N.x-sin(meridian)*N.z,N.y);
+        mapped=texture2D(chart,vec2(crop.x,1.-crop.y)+q*crop.zw).rgb;
+        edge=smoothstep(.1,.51,front);
+      }else{
+        mapped=readMap(chart,vec2(crop.x,1.-crop.y)+(uv-.5)*2.*crop.zw);
+      }
+      float lum=dot(mapped,vec3(.27,.6,.13));
+      float valid=smoothstep(.001,.022,lum)*edge;
+      base=mix(analogue*mix(vec3(.72),tint,.46),mapped*mix(vec3(1.),tint,.28),valid);
+      if(haze)base=mix(base,vec3(.88,.43,.126),.63);
+    #endif
+    float mu=max(0.,dot(N,normalize(light)));
+    gl_FragColor=vec4(base*(1.+grit*.21)*(.042+1.34*mu),1.);
+ `+output
+ function material(m){
+   const data=m?.chart
+   return new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{
+     field:{value:noise},star:{value:sun},centre:{value:m?.centre||sun},id:{value:m?.index||0},
+     chart:{value:surfaceImage(data?.file||'phobos')},rocky:{value:surfaceImage('phobos')},icy:{value:surfaceImage('mimas')},
+     crop:{value:new T.Vector4(...(data?.crop||[.5,.5,.5,.5]))},tint:{value:new T.Color(m?.color||0xffffff)},
+     meridian:{value:0},disc:{value:data?.source==='diskPhoto'},haze:{value:m?.name==='Titan'}
+   }})
+ }
+ const shape=new T.SphereGeometry(1,16,12)
+ shape.setAttribute('frost',new T.InstancedBufferAttribute(Float32Array.from(minor,m=>+(m.chart.file==='mimas')),1))
+ const mesh=new T.InstancedMesh(shape,material(),minor.length)
  mesh.frustumCulled=false;group.add(mesh)
- const bodies=sys.major.map(m=>{
-   const obj=new T.Mesh(new T.SphereGeometry(m.r,48,32),new T.ShaderMaterial({
-      vertexShader:vert,uniforms:{field:{value:noise},rock:{value:new T.Color(m.color)},sun:{value:new T.Vector3()},id:{value:sys.moons.indexOf(m)}},
-      fragmentShader:field+`
-       uniform vec3 rock,sun;uniform float id;varying vec3 n,eye;
-       void main(){
-         vec3 k=normalize(n);float pixel=length(fwidth(k));
-         float a=filteredFbm(4.2*k+id,pixel*4.2),b=filteredFbm(k*58.+2.1*a,58.*pixel);
-         vec3 cell=fract(k*12.+id)-.5;
-         float r=length(cell)/(.134+.24*noise3(floor(k*12.+id)));
-         float crater=(.22*exp(-45.*(r-1.)*(r-1.))-.23*(1.-smoothstep(.67,1.,r)))*(1.-smoothstep(.004,.018,pixel));
-         vec3 color=rock*(.18+.98*smoothstep(.26,.78,a)+.62*(b-.45)+crater);
-         gl_FragColor=vec4(color*(.075+1.15*max(0.,dot(sun,k))),1.);
-       `+output}))
+ const geometry=new T.SphereGeometry(1,64,40)
+ const bodies=mapped.map(m=>{
+   const obj=new T.Mesh(geometry,material(m))
+   if(!m.major||['Phobos','Deimos','Proteus'].includes(m.name))obj.scale.set(1,.79,.88)
+   obj.scale.multiplyScalar(m.r)
    obj.name=m.name;group.add(obj);return obj
  })
  group.userData.sync=()=>{
+   sun.copy(sys.star.centre)
    bodies.forEach((o,i)=>{
-     o.position.copy(sys.major[i].centre)
-     o.material.uniforms.sun.value.subVectors(sys.star.centre,o.position).normalize()
+     const m=mapped[i],parent=m.orbit.parent.centre
+     o.position.copy(m.centre)
+     const a=m.chart.source==='diskPhoto'?sun:parent
+     o.material.uniforms.meridian.value=Math.atan2(a.x-m.centre.x,a.z-m.centre.z)
    })
-   minor.forEach((m,i)=>mesh.setMatrixAt(i,matrix.makeScale(m.r,m.r*.78,m.r*.88).setPosition(m.centre)))
+   minor.forEach((m,i)=>mesh.setMatrixAt(i,matrix.makeScale(m.r,m.r*(.64+.23*(i%9)/8),m.r*.89).setPosition(m.centre)))
    mesh.instanceMatrix.needsUpdate=true
  }
  return group

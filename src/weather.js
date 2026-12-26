@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {solarPlanet,surfaceImage} from './solar-bodies.js'
 import {field,texture} from './sector.js'
 const {clamp,smoothstep:s}=T.MathUtils
 const skyVert=`
@@ -14,6 +15,7 @@ const end=`
 const skyFrag=field+`
 varying vec3 p;
 uniform int kind,planetId;uniform bool dusk;
+uniform sampler2D satelliteMap;
 uniform vec3 zenith, haze, sun;
 uniform float tm;
 float starlight(vec3 d){
@@ -108,6 +110,10 @@ void main(){
     vec3 normal=normalize(diff-axis*sqrt(max(.0,1.-rad*rad)));
     float b=fbm(normal*4.8), c=fbm(normal*31.+b*1.7);
     vec3 moon=kind==2?mix(vec3(.027,.15,.41),vec3(.67,.9,.98),smoothstep(.395,.63,b*.61+c*.39)):vec3(.94,.83,.68)*(.54+c);
+    if(planetId==2||planetId==3){
+      vec2 coord=vec2(.5+atan(normal.x,normal.z)/6.283185,.5+asin(clamp(normal.y,-1.,1.))/3.141593);
+      moon=texture2D(satelliteMap,coord).rgb;
+    }
     float day=max(.0,dot(normal,sun));
     moon=moon*(.04+day*1.62)+.27*haze*pow(rad,4.);
     col=mix(col,moon,(kind==2?.97:.58)*(1.-smoothstep(.991,1.,rad))*smoothstep(.02,.16,h));
@@ -241,14 +247,31 @@ export function landscapeSky(scene,w,direction){
  const sun={value:direction}
  const time={value:0},noise={value:texture()}
  const mat=new T.ShaderMaterial({
-   uniforms:{sun,planetId:{value:w.solarIndex??-1},kind:{value:w.type},dusk:{value:!!w.reef},tm:time,zenith:{value:new T.Color(w.sky)},haze:{value:new T.Color(w.mist)},field:noise},
+   uniforms:{sun,satelliteMap:{value:surfaceImage(w.solarIndex===3?'phobos':'moon')},
+    planetId:{value:w.satellite?(w.airless?0:1):(w.solarIndex??-1)},kind:{value:w.type},dusk:{value:!!w.reef},tm:time,zenith:{value:new T.Color(w.sky)},haze:{value:new T.Color(w.mist)},field:noise},
    vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false
  })
  mat.addEventListener('dispose',()=>noise.value.dispose())
  const sky=new T.Mesh(new T.SphereGeometry(1500,48,24),mat)
  sky.renderOrder=-100;scene.add(sky)
  if(w.type===0)seascape(scene,w,time,noise,sun)
- return (clock,camera)=>{time.value=clock;sky.position.copy(camera.position)}
+ // An actual ringed parent or terrestrial globe rises over the landing
+ // site. Compress angular scale to keep it visible at distant satellites.
+ let parent
+ const bearing=new T.Vector3(.089,.166,-1).normalize()
+ if(w.satellite&&w.airless){
+    const ratio=w.parent.km/(w.axis||w.parent.km*2)
+    const r=780*clamp(.068+.42*ratio,.069,.196)
+    parent=solarPlanet({...w.parent,r,centre:new T.Vector3()},noise.value,field,true)
+    scene.add(parent)
+ }
+ return (clock,camera)=>{
+    time.value=clock;sky.position.copy(camera.position)
+    if(parent){
+       parent.userData.sync(clock,direction)
+       parent.position.copy(camera.position).addScaledVector(bearing,780)
+    }
+ }
 }
 // Turbulent cloud deck and incandescent shock layer, shared by the orbital and local scenes.
 export function atmosphere(){
@@ -282,9 +305,9 @@ export function atmosphere(){
  return {plane,set(w,tm,offset,out){
     uniforms.tm.value=tm
     uniforms.tint.value.set(w.mist).convertLinearToSRGB()
-    uniforms.vacuum.value=w.solarIndex===0
-    uniforms.density.value=1-s(Math.abs(offset),.08,w.solarIndex===0?.53:1.82)
-    uniforms.flare.value=w.solarIndex===0?0:(1-s(Math.abs(offset+.45),.15,3.19))*(out?.36:1)
+    uniforms.vacuum.value=w.solarIndex===0||!!w.airless
+    uniforms.density.value=1-s(Math.abs(offset),.08,uniforms.vacuum.value?.53:1.82)
+    uniforms.flare.value=uniforms.vacuum.value?0:(1-s(Math.abs(offset+.45),.15,3.19))*(out?.36:1)
     plane.visible=uniforms.density.value+uniforms.flare.value>.001
  }}
 }

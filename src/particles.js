@@ -126,7 +126,7 @@ export const liftSockets=[[-2.55,-1.13],[2.55,-1.13],[-2.53,3.75],[2.53,3.75]]
 // Persistent regolith, sand or snow lifted from the four separate impact points.
 // Dust takes longer to settle in low gravity. Flight transitions explicitly reset it.
 export function downwash(scene,w){
- const uniforms={time:{value:0},strength:{value:0},gravity:{value:w.gravity},point:{value:new T.Vector2()},base:{value:new T.Color([0xc1af77,0xe79b63,0xcce9ff][w.type]).convertLinearToSRGB()}}
+ const uniforms={time:{value:0},strength:{value:0},gravity:{value:w.gravity},point:{value:new T.Vector2()},base:{value:new T.Color(w.satellite?w.soil[1]:[0xc1af77,0xe79b63,0xcce9ff][w.type]).convertLinearToSRGB()}}
  const veil=new T.Mesh(seeds(1700,478+w.type),new T.ShaderMaterial({
    uniforms,transparent:true,depthWrite:false,vertexShader:`
      attribute vec4 launch,traits;

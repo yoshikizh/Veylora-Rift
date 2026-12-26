@@ -139,6 +139,7 @@ function coastalWood(scene,w,solids,rnd){
  scatter(scene,tuft(rnd,false),leafMat,fringe,'Dune grasses',false)
 }
 export function grow(scene,w,solids,rnd){
+ if(w.satellite)return
  if(w.solarIndex===2)return coastalWood(scene,w,solids,rnd)
  const dry=w.type===1
  if(w.type===2||w.reef||w.solarIndex!=null)return

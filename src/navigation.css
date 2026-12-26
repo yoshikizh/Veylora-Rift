@@ -112,11 +112,49 @@
 .handheld #flight .storm-launch{min-height:39px}
 @media(max-width:980px){#flight .giant-row small{font-size:10px}#flight .storm-launch{padding:0 7px}}
 @media(max-width:385px){#flight .giant-row small{display:none}}
-#moon-atlas{margin:.65rem 0;font-size:14px;color:#b8dcff;touch-action:pan-y}
-#moon-atlas summary{padding:9px 5px;cursor:pointer}
-#moon-atlas>summary{border-block:1px solid #7aa5c949;color:#93eadb}
-#moon-atlas details>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:9px;padding:8px 12px;font:13px/1.45 var(--font);color:#b0c3d9}
-#moon-atlas details{border-bottom:1px solid #95acdf22}
+#flight :is(#moon-atlas,#land-moons){height:40px;background:linear-gradient(105deg,#103d4e,#142943);color:#abf5ff;border:1px solid #72dfea72;font-size:13px;padding:0 15px;border-radius:12px}
+#flight #moon-atlas{width:100%;margin:10px 0 0}
+#flight :is(#moon-atlas,#land-moons):hover{border-color:#a5f1ff}
+#moon-browser{background:linear-gradient(140deg,#13293c,#060e1e 69%);color:#eef7ff;width:min(902px,94vw);max-width:100%;height:min(763px,93dvh);max-height:96dvh;border:1px solid #a8e6ff47;border-radius:23px;padding:clamp(12px,2vw,26px);box-shadow:0 16px 95px #010919bc;overscroll-behavior:contain;font-family:var(--font);touch-action:pan-y}
+#moon-browser[open]{display:flex;flex-direction:column;gap:12px}
+#moon-browser::backdrop{background:#010817c9;backdrop-filter:blur(9px)}
+#moon-browser header,#moon-browser nav,#moon-browser button{display:flex;align-items:center}
+#moon-browser header{justify-content:space-between}
+#moon-browser h2{font-size:clamp(20px,2.3vw,29px);margin:4px 0 0}
+#moon-browser header small{color:#9edcf5;font-size:12px;letter-spacing:.12em}
+#moon-browser button{pointer-events:auto;touch-action:manipulation;background:#93d0ff0b;color:inherit;border:1px solid #a7c7ec39;border-radius:12px;cursor:pointer;font-family:inherit;white-space:nowrap;letter-spacing:0;min-height:36px;height:auto}
+#moon-browser header button{width:40px;justify-content:center;padding:0;font:22px Arial}
+#moon-browser input{flex:none;width:100%;padding:10px 14px;border:1px solid #7197b45c;background:#00071685;color:white;font:15px var(--font);border-radius:11px;touch-action:manipulation;user-select:text}
+#moon-browser input::placeholder{color:#96aec6}
+#moon-browser nav{gap:6px;flex-wrap:wrap}
+#moon-browser nav button{font-size:13px;padding:0 12px}
+#moon-browser button:hover,#moon-browser button[aria-pressed=true]{color:#adf7ff;background:#10617361;border-color:#84eaff99}
+#moon-browser output,#moon-browser footer{font-size:12px;color:#b7ccda;line-height:1.45}
+#moon-browser :is(header,nav,output,footer){flex:none}
+.moon-scroll{overflow:auto;scrollbar-color:#4f798c #031023;touch-action:pan-y;min-height:105px;flex:1;padding-right:4px}
+.moon-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#moon-browser .moon-option{min-height:85px;text-align:left;padding:10px 12px;gap:12px;justify-content:flex-start;touch-action:pan-y}
+.moon-option i{position:relative;background:#344254;border-radius:50%;width:47px;aspect-ratio:1;overflow:hidden;flex:none}
+.moon-option i:after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 29% 27%,#ffffff0b 30%,#01091bd9 71%);border-radius:50%;box-shadow:inset 1px 1px 1px #e6f9ff78}
+.moon-option canvas{width:100%;height:100%;display:block}
+.moon-option span{min-width:0;line-height:1.3}
+.moon-option :is(b,small,em){display:block;overflow:hidden;text-overflow:ellipsis}
+.moon-option b{font-size:15px}
+.moon-option small{margin:4px 0;color:#acc0d5;font-size:12px}
+.moon-option em{font-size:11px;color:var(--ice);font-style:normal}
+.moon-option strong{margin-left:auto;color:#96e6ff}
+#moon-browser .moon-more{margin:14px auto 4px;font-size:13px;padding:0 20px}
+#moon-browser [hidden],#flight #land-moons[hidden],#flight #moon-atlas[hidden]{display:none!important}
+@media(max-width:818px){.moon-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:570px){
+ .moon-grid{grid-template-columns:1fr}
+ #moon-browser[open]{gap:8px}
+ #moon-browser nav button{font-size:12px;min-height:32px;padding:0 8px}
+ #moon-browser footer{font-size:11px}
+ #flight .route-foot:has(#land-moons:not([hidden])){flex-wrap:wrap;gap:7px}
+ #flight #land-moons{font-size:12px;padding:0 10px}
+}
+@media(max-height:530px){#moon-browser[open]{gap:5px}#moon-browser header small{display:none}#moon-browser nav{flex-wrap:nowrap;overflow-x:auto}#moon-browser footer{font-size:10px}}
 #chart-jump{width:100%;height:43px;font-size:14px;justify-content:center}
 .map-key{display:flex;gap:20px;color:#adbfda;font-size:12px;border-top:1px solid #aabbe92c;padding-top:14px}
 .map-key span:first-child{color:#fff}.map-key span:nth-child(2){color:#d5afff}.map-key span:last-child{margin-left:auto}
