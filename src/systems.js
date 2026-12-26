@@ -1,5 +1,7 @@
 import {Vector3 as V,Quaternion as Q,Matrix4,CurvePath,LineCurve3,QuadraticBezierCurve3,MathUtils as M} from 'three'
 
+import {populateSol,moveSol} from './sol.js'
+
 // A compressed circular-orbit model. Each orbit uses its own orthonormal basis
 // about a primary, derived from the launch ephemeris. No per-frame integration drift.
 const north=new V(-.033,1,.437).normalize()
@@ -32,8 +34,8 @@ add(home,'霜月',2,systemPoint(new V(-2405,517,-6380)),1987,'#96f5ff',sea,2.85)
 add(home,'远望星',3,systemPoint(new V(20120,5480,-30500)),2800,'#6bdbcd')
 export const solarLimit=home.star.r*1.48
 export const solarWarning=6800
-export const solarGap=sim=>sim.system?Infinity:sim.pos.distanceTo(home.star.centre)-solarLimit
-export const exclusionRadius=body=>body===home.star?solarLimit:body.r
+export const solarGap=sim=>sim.system===1?Infinity:sim.pos.distanceTo(systems[sim.system].star.centre)-solarLimit
+export const exclusionRadius=body=>body===home.star||body===sol.star?solarLimit:body.giant?body.r*1.09:body.r
 export const other=system('霁蓝星系','霁蓝',[-1050,1360,-20100],2210,true,[0,0,640],224)
 // The remote system is viewed obliquely from outside its orbital plane.
 // Keep all four discs in the forward sky at the scenic exit.
@@ -48,17 +50,27 @@ export const nadir={
  name:'寂渊',centre:new V(1160,28,-1840),r:52,
  normal:new V(-.075,1,.138).normalize(),color:'#ffbd76'
 }
-export const exitPoint=sys=>sys.gate.centre.clone().add(new V(0,0,-sys.gate.r*2.75))
-export const systems=[home,other]
+export const sol=system('Sol','Sun',[0,0,0],home.star.r,false,[0,0,0],2010)
+populateSol(sol)
+export const systems=[home,other,sol]
+// Cube views belong to an endpoint, not a system. Xihe has two different exits.
+const terraGate={centre:new V(-12800,4450,-24500),r:1970}
+home.gates=[home.gate,terraGate];other.gates=[other.gate];sol.gates=[sol.gate]
+export const mouths=[home.gate,other.gate,sol.gate,terraGate]
+for(const [i,gate] of mouths.entries()){
+ gate.slot=i;gate.peer=mouths[i^1];gate.system=[0,1,2,0][i]
+}
+export const exitPoint=(sys,gate=sys.gate)=>gate.centre.clone().add(new V(0,0,-gate.r*2.75))
 export function locate(sys,t){
  sys.time=t
+ if(sys===sol)return moveSol(sys,t)
  for(const body of sys.planets){
    const {P,B,rate,parent}=body.orbit
    body.centre.copy(parent.centre).addScaledVector(P,Math.cos(rate*t)).addScaledVector(B,Math.sin(rate*t))
  }
 }
 export function systemSolids(sys){
- return [sys.star,...sys.planets].map(body=>({p:body.centre,r:body.r*1.033}))
+ return [sys.star,...sys.planets,...(sys.major||[])].map(body=>({p:body.centre,r:body.r*1.033}))
 }
 export function gateEntry(gate,from,to){
  const dir=new V().subVectors(to,from)
@@ -72,10 +84,9 @@ export function heading(dir){
 // obstructed legs and round their corners with a bounded quadratic fillet.
 export function corridor(sys,start,end,target=null){
  const points=[start.clone(),end.clone()]
- const guards=[sys.star,...sys.planets].filter(o=>o.centre!==target)
+ const guards=[sys.star,...sys.planets,...(sys.major||[]),...sys.gates].filter(o=>o.centre!==target&&o.centre!==end)
  if(sys===other){
-   if(target===nadir.centre)guards.push(sys.gate)
-   else guards.push({centre:nadir.centre,r:nadir.r*6})
+   if(target!==nadir.centre)guards.push({centre:nadir.centre,r:nadir.r*6})
  }
  for(let i=0;i<points.length-1&&points.length<64;){
    const a=points[i],b=points[i+1],leg=b.clone().sub(a),length=leg.length()
@@ -107,7 +118,7 @@ export function corridor(sys,start,end,target=null){
  route.add(new LineCurve3(last,points.at(-1)))
  return {points,route}
 }
-export function gateRoute(sys,start){
- return corridor(sys,start,sys.gate.centre)
+export function gateRoute(sys,start,gate=sys.gate){
+ return corridor(sys,start,gate.centre)
 }
 

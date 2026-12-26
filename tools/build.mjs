@@ -26,6 +26,10 @@ function credits(version) {
     'https://creativecommons.org/licenses/by/4.0/',
     'Rock Face 03, photography Dario Barresi, processing Rico Cilliers. CC0.',
     'https://polyhaven.com/a/rock_face_03',
+    'Earth: NASA Earth Observatory, Blue Marble Next Generation (July 2004), Reto Stockli, NASA GSFC. Resized for this release.',
+    'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/',
+    'Planet and satellite data: NASA/JPL Solar System Dynamics. Compressed simulation, not an ephemeris.',
+    'https://ssd.jpl.nasa.gov/sats/discovery.html   https://ssd.jpl.nasa.gov/sats/elem/',
     'Original application code:', license, 'Three.js and bundled Three.js addons:', threeLicense,
     'Meshoptimizer decoder:', meshoptLicense
   ].join('\n')

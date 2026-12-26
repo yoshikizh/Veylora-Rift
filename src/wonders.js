@@ -8,6 +8,8 @@ export const routes=[
  ['wormhole','riftJump','霁蓝星系'],
  ['blackhole','wonderDive','寂渊'],
  ['aurora','wonderIce','霜月'],
+ ['solar','Sol','solRoute'],
+ ['earth','Earth','Jiajing'],
  ['tour','tour','wonderSurvey']
 ]
 

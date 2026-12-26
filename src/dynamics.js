@@ -1,7 +1,7 @@
 import {Vector3 as V,Quaternion as Q,MathUtils as M} from 'three'
 import {RingBelt} from './rings.js'
 import {NadirFlight} from './nadir.js'
-import {home,systemSolids,observationRadius,flightRadius,cruiseSpeed,maxSpeed,speedFactor,solarLimit,solarGap} from './systems.js'
+import {home,systems,systemSolids,observationRadius,flightRadius,cruiseSpeed,maxSpeed,speedFactor,solarLimit,solarGap} from './systems.js'
 const {clamp,damp}=M
 const Z=new V(0,0,1)
 export const station=[0,0,-2260]
@@ -92,7 +92,7 @@ export class FlightDynamics{
  update(dt,inputs){
     this.events.length=0
     if(this.wrecked||!(dt>0))return
-    if(this.system&&this.well.mode){
+    if(this.system===1&&this.well.mode){
        this.well.fly(this,dt)
        this.well.monitor(this,dt)
        return
@@ -100,7 +100,7 @@ export class FlightDynamics{
     // Substep fast approaches so even the smallest rocks cannot be skipped.
     const n=Math.ceil(dt*Math.max(120,this.vel.length()/6))
     for(let i=0;i<n&&!this.wrecked&&!this.well.locked;i++)this.step(dt/n,inputs)
-    if(this.system)this.well.monitor(this,dt)
+    if(this.system===1)this.well.monitor(this,dt)
  }
  step(dt,k){
     if(this.system===0)this.elapsed+=dt
@@ -123,22 +123,36 @@ export class FlightDynamics{
     const targetSpeed=cruiseSpeed*this.throttle*(1-this.boost)+maxSpeed*this.boost
     this.aim.copy(this.forward).multiplyScalar(targetSpeed).addScaledVector(this.up,(k.lift||0)*48).clampLength(0,maxSpeed)
     if(k.brake)this.aim.setScalar(0)
-    if(!this.system||!this.well.drift(this,dt,k))this.vel.lerp(this.aim,1-Math.exp(-dt*(k.brake?5.8:2.74)))
+    if(this.system!==1||!this.well.drift(this,dt,k))this.vel.lerp(this.aim,1-Math.exp(-dt*(k.brake?5.8:2.74)))
     if(k.brake&&this.vel.length()<.1)this.vel.setScalar(0)
     this.old.copy(this.pos)
-    if(!this.system&&solarGap(this)<2500){
+    const sys=systems[this.system]
+    if(this.system===2)for(const planet of sys.planets){
+      if(!planet.giant)continue
+      const limit=planet.r*1.09,normal=this.delta.subVectors(this.pos,planet.centre)
+      const gap=normal.length()-limit
+      if(gap>2400)continue
+      // A pressure cutoff brakes radial descent without blocking lateral flight.
+      if(!normal.lengthSq())normal.set(0,0,1)
+      normal.normalize()
+      if(gap<0)this.pos.copy(planet.centre).addScaledVector(normal,limit)
+      const closing=-normal.dot(this.vel),cap=Math.max(0,gap*.84)
+      if(closing>cap)this.vel.addScaledVector(normal,closing-cap)
+      if(gap<1&&this.forward.dot(normal)<-.97&&!k.accel)this.throttle=Math.min(this.throttle,0)
+    }
+    if(solarGap(this)<2500){
        // Only cancel the inward component. Reverse and lateral flight stay live.
-       const n=this.delta.subVectors(this.pos,home.star.centre)
+       const n=this.delta.subVectors(this.pos,sys.star.centre)
        const gap=n.length()-solarLimit
        if(n.lengthSq()<1e-8)n.set(0,0,1)
        n.normalize()
-       if(gap<0)this.pos.copy(home.star.centre).addScaledVector(n,solarLimit)
+       if(gap<0)this.pos.copy(sys.star.centre).addScaledVector(n,solarLimit)
        const closing=-n.dot(this.vel),cap=Math.max(0,gap*.92)
        if(closing>cap)this.vel.addScaledVector(n,closing-cap)
        if(gap<.1&&this.throttle>0&&this.forward.dot(n)<-.98&&!k.accel)this.throttle=0
     }
     this.pos.addScaledVector(this.vel,dt)
-    if(this.system)this.well.capture(this)
+    if(this.system===1)this.well.capture(this)
     this.quiet+=dt;this.cooldown=Math.max(0,this.cooldown-dt)
     this.kick*=Math.exp(-5*dt)
     if(this.quiet>5)this.shield=Math.min(100,this.shield+dt*4.5)
@@ -172,7 +186,7 @@ export class FlightDynamics{
       }
     }
     // Scenic flying volume. Remove radial speed only, retaining lateral steering.
-    if(this.system){
+    if(this.system===1){
        const dist=this.pos.length(),margin=observationRadius-dist
        if(margin>365)this.limiting=false
        if(margin<Math.max(250,this.vel.length()/1.22+15)){

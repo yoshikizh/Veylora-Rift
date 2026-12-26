@@ -51,6 +51,12 @@
   background:linear-gradient(90deg,transparent,#20e6db,#9bfcb7,#1394cb,#68faba,#b780fa,transparent);
   mask-image:radial-gradient(ellipse 75% 57% at 50% 88%,transparent 44%,black 51%,#0003 82%,transparent);
 }
+.w-solar {--hue:#efc398}
+.w-solar i {height:30%;right:22%;top:18%;box-shadow:0 0 20px #ffa451,24px 4px 0 -8px #8fe5ff,-18px 7px 0 -9px #f49e80}
+.w-solar i:before,.w-solar i:after {content:"";position:absolute;inset:2% -103%;border-radius:50%;transform:rotate(-18deg);border:1px solid #ffc27c99}
+.w-solar i:after{inset:-20% -162%;border-color:#84defc77}
+.w-earth {--hue:#8ce5ff}
+.w-earth i {background:radial-gradient(ellipse at 32% 20%,#c9efce7f,transparent 40%),radial-gradient(ellipse at 72% 37%,#5e8455 15%,transparent 24%),radial-gradient(ellipse at 21% 59%,#76974d 11%,transparent 20%),#176dbc;box-shadow:inset -9px -6px 9px #071329,0 0 10px #388ff7}
 .w-tour {grid-column:1/-1;height:auto;min-height:63px;padding-left:59px;justify-content:center;--hue:#83deff}
 .w-tour i {display:none}
 .w-tour small {top:50%;transform:translateY(-50%)}

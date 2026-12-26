@@ -7,7 +7,19 @@ const C=T.Color,V=T.Vector3,tau=Math.PI*2
 const dark=0x162230,grey=0x48586a,aluminium=0xaeb6b1,white=0xe9e9dc,orange=0xd8420d,black=0x0b1119,solar=0x10396c
 const up=new V(0,1,0)
 export function observatory(scene,w,solids){
- const [x,z]=stationXZ,h=sampleHeight(w.type,x,z)
+ const [x,z]=stationXZ,h=sampleHeight(w,x,z)
+ if(w.solarIndex===2){
+   // One portable survey probe, no buildings or permanent installation.
+   const probe=new T.Group()
+   const alloy=new T.MeshStandardMaterial({color:0xb5c4c8,metalness:.68,roughness:.34})
+   const lens=new T.MeshBasicMaterial({color:0x72eeff})
+   for(const [radius,height,y,material] of [[.23,.18,.1,alloy],[.046,1.12,.67,alloy],[.12,.28,1.28,lens],[.142,.04,1.44,alloy]]){
+     const part=new T.Mesh(new T.CylinderGeometry(radius,radius,height,16),material)
+     part.position.y=y;part.castShadow=true;probe.add(part)
+   }
+   probe.position.set(x,h,z);scene.add(probe)
+   return (clock,done)=>lens.color.set(done?0x83ff92:0x49dbff).multiplyScalar(1+.6*Math.sin(clock*4))
+ }
  const base=new T.Group(),radar=new T.Group()
  base.name='Field station • '+w.site;base.position.set(x,h,z);scene.add(base)
  radar.name='Tracking antenna';radar.position.set(0,2.97,0);base.add(radar)
@@ -52,7 +64,7 @@ export function observatory(scene,w,solids){
  function wire(c,p,r){
     fit(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(a=>new V(...a))),24,r,6,false),c,[0,0,0])
  }
- const local=(a,b)=>sampleHeight(w.type,x+a,z+b)-h
+ const local=(a,b)=>sampleHeight(w,x+a,z+b)-h
  for(let i=0;i<4;i++){
     const a=.7854+i*Math.PI/2,u=Math.sin(a),v=Math.cos(a),b=local(1.27*u,1.27*v)
     const at=(s,y)=>[s*u,y,s*v]

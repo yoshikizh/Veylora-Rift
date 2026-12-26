@@ -5,7 +5,8 @@ import {ringField,ringProfile} from './ring-field.js'
 import {mineralImages} from './geology.js'
 import {aperture,transitFX} from './rift.js'
 import {speedSky} from './lightspeed.js'
-import {systems,exitPoint,spaceFar,nadir} from './systems.js'
+import {solarPlanet,moonField,earthRevision} from './solar-bodies.js'
+import {systems,mouths,exitPoint,spaceFar,nadir} from './systems.js'
 import {blackHole} from './black-hole.js'
 import {tidalDebris} from './infall.js'
 import {energyField} from './barrier.js'
@@ -58,7 +59,8 @@ const sphereVert=`
    eye=cameraPosition-p.xyz;
    gl_Position=projectionMatrix*viewMatrix*p;
  }`
-export function planet(d,noise){
+export function planet(d,noise,portrait=false){
+ if(d.solarIndex!=null)return solarPlanet(d,noise,field,portrait)
  const globe=new T.Group()
  globe.position.copy(d.centre)
  const lightDirection={value:new V().subVectors(d.star.centre,d.centre).normalize()}
@@ -429,10 +431,11 @@ export function sector(scene,asteroids,renderer,cam){
  const skyPass=new T.Scene()
  const side=Math.min(quality.cube,renderer.capabilities.maxCubemapSize)
  const half=renderer.extensions.has('EXT_color_buffer_float')
- const windows=systems.map(()=>new T.WebGLCubeRenderTarget(side,{
+ const windows=mouths.map((_,i)=>new T.WebGLCubeRenderTarget(i<2?side:Math.min(side,512),{
     type:half?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter
  }))
- const captured=[-1,-1]
+ const captured=mouths.map(()=>-1)
+ let lastEarth=-1
  const capture=new T.Scene()
  const lens=windows.map(rt=>new T.CubeCamera(16,spaceFar,rt))
  const buffer={value:null},viewport=new T.Vector2()
@@ -452,11 +455,15 @@ export function sector(scene,asteroids,renderer,cam){
    root.add(sky,world)
    skyPass.add(root)
    const bodies=sys.planets.map(body=>planet(body,noise))
-   const hole=aperture(sys,time,windows[1-i].texture,windows[i].texture,noise,field,buffer)
-   hole.onBeforeRender=(_r,_scene,camera)=>{hole.userData.align(camera);snapshot()}
+   if(sys.moons)bodies.push(moonField(sys,noise,field))
+   const holes=sys.gates.map(gate=>{
+     const hole=aperture(gate,time,windows[gate.peer.slot].texture,windows[gate.slot].texture,noise,field,buffer)
+     hole.onBeforeRender=(_r,_scene,camera)=>{hole.userData.align(camera);snapshot()}
+     return hole
+   })
    const star=luminary(sys.star,noise,field,time)
-   world.add(star,...bodies,hole)
-   return {root,world,sky,bodies,hole,star}
+   world.add(star,...bodies,...holes)
+   return {root,world,sky,bodies,holes,star}
  })
  const world=new T.Group();scene.add(world)
  const barrier=energyField(skyPass,time)
@@ -467,17 +474,20 @@ export function sector(scene,asteroids,renderer,cam){
  // A paired exit sees a full sphere, including the side/back rays near the
  // critical curve. Only refresh an endpoint when its orbital time has changed.
  function updateWindow(i){
-    if(captured[i]===systems[i].time)return
-    const r=regions[i]
+    const gate=mouths[i],sys=systems[gate.system]
+    if(captured[i]===sys.time&&(i!==2||earthRevision===lastEarth))return
+    if(i===2)lastEarth=earthRevision
+    const r=regions[gate.system]
     const visible=r.root.visible
     r.root.visible=true
     for(const planet of r.bodies)planet.userData.sync()
     capture.add(r.root)
-    r.hole.visible=false
-    r.world.position.copy(exitPoint(systems[i])).negate()
+    for(const hole of r.holes)hole.visible=false
+    r.world.position.copy(exitPoint(sys,gate)).negate()
     lens[i].update(renderer,capture)
-    captured[i]=systems[i].time
-    r.hole.visible=true;skyPass.add(r.root)
+    captured[i]=sys.time
+    for(const hole of r.holes)hole.visible=true
+    skyPass.add(r.root)
     r.root.visible=visible
  }
  updateWindow(0);updateWindow(1)
@@ -512,8 +522,12 @@ export function sector(scene,asteroids,renderer,cam){
  return (sim,dt,inFlight,jump=null,heat=0)=>{
    time.value+=dt
    const index=sim.system,transit=jump?.inTransit
-   if(!transit)updateWindow(1-index)
-   else if(jump.swap)updateWindow(jump.origin)
+   if(!transit){
+     for(const gate of systems[index].gates)updateWindow(gate.peer.slot)
+   }else{
+     updateWindow(jump.exit.slot)
+     if(jump.swap)updateWindow(jump.mouth.slot)
+   }
    world.visible=index===0&&!transit&&sim.pos.lengthSq()<28000**2
    world.position.copy(sim.pos).negate()
    // Exactly one exit. Keep the system swap behind the opaque throat,
@@ -528,15 +542,15 @@ export function sector(scene,asteroids,renderer,cam){
    glare.material.uniforms.heat.value=heat
    active.star.rotation.y=time.value*.012
    active.world.position.copy(sim.pos).negate()
-   for(const o of active.bodies)o.userData.sync()
-   active.hole.visible=!transit||jump.u<.26
+   for(const o of active.bodies)o.userData.sync(time.value)
+   active.holes.forEach((hole,j)=>{hole.visible=!transit||(jump.u<.26&&systems[index].gates[j]===jump.mouth)})
    // When looking back across Nadir the return gate is itself lensed.
    // From the exit side it remains a foreground object.
-   if(index)active.hole.renderOrder=sim.pos.distanceTo(nadir.centre)<sim.pos.distanceTo(systems[1].gate.centre)?2:5
-   drawNadir(sim,index&&!covered)
-   dust(sim,dt,index&&inFlight&&!jump)
-   const destination=transit?windows[1-jump.origin].texture:null
-   through(throat?jump.u:-1,cam,destination,transit?windows[jump.origin].texture:null,jump?.origin===0)
+   if(index===1)active.holes[0].renderOrder=sim.pos.distanceTo(nadir.centre)<sim.pos.distanceTo(systems[1].gate.centre)?2:5
+   drawNadir(sim,index===1&&!covered)
+   dust(sim,dt,index===1&&inFlight&&!jump)
+   const destination=transit?windows[jump.exit.slot].texture:null
+   through(throat?jump.u:-1,cam,destination,transit?windows[jump.mouth.slot].texture:null,jump?.origin===0)
    streaks(jump?.light,destination,jump?.origin===0,renderer)
    spokes.rotation.z+=dt*.063
    gates.forEach((g,i)=>{g.visible=inFlight&&!jump&&i===sim.checkpoint;g.rotation.z+=dt*.065})

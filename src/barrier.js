@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {home,solarGap,solarLimit,solarWarning,observationRadius} from './systems.js'
+import {systems,solarGap,solarLimit,solarWarning,observationRadius} from './systems.js'
 
 // The limit in dynamics is measured at the centre of the craft. Leave a
 // standoff for the nose and the chase camera at zero radial speed.
@@ -79,14 +79,14 @@ export function energyField(scene,clock){
  thermal.name='羲和 · 恒星热屏障'
  thermal.renderOrder=12;thermal.visible=false;scene.add(thermal)
  return (sim,enabled)=>{
-   const solar=!sim.system,range=solar?solarWarning:warningRange
+   const solar=sim.system!==1,range=solar?solarWarning:warningRange
    const dist=solar?Math.max(0,solarGap(sim)):clearance(sim)
    thermal.visible=!!enabled&&solar&&dist<range
    shell.visible=!!enabled&&!solar&&dist<range
    if(!thermal.visible&&!shell.visible)return
    const surface=solar?thermal:shell
    surface.position.copy(sim.pos).negate()
-   if(solar)surface.position.add(home.star.centre)
+   if(solar)surface.position.add(systems[sim.system].star.centre)
    uniforms.solar.value=solar
    uniforms.nearest.value.copy(surface.position).negate().setLength(solar?inner:radius)
    uniforms.gap.value=dist

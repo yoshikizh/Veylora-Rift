@@ -41,17 +41,18 @@ export function lens(aspect){
 // Split guided approach from capture, so flying into the mouth by hand and
 // taking the guided path share one transition and identical exit conditions.
 export class Jump {
- constructor(sim,manual=false){
+ constructor(sim,manual=false,gate=systems[sim.system].gate){
    this.origin=sim.system
-   this.mouth=systems[this.origin].gate
-   this.target=systems[1-this.origin]
+   this.mouth=gate
+   this.exit=gate.peer
+   this.target=systems[this.exit.system]
    this.mode='approach';this.u=0;this.t=0
    this.orientation=sim.renderQ.clone()
    this.range=sim.pos.distanceTo(this.mouth.centre)
    this.time=M.clamp(4.35+this.range*.00104,3.85,9.1)
    this.swap=false;this.done=false;this.light=null
    this.dir=new V();this.roll=new Quaternion()
-   this.path=gateRoute(systems[this.origin],sim.pos).route
+   this.path=gateRoute(systems[this.origin],sim.pos,gate).route
    this.length=this.path.getLength()
    this.end=Math.max(0,1-this.mouth.r*.999/Math.max(.1,this.length))
    if(manual||this.range<=this.mouth.r)this.capture(sim)
@@ -98,8 +99,8 @@ export class Jump {
        if(elapsed>=rampAt)this.light=lightProfile(Math.min(lightDuration,elapsed))
        if(this.u===1)this.mode='lightspeed'
        if(this.u>=.54&&!this.swap){
-          sim.system=1-this.origin
-          sim.pos.copy(exitPoint(this.target))
+          sim.system=this.exit.system
+          sim.pos.copy(exitPoint(this.target,this.exit))
           sim.q.identity();sim.renderQ.identity()
           sim.forward.set(0,0,-1);sim.up.set(0,1,0)
           this.swap=true

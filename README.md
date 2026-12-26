@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.36** · Three.js / WebGL 2 · Two star systems · Four landing sites
+**Development build v0.1.37** · Three.js / WebGL 2 · Three star systems · Eight landing sites
 
 Pilot the KITE-07 through a spherical wormhole. Brake at its rim to watch starlight bend around the blue-white sun on the other side. Back home, land on Canglan’s tidal coast and compare a jump on the beach with one on its icy moon.
 
@@ -53,11 +53,26 @@ Tap **Land** to pick a site. After touchdown, tap **Disembark**. Push the left s
 
 ### Cosmic wonders
 
-Select **Cosmic wonders** in Overview or the pause menu. Choose a stellar flyby, ring flight, ocean landing, wormhole crossing, black hole dive or aurora. The seventh option tours all four landing sites. Use **Take over** during an approach or steer during guided flight. The wormhole tunnel, final plunge past the horizon and landing sequences are scripted. On arrival, replay the route, pick another destination or close the controls and keep exploring.
+Select **Cosmic wonders** in Overview or the pause menu. Choose a stellar flyby, ring flight, ocean landing, wormhole crossing, black hole dive or aurora. Select **Solar System** to fly through the second wormhole or **Earth** to land directly on Jiajing Island. The four-stop tour visits Xihe. Use **Take over** during an approach or steer during guided flight. The wormhole tunnel, final plunge past the horizon and landing sequences are scripted. On arrival, replay the route, pick another destination or close the controls and keep exploring.
 
-**Share a route.** Open **Cosmic wonders**, tap **Share**, then pick a route. You can also share on arrival. A hosted link starts the flight muted. Tap the speaker to enable audio. Add `?experience=star`, `?experience=rings`, `?experience=landing`, `?experience=wormhole`, `?experience=blackhole`, `?experience=aurora` or `?experience=tour` to the game URL. Missing or unknown values open the viewer. Offline files provide only the suffix.
+**Share a route.** Open **Cosmic wonders**, tap **Share**, then pick a route. You can also share on arrival. A hosted link starts the flight muted. Tap the speaker to enable audio. Add `?experience=star`, `?experience=rings`, `?experience=landing`, `?experience=wormhole`, `?experience=blackhole`, `?experience=aurora`, `?experience=solar`, `?experience=earth` or `?experience=tour` to the game URL. Missing or unknown values open the viewer. Offline files provide only the suffix.
 
 **Preview on a phone.** With Node.js 22 or newer, double-click `tools/preview.cmd` on Windows or run `node tools/preview.mjs --lan`. On the same trusted network, open the displayed address. The preview uses the web build if available and otherwise serves the standalone game. Append `&perf=1` to a route link to see the frame meter. Close the terminal to stop the preview.
+
+## Visit the Solar System
+
+In Xihe, press **O** or open the chart with **V** and select **Travel to Solar System**. On arrival, open the chart again. Press **J** to fly back to Xihe.
+
+| Keys | Destination | Flight |
+| --- | --- | --- |
+| **1 / 2** | Mercury / Venus | Walk among impact craters in Caloris Basin or through the haze of Lavinia Planitia. |
+| **3 / 4** | Earth / Mars | Explore the beach on Jiajing Island off Wanning, Hainan, or the delta in Jezero Crater. |
+| **5 / 6** | Jupiter / Saturn | Fly over the cloud bands or look out across the rings. |
+| **7 / 8** | Uranus / Neptune | Approach the tilted rings or skim the blue cloud tops. |
+
+**L** lists the four rocky landing sites. Press **E** to disembark, **R** to return and **T** to lift off. The four giant planets have no solid surface to land on. Steer to take over a flyby. Pressure protection keeps you above the clouds.
+
+Expand the moon list on the chart for 456 natural satellites, including 21 modeled in more detail. Moons are for observation only. The game compresses orbital distances and time, adjusts relative sizes and stages the initial positions for the flight. The landing sites are small scenes inspired by real locations.
 
 ## Five routes to try
 
@@ -149,10 +164,11 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Gravity, lighting and terrain | [src/survey.js](src/survey.js) · [src/daylight.js](src/daylight.js) · [src/landforms.js](src/landforms.js) |
 | Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
-The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the nine assets once. Meshoptimizer compresses the triangle indices and quantizes vertex positions, normals and UVs before gzip compression. The bone weights and animation tracks retain their original values. The `EXT_meshopt_compression` decoder runs offline. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.
+The build bundles the ES modules and Three.js into a single script that runs directly from disk. The HTML stores each of the ten assets once. Meshoptimizer compresses the triangle indices and quantizes vertex positions, normals and UVs before gzip compression. The bone weights and animation tracks retain their original values. The `EXT_meshopt_compression` decoder runs offline. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.
 
 ## Licenses
 
+- **Earth imagery** adapted from [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/), NASA Earth Observatory, July 2004, resized for offline use. Satellite names and orbital data come from the NASA/JPL [discovery catalog](https://ssd.jpl.nasa.gov/sats/discovery.html) and [mean elements](https://ssd.jpl.nasa.gov/sats/elem/).
 - **Original code** © 2026 yoshikizh, under the [MIT License](LICENSE).
 - **Original artwork**, including models, character animations and original textures, is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the author and work, link to the license and indicate any changes. Suggested credit — [Veylora Rift](https://github.com/yoshikizh/Veylora-Rift) by yoshikizh · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - The **Nadir hull sound effects** were created with OpenAI Sound and are included under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

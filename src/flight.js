@@ -2,12 +2,12 @@ import * as T from 'three'
 import {quality} from './quality.js'
 import {wonders} from './wonders.js'
 import {exitPoint} from './systems.js'
-import {bindUI,handheld} from './i18n.js'
+import {bindUI,handheld,tr} from './i18n.js'
 import {arrangeDeck,steerTouch} from './touch.js'
 import {FlightDynamics,rocks,obstacles,course,guidance} from './dynamics.js'
 import {expedition} from './expedition.js'
 import {systems,locate,systemSolids,gateEntry,spaceFar,solarLimit,nadir} from './systems.js'
-import {SolarApproach} from './solar.js'
+import {SolarApproach,CloudPass} from './solar.js'
 import {RingFlight} from './rings.js'
 import {Jump,lens,duration,pulseAt,lightAt,brakeAt,lightDuration} from './passage.js'
 import {navigation} from './navigation.js'
@@ -72,11 +72,11 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     },
     release:()=>{orbit.copy(sim.renderQ);frame.quaternion.copy(sim.renderQ);ui.show(state)}
  })
- const localSolids=sim.solids,deepSolids=systemSolids(systems[1])
+ const localSolids=sim.solids,deepSolids=systemSolids(systems[1]),solids=[localSolids,deepSolids,systemSolids(systems[2])]
  let trip=null,excursion=null,restoreView=false
  const prior=new V()
- const nav=navigation(sim,cam,{jump:()=>bridge(),sun:seekSun,belt:seekRing,nadir:seekNadir,land:i=>{
-    if(trip||paused||sim.system||survey.active||state!=='flight')return
+ const nav=navigation(sim,cam,{jump:()=>bridge(),toSol:()=>bridge(false,systems[0].gates[1]),flyby,sun:seekSun,belt:seekRing,nadir:seekNadir,land:i=>{
+    if(trip||paused||sim.system===1||survey.active||state!=='flight')return
     nav.map(false);survey.key('Digit'+(i+1))
  },chart:chartSystem,skip:()=>trip?.mode==='approach'?stopApproach():skipJump()})
  arrangeDeck()
@@ -94,10 +94,19 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     for(const sys of systems)locate(sys,0)
     sim.solids=localSolids;sim.system=0
  }
+ function flyby(i){
+    if(sim.system!==2||i<4||i>7||paused||trip||state!=='flight'||survey.active||survey.choosing||sim.wrecked)return
+    const body=systems[2].planets[i]
+    show.hide();nav.map(false);clear();document.activeElement?.blur()
+    if(excursion?.body===body){excursion=null;sim.throttle=0;ui.toast('manualOn',1.4);return}
+    assisted=false;lookX=lookY=zoom=0
+    excursion=new CloudPass(sim,body)
+    audio.cue('align');ui.toast('cloudTour',4,()=>tr(body.name))
+ }
  function seekSun(){startGuide(false)}
  function seekRing(){startGuide(true)}
  function startGuide(ring){
-    if(paused||trip||state!=='flight'||sim.system||survey.active||survey.choosing||sim.wrecked)return
+    if(paused||trip||state!=='flight'||sim.system===1||(ring&&sim.system!==0)||survey.active||survey.choosing||sim.wrecked)return
     show.hide();nav.map(false);clear();document.activeElement?.blur()
     if(excursion&&!!excursion.ring===ring){excursion=null;sim.throttle=0;ui.toast('manualOn',1.4);return}
     assisted=false;lookX=lookY=0;zoom=0
@@ -105,7 +114,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     audio.cue('align');ui.toast(ring?'ringToast':'solarToast',ring?4:2.8)
  }
  function seekNadir(action='approach'){
-    if(!sim.system||trip||well.locked||paused||state!=='flight'||sim.wrecked)return
+    if(sim.system!==1||trip||well.locked||paused||state!=='flight'||sim.wrecked)return
     if(action!=='approach'&&(!well.near||well.mode===action))return
     if(action!=='dive')show.hide()
     nav.map(false);clear();document.activeElement?.blur()
@@ -118,7 +127,8 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     audio.cue('align')
     ui.toast(action==='approach'?'bhGuide':action==='dive'?'bhPlunge':'bhBurn',2.6)
  }
- function bridge(manual=false){
+ function bridge(manual=false,gate=systems[sim.system].gate){
+    if(gate.system!==sim.system)return
     if(paused||well.locked||state!=='flight'||survey.active||survey.choosing||sim.wrecked)return
     if(trip){
        if(trip.mode==='approach')stopApproach()
@@ -127,8 +137,8 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     show.hide();nav.map(false)
     well.cancel()
     excursion=null;assisted=false;restoreView=first;first=false;lookX=lookY=0;clear()
-    trip=new Jump(sim,manual);ui.show(state)
-    if(!sim.system)audio.prepareDive()
+    trip=new Jump(sim,manual,gate);ui.show(state)
+    if(trip.target===systems[1])audio.prepareDive()
     cockpit.glass.visible=true
     audio.cue(trip.mode==='tunnel'?'transit':'align')
     document.activeElement?.blur()
@@ -157,11 +167,11 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(before==='tunnel'&&!trip.done&&phase<.19&&trip.u>=.19)audio.cue('fold')
     if(trip.done){
        const remote=sim.system===1
-       sim.solids=remote?deepSolids:localSolids
+       sim.solids=solids[sim.system]
        trip=null;clear();first=restoreView;orbit.copy(sim.renderQ);zoom=0
        ui.show(state);audio.cue('arrival')
-       ui.toast(remote?'jilanArrival':'xiheArrival',3.6)
-       show.finish('wormhole')
+       ui.toast(remote?'jilanArrival':sim.system===2?'solArrival':'xiheArrival',4.5)
+       show.finish(sim.system===2?'solar':'wormhole')
        return
     }
     cockpit.pose(10,clock,false)
@@ -200,6 +210,12 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(id==='star')seekSun()
     else if(id==='rings')seekRing()
     else if(id==='wormhole')bridge()
+    else if(id==='solar')bridge(false,systems[0].gates[1])
+    else if(id==='earth'){
+       sim.system=2;sim.solids=solids[2]
+       sim.pos.copy(exitPoint(systems[2]))
+       survey.key('Digit3')
+    }
     else if(id==='blackhole'){
        sim.system=1;sim.solids=deepSolids
        sim.pos.copy(exitPoint(systems[1]))
@@ -244,7 +260,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     audio.enabled=!audio.enabled
     if(audio.enabled){
        audio.init()
-       if(sim.system||trip)audio.prepareDive()
+       if(sim.system===1||trip?.target===systems[1])audio.prepareDive()
        audio.cue('click')
     }
     sound()
@@ -257,7 +273,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     ui.toast(assisted?'assistOn':'manualOn',2)
  }
  const controls={
-   'f-land':()=>{if(!sim.system&&!trip)survey.land()},'f-assist':assist,'f-queue':assist,
+   'f-land':()=>{if(sim.system!==1&&!trip)survey.land()},'f-assist':assist,'f-queue':assist,
    'f-skip':takeoff,'f-arrive':skipApproach,'f-camera':changeCamera,'f-sound':toggleSound,'f-pause':()=>pause(true),
    'f-resume':()=>pause(false),'f-exit':leave,'f-retry':takeoff,'f-hint':()=>pause(true)
  }
@@ -288,10 +304,12 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
       if(e.repeat)return
       if(['KeyV','Escape'].includes(e.code))chartSystem()
       else if(e.code==='KeyJ')bridge()
+      else if(e.code==='KeyO'&&!sim.system)bridge(false,systems[0].gates[1])
+      else if(sim.system===2&&/^Digit[5-8]$/.test(e.code))flyby(+e.code.at(-1)-1)
       else if(e.code==='KeyU')seekSun()
       else if(e.code==='KeyI')seekRing()
       else if(e.code==='KeyB')seekNadir()
-      else if(!sim.system&&/^Digit[1234]$/.test(e.code)){nav.map(false);survey.key(e.code)}
+      else if(sim.system!==1&&/^Digit[1234]$/.test(e.code)){nav.map(false);survey.key(e.code)}
       return
    }
    if(!paused&&survey.choosing){
@@ -319,7 +337,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
       return
    }
    if(state==='flight'&&!survey.active){
-      if(sim.system&&!e.ctrlKey){
+      if(sim.system===1&&!e.ctrlKey){
          if(['KeyB','KeyK','KeyR'].includes(e.code)){
             e.preventDefault()
             if(!e.repeat)seekNadir(e.code==='KeyK'?'dive':e.code==='KeyR'?'escape':'approach')
@@ -327,6 +345,8 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
          }
          if(e.code==='Enter'&&well.mode==='approach'){e.preventDefault();skipApproach();return}
       }
+      if(e.code==='KeyO'&&!sim.system&&!e.ctrlKey){if(!e.repeat)bridge(false,systems[0].gates[1]);return}
+      if(sim.system===2&&/^Digit[5-8]$/.test(e.code)){if(!e.repeat)flyby(+e.code.at(-1)-1);return}
       if(e.code==='KeyU'&&!e.ctrlKey){if(!e.repeat)seekSun();return}
       if(e.code==='KeyI'&&!e.ctrlKey){if(!e.repeat)seekRing();return}
       if(excursion&&e.code==='Enter'){
@@ -336,7 +356,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
       }
       if(e.code==='KeyJ'){if(!e.repeat)bridge();return}
       if(e.code==='KeyV'){if(!e.repeat)chartSystem();return}
-      if(sim.system&&(e.code==='KeyL'||/^Digit[1234]$/.test(e.code)||e.code==='KeyG')){
+      if(sim.system===1&&(e.code==='KeyL'||/^Digit[1234]$/.test(e.code)||e.code==='KeyG')){
          if(!e.repeat)ui.toast('noLanding',2.6)
          return
       }
@@ -484,7 +504,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     projected.copy(sim.forward).multiplyScalar(500).project(cam)
     const rx=(projected.x+1)*W*.5,ry=(1-projected.y)*H*.5
     const info={rx,ry,x:0,y:0,angle:0,edge:false,hide:true,distance:''}
-    const goal=sim.system?systems[1].gate.centre.toArray():course[sim.checkpoint]
+    const goal=sim.system?systems[sim.system].gate.centre.toArray():course[sim.checkpoint]
     if(!goal)return info
     const p=base.set(goal[0],goal[1],goal[2]).sub(sim.pos)
     info.distance=distLabel(p.length())
@@ -518,9 +538,9 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     if(dt>0){
        if(show.active==='tour'&&!survey.touring)show.hide()
        if(show.active==='blackhole'&&well.mode==='orbit'&&well.t>3.2)seekNadir('dive')
-       if(survey.mode==='park'&&['landing','aurora'].includes(show.active))show.finish(show.active)
+       if(survey.mode==='park'&&['landing','aurora','earth'].includes(show.active))show.finish(show.active)
        if(show.finished&&survey.active&&survey.mode!=='park')show.hide()
-       if(show.active&&survey.active&&!['landing','aurora','tour'].includes(show.active))show.hide()
+       if(show.active&&survey.active&&!['landing','aurora','earth','tour'].includes(show.active))show.hide()
     }
     if(trip)warp(dt)
     const active=state==='flight'&&!pathState&&!trip
@@ -541,8 +561,8 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
            excursion.step(sim,dt)
            if(excursion.snap){orbit.copy(sim.renderQ);excursion.snap=false}
            if(excursion.done){
-              show.finish(excursion.ring?'rings':'star')
-              ui.toast(excursion.ring?'ringArrival':'',excursion.ring?3:0)
+              if(!excursion.body)show.finish(excursion.ring?'rings':'star')
+              ui.toast(excursion.body?'cloudFree':excursion.ring?'ringArrival':'',excursion.body||excursion.ring?3:0)
               excursion=null;orbit.copy(sim.renderQ);audio.cue('arrival')
            }
         }else if(dt>0){
@@ -571,9 +591,11 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
         ui.read(sim,dt,targetInfo(),first,drag&&!drag.view&&(!drag.hold||drag.dx||drag.dy)?drag:null,sim.hot,assisted)
         if(sim.wrecked&&!paused)pause(true)
         if(!sim.wrecked&&!well.locked&&dt>0&&!guiding){
-           if(gateEntry(sys.gate,prior,sim.pos))bridge(true)
-           else if(!sim.system)survey.near()
+           const mouth=sys.gates.find(gate=>gateEntry(gate,prior,sim.pos))
+           if(mouth)bridge(true,mouth)
+           else if(sim.system!==1)survey.near()
         }
+        if(guiding&&sim.system!==1)survey.near(true)
         if(!survey.active)nav.read(trip,excursion)
     }
     show.control(active&&!well.locked&&!!(handheld.matches&&excursion||well.mode))

@@ -108,6 +108,11 @@ const weathering=`
        tint+=.092*band;
     #endif
   #endif
+  #if PLANET==0
+     diffuseColor.rgb=vec3(1.04,1.,.973)*dot(diffuseColor.rgb,vec3(.35,.46,.19));
+  #elif PLANET==1
+     diffuseColor.rgb*=vec3(.79,.75,.64)*(.74+.3*face.r);
+  #endif
   diffuseColor.rgb*=clamp(tint,.19,1.57);
 `
 const normalDetail=`
@@ -117,8 +122,8 @@ const normalDetail=`
  vec3 surf=(dFdx(relief)*rS+dFdy(relief)*rT)*sign(det);
  normal=normalize(max(abs(det),1e-9)*normal-surf*.79);
 `
-function stone(k,floor=false,colors=true){
- const mat=new T.MeshStandardMaterial({vertexColors:colors,roughness:k===2?.47:.91,defines:{REGION:k,...(floor?{DIRT:1}:{})}})
+function stone(k,floor=false,colors=true,planet=-1){
+ const mat=new T.MeshStandardMaterial({vertexColors:colors,roughness:k===2?.47:.91,defines:{REGION:k,PLANET:planet,...(floor?{DIRT:1}:{})}})
  const map=rockMap()
  mat.onBeforeCompile=shader=>{
     shader.uniforms.minerals={value:map}
@@ -147,21 +152,21 @@ export function earthwork(scene,w){
  for(let i=0;i<p.count;i++){
     const x=warp(p.getX(i)),z=warp(p.getZ(i)),r=hypot(x,z)
     const patch=fractal(x*.113,z*.122),wave=fractal(-z*.21,x*.36+39)
-    let h=sampleHeight(k,x,z)
+    let h=sampleHeight(w,x,z)
     if(k!==0)h+=s(r,64,114)*(4+29*(fractal(x*.035,z*.022)-.5)+4.3*(patch-.5))
     p.setXYZ(i,x,h,z)
     let tone=k===0?.69+.51*patch-vegetation(x,z,r)*(.77+.23*wave):.14+.71*patch+.24*wave+.062*h+.144*cos(z*.43+x*.22+wave*4)
     if(k===2)tone=.17+.87*patch+.34*wave+.17*h
     c.copy(palette[0]).lerp(palette[1],s(tone,.03,.57)).lerp(palette[2],s(tone,.46,.98))
     if(k===0){
-       const shore=shoreAt(x,z)
+       const shore=shoreAt(x,z,w)
        c.lerp(palette[2],s(shore,35,48)).multiplyScalar(1.-.55*s(shore+2.*wave,49,57))
     }
     const fall=.68+.38*wave
     colors.push(c.r*fall,c.g*fall,c.b*fall)
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
- const soil=stone(k,true),mesh=new T.Mesh(geo,soil)
+ const soil=stone(k,true,true,w.solarIndex),mesh=new T.Mesh(geo,soil)
  mesh.name='Survey terrain';mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)
  return soil
 }
@@ -194,7 +199,7 @@ export function scatter(scene,geo,mat,items,name,cast=true){
  mesh.name=name;mesh.castShadow=cast;mesh.receiveShadow=true;scene.add(mesh)
  return mesh
 }
-function ranges(scene,k,mat){
+function ranges(scene,k,mat,w){
  for(let j=0;j<2;j++){
     const offset=[164,111,103][k]+j*105
     const side=new C([0x304942,0x933e2c,0x203e64][k]),crest=new C([0x609344,0xe89552,0xc5e2fe][k])
@@ -212,6 +217,8 @@ function ranges(scene,k,mat){
        let mass=(.65*h1+.36*h2-.59*erosion-.32*broken+.028)*rim
        if(k===0)mass*=s(h1+.11*front,.31,.61)*(.48+.52*s(front,.012,.35))
        else mass*=.48+.54*s(front,.017,.3)
+       if(w.solarIndex===2)mass*=s(dz-.5*dx,-.035,.56)
+       if(w.solarIndex===0)mass*=.67
        const y=([79,65,97][k]+j*32)*mass-13
        const col=side.clone().lerp(crest,k===2?s(y+38*broken+12*h2,13+8*j,23+7*j):.25+.7*(h2-erosion))
        return [x,y,z,col.multiplyScalar(.54+.67*h2-.45*broken)]
@@ -296,12 +303,12 @@ function icePrism(rnd){
 }
 
 export function formations(scene,w,solids,rnd){
- const k=w.type,mat=stone(k),earth=new C([w.reef?0x413e45:0x475050,0xb75635,0x476589][k])
+ const k=w.type,mat=stone(k,false,true,w.solarIndex),earth=new C([w.reef?0x413e45:0x475050,0xb75635,0x476589][k])
  const talus=[[],[],[],[]],pebbles=[],peaks=[[],[],[]],crystals=[[],[]]
- const h=(x,z)=>sampleHeight(k,x,z)
+ const h=(x,z)=>sampleHeight(w,x,z)
  const slot=arr=>arr[Math.floor(rnd()*arr.length)]
- const clear=(x,z)=>(k===0&&shoreAt(x,z)>41&&z>0)||hypot(x,z)<14.7||abs(x)<10&&z>0||abs(x+5.3)<3.5&&z<0&&z>-33||hypot(x+14,z+14)<5.4
- ranges(scene,k,mat)
+ const clear=(x,z)=>(k===0&&shoreAt(x,z,w)>41&&z>0)||hypot(x,z)<14.7||abs(x)<10&&z>0||abs(x+5.3)<3.5&&z<0&&z>-33||hypot(x+14,z+14)<5.4
+ ranges(scene,k,mat,w)
  if(w.reef){
     const cols=[],basalt=stone(0,false,false)
     const hex=new T.CylinderGeometry(.92,1,1,6,3,false).translate(0,.5,0)
@@ -357,21 +364,27 @@ export function formations(scene,w,solids,rnd){
     }
  }
  if(k===0){
-    if(!w.reef)for(const a of [[-26,-35,3.9,11],[21,-40,5.6,14],[-33,-5,4.2,10],[-46,12,4.1,10],[-27,36,3.8,7]])outcrop(...a)
+    if(w.solarIndex===2){
+      for(const a of [[34,18,6,6],[31,31,6.2,5.4],[-39,16,4,8],[-31,26,5,10],[12,39,4,5]])outcrop(...a)
+    }else if(!w.reef)for(const a of [[-26,-35,3.9,11],[21,-40,5.6,14],[-33,-5,4.2,10],[-46,12,4.1,10],[-27,36,3.8,7]])outcrop(...a)
     for(let j=0;j<22;j++){
       const a=rnd()*tau,r=104+47*rnd()
-      outcrop(r*cos(a),r*sin(a),4+10*rnd(),9+rnd()*13,true)
+      if(w.solarIndex!==2||sin(a)>.65)outcrop(r*cos(a),r*sin(a),4+10*rnd(),9+rnd()*13,true)
     }
  }else{
-    if(k===1)bridge(scene,mat,solids)
+    if(k===1&&w.solarIndex==null)bridge(scene,mat,solids)
     const groups=k===1?[[-26,-31,5.6,19],[-16.8,-50,3.8,15],[13.1,-47,4.4,17],[34,-18,4.2,12],[44,14,6,16],[26,46,4,9],[-24,39,6,18],[-42,16,8,25],[-50,-12,6,12]]:
     [[-31,-42,7,17],[33,-28,6.8,16],[-51,5,5,15],[31,31,5,11],[-31,35,7,19]]
-    for(const item of groups)outcrop(...item)
+    for(const [x,z,r,y] of groups){
+       if(w.solarIndex===0)continue
+       const flat=w.solarIndex===1
+       outcrop(x,z,r*(flat?1.25:1),y*(flat?.38:w.solarIndex===3?.73:1))
+    }
     for(let j=0;j<49;j++){
        const a=tau*j/49,r=88+40*rnd(),x=cos(a)*r
        if(abs(x)<28)continue
        const height=9+(k===2?24:30)*fractal(x*.06,sin(a)*4)
-       outcrop(x,sin(a)*r,5+rnd()*15,height+14*rnd(),true)
+       outcrop(x,sin(a)*r,5+rnd()*15,(height+14*rnd())*(w.solarIndex===0?.48:w.solarIndex===1?.63:1),true)
     }
  }
  for(let j=0;j<119;j++){
@@ -397,7 +410,7 @@ export function formations(scene,w,solids,rnd){
     const angle=rnd()*tau,r=3.2+rnd()*63
     const x=cos(angle)*r,z=sin(angle)*r
     if(r<8&&rnd()<.72)continue
-    if(k===0&&shoreAt(x,z)>46&&rnd()>.12)continue
+    if(k===0&&shoreAt(x,z,w)>46&&rnd()>.12)continue
     const a=.019+rnd()**4*(.04+.095*path(x,z))
     fragment(x,z,a,.26+.54*rnd(),false)
  }

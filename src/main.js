@@ -1,4 +1,5 @@
 import {initLanguage,tr,onLanguageChange,handheld} from './i18n.js'
+import {loadEarth} from './solar-bodies.js'
 import {readResources} from './resources.js'
 import {destination} from './wonders.js'
 import {quality,resolution} from './quality.js'
@@ -73,9 +74,10 @@ async function main(){
     const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
     return loader.parseAsync(await new Response(stream).arrayBuffer(),'')
  }
- const {models:MODELS,rocks:ROCKS,cabin:CABIN,infallSound}=readResources()
+ const {models:MODELS,rocks:ROCKS,cabin:CABIN,infallSound,earth}=readResources()
  const [craft,character]=quality.modest?[await asset(MODELS[0]),await asset(MODELS[1])]:await Promise.all(MODELS.map(asset))
  const surface=loadRock(ROCKS),deck=loadCabin(CABIN)
+ loadEarth(earth)
  MODELS.length=0
  const ship=craft.scene,pilot=character.scene
  const hull=new T.Group(),person=new T.Group()

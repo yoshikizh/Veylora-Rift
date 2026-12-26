@@ -44,6 +44,7 @@ function contactMap(scene){
 function ground(scene,w){
  const shadows=contactMap(scene)
  const soil=earthwork(scene,w),minerals=soil.onBeforeCompile
+ soil.addEventListener('dispose',()=>shadows.dispose())
  const walker={value:new V(0,100,0)},flyer={value:new V(0,100,0)}
  // Multiply the soft contact term into the lit material, following the deformed ground.
  soil.onBeforeCompile=shader=>{
@@ -71,9 +72,9 @@ function ground(scene,w){
 }
 export function landscape(w){
  if(w.reef)w={...w,type:0}
- const scene=new T.Scene(),k=w.type,rnd=seeded(w.reef?83174:57154+17*k),solids=[[...stationXZ,.69]]
+ const scene=new T.Scene(),k=w.type,rnd=seeded(w.solarIndex!=null?9343+w.solarIndex*319:w.reef?83174:57154+17*k),solids=[[...stationXZ,.69]]
  const solar=daylight(scene,w)
- scene.fog=new T.FogExp2(w.mist,[.0056,.0094,.0067][k])
+ scene.fog=new T.FogExp2(w.mist,w.fog??[.0056,.0094,.0067][k])
  const sky=landscapeSky(scene,w,solar.direction)
  formations(scene,w,solids,rnd)
  const contact=ground(scene,w);grow(scene,w,solids,rnd)
@@ -94,7 +95,7 @@ export function landscape(w){
     flake.minFilter=flake.magFilter=T.LinearFilter
     flake.needsUpdate=true
  }
- scene.add(motes)
+ if(w.solarIndex!==0)scene.add(motes)
  function tick(clock,dt,cam,focus,thrust,sampled,ship,pilot,sunRate=1){
    contact(ship,pilot)
    sky(clock,cam);updateBeacon(clock,sampled)
@@ -110,5 +111,19 @@ export function landscape(w){
    }
    flakeGeo.attributes.position.needsUpdate=true;motes.frustumCulled=false
  }
- return {scene,solids,tick}
+ // The ship and pilot are attached later and must never be disposed with a site.
+ // Keep the shared rock maps resident. Release only the site's own render resources.
+ const owned=new Set([scene.environment,flakeGeo,motes.material])
+ if(motes.material.map)owned.add(motes.material.map)
+ scene.traverse(o=>{
+   if(o.isInstancedMesh)owned.add(o)
+   if(o.geometry)owned.add(o.geometry)
+   if(o.shadow)owned.add(o.shadow)
+   if(o.material)for(const mat of [].concat(o.material))owned.add(mat)
+ })
+ function dispose(){
+   for(const resource of owned)resource.dispose()
+   owned.clear()
+ }
+ return {scene,solids,tick,dispose}
 }

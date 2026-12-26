@@ -1,22 +1,22 @@
 import * as T from 'three'
-import {tr,onLanguageChange,handheld} from './i18n.js'
+import {tr,bindUI,onLanguageChange,handheld} from './i18n.js'
 import {walkStick} from './touch.js'
 import {worlds,radius,stationXZ,sampleHeight} from './survey.js'
 import {planet,texture} from './sector.js'
 import {icon} from './icons.js'
 const $=id=>document.getElementById(id)
 const text=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v}
-const code=w=>'0'+(w.type+1)
+const code=w=>'0'+(w.slot+1)
 const gravity=w=>w.gravity.toFixed(2)+' G'
-const cards=worlds.map(w=>`<button class="dest" data-land="${w.type}" style="--local:${w.accent}">
- <span class="index">0${w.type+1}</span><span class="log"></span>
+const cards=sites=>sites.map(w=>`<button class="dest" data-land="${w.slot}" style="--local:${w.accent}">
+ <span class="index">0${w.slot+1}</span><span class="log"></span>
  <canvas aria-hidden="true" width="480" height="304"></canvas>
  <strong data-t="${w.name}"></strong><span class="station-name" data-t="${w.site}"></span>
  <span class="condition"><span data-t="${w.atmos}"></span><b>${gravity(w)}</b></span>
  <span class="transfer"><b data-t="goLand"></b><span>↗</span></span>
 </button>`).join('')
 // Render the navigation portraits from the same planets that are visible in orbit.
-function portraits(renderer){
+function portraits(renderer,sites){
  const width=480,height=304,rt=new T.WebGLRenderTarget(width,height)
  rt.texture.colorSpace=T.SRGBColorSpace
  const old=renderer.getRenderTarget(),c=renderer.getClearColor(new T.Color()),a=renderer.getClearAlpha()
@@ -24,8 +24,8 @@ function portraits(renderer){
  const px=new Uint8Array(width*height*4),view=new T.Scene(),noise=texture()
  renderer.setClearColor(0,0)
  for(const [i,canvas] of [...document.querySelectorAll('.dest canvas')].entries()){
-   const w=worlds[i],body=planet(w,noise);view.add(body);body.position.setScalar(0)
-   lens.position.set(...[[.1,.09,1],[.15,.17,1],[.85,.23,1],[.27,.07,1]][i]).setLength(w.r*(i===1?3.64:3.03))
+   const w=sites[i],body=planet(w,noise,true);view.add(body);body.position.setScalar(0)
+   lens.position.set(...(w.solarIndex!=null?[.1,.09,1]:[[.1,.09,1],[.15,.17,1],[.85,.23,1],[.27,.07,1]][i])).setLength(w.r*(i===1?3.64:3.03))
    lens.lookAt(0,0,0);renderer.setRenderTarget(rt);renderer.render(view,lens);renderer.setRenderTarget(old)
    renderer.readRenderTargetPixels(rt,0,0,width,height,px)
    const ctx=canvas.getContext('2d'),img=ctx.createImageData(width,height)
@@ -44,7 +44,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
    <div class="routes">
      <div class="route-h"><div><div class="nav-id">KITE-07 &nbsp; / &nbsp; <span data-t="survey"></span></div><h2 data-t="choose"></h2></div>
      <div class="sheet-tools"><div class="languages"></div><button class="glass" id="atlas-back"><span data-t="backFlight"></span> ×</button></div></div>
-     <div class="dest-list">${cards}</div>
+     <div class="dest-list">${cards(worlds)}</div>
      <div class="route-foot"><button id="exp-play" class="continue">${icon('play')}<span data-t="tour"></span></button><span id="route-note" data-t="tourNote"></span><span id="logged"></span></div>
    </div>
  </div>
@@ -76,7 +76,10 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
        <div><button class="continue" id="eva"><span data-t="exitShip"></span><kbd>E</kbd></button><button class="glass" id="lift"><span data-t="liftOff"></span><kbd>T</kbd></button></div>
     </div>
  </div>`)
- for(const btn of document.querySelectorAll('[data-land]'))btn.onclick=()=>choose(worlds[+btn.dataset.land])
+ function bindCards(sites){
+    for(const btn of document.querySelectorAll('[data-land]'))btn.onclick=()=>choose(sites[+btn.dataset.land])
+ }
+ bindCards(worlds)
  for(const id of ['board','eva','lift','pass-skip','day-speed'])$(id).onclick=()=>{action(id);$(id).blur()}
  $('atlas-back').onclick=close
  $('exp-play').onclick=play
@@ -90,14 +93,18 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
  $('jump').onpointerdown=e=>{e.preventDefault();jump()}
  $('jump').onclick=e=>{if(!e.detail)jump();$('jump').blur()}
  const stick=walkStick($('walk-stick'),stop)
- let thumb=false
- const plots=[...document.querySelectorAll('.dest .log')]
- function map(open,visits,records){
+ let shown=null
+ function map(open,visits,records,sites){
    $('atlas').hidden=!open
    panel.classList.toggle('choosing',open)
    if(!open)return
-   if(!thumb){portraits(renderer);thumb=true}
-   logs=[visits,records]
+   if(shown!==sites){
+     shown=sites
+     $('atlas').querySelector('.dest-list').innerHTML=cards(sites)
+     bindCards(sites);bindUI($('atlas'));portraits(renderer,sites)
+   }
+   const plots=[...document.querySelectorAll('.dest .log')]
+   logs=[visits,records,sites]
    plots.forEach((item,i)=>{item.textContent=records.has(i)?tr('surveyed'):visits.has(i)?tr('landed'):''})
    text('logged',tr('logged',visits.size,records.size))
  }
@@ -154,7 +161,7 @@ export function landingUI(renderer,choose,close,action,jump,play,stop){
     if(d<5||lookingUp)return
     cam.updateMatrixWorld()
     if(done)point.set(0,5.2,0)
-    else point.set(stationXZ[0],sampleHeight(w.type,...stationXZ)+4.87,stationXZ[1])
+    else point.set(stationXZ[0],sampleHeight(w,...stationXZ)+4.87,stationXZ[1])
     point.applyMatrix4(cam.matrixWorldInverse)
     const behind=point.z>=0
     const scale=innerHeight/(2*Math.tan(cam.fov*Math.PI/360)*Math.max(.01,Math.abs(point.z)))

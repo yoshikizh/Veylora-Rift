@@ -13,7 +13,7 @@ const end=`
 }`
 const skyFrag=field+`
 varying vec3 p;
-uniform int kind;uniform bool dusk;
+uniform int kind,planetId;uniform bool dusk;
 uniform vec3 zenith, haze, sun;
 uniform float tm;
 float starlight(vec3 d){
@@ -67,7 +67,8 @@ void main(){
 
  float dist=length(sun-d);
  vec3 col=mix(haze,zenith,1.-exp(-h*(kind==2?10.:kind==0?6.15:3.65)));
- if(kind==2){
+ if(planetId==0)col=vec3(.001,.002,.005)+starlight(d)*vec3(.38,.41,.47);
+ else if(kind==2){
     col+=starlight(d)*vec3(.73,.85,1.);
  }else{
     vec3 q=d/max(.06,h+.054);
@@ -77,7 +78,7 @@ void main(){
     col=mix(col,cloud,smoothstep(.435,.79,c+.17*(b-.5))*smoothstep(0.,.15,h)*(kind==1?.45:.81));
  }
  // Ring-plane seen from below the southern tropic.
- if(kind==1||dusk){
+ if(planetId<0&&(kind==1||dusk)){
     float lat=dot(d,normalize(vec3(-.24,.76,.39)));
     float r=lat+.048*d.x*d.x;
     float mask=smoothstep(-.21,-.18,r)*(1.-smoothstep(.02,.033,r))*smoothstep(.02,.13,h);
@@ -87,9 +88,9 @@ void main(){
  }
  // Another body in the system seen above the local horizon.
  vec3 axis=normalize(dusk?vec3(-.29,.23,-1.):kind==2?vec3(.39,.33,-1.):kind==1?vec3(-.29,.3,-1.):vec3(.245,.266,-1.));
- vec3 diff=(d-axis)/(kind==2?.187:kind==1?.07:.098);
+ vec3 diff=(d-axis)/(planetId==2?.008:planetId==3?.004:kind==2?.187:kind==1?.07:.098);
  float rad=length(diff);
- if(rad<1.02){
+ if(rad<1.02&&planetId!=0&&planetId!=1){
     vec3 normal=normalize(diff-axis*sqrt(max(.0,1.-rad*rad)));
     float b=fbm(normal*4.8), c=fbm(normal*31.+b*1.7);
     vec3 moon=kind==2?mix(vec3(.027,.15,.41),vec3(.67,.9,.98),smoothstep(.395,.63,b*.61+c*.39)):vec3(.94,.83,.68)*(.54+c);
@@ -98,14 +99,19 @@ void main(){
     col=mix(col,moon,(kind==2?.97:.58)*(1.-smoothstep(.991,1.,rad))*smoothstep(.02,.16,h));
  }
  vec3 disc=kind==2?vec3(.35,.7,1.):vec3(1.,.77,.48);
- col+=disc*(kind==2?.38:1.)*(.49*exp(-dist*3.)+1.56*exp(-dist*14.)+9.*(1.-smoothstep(.025,.028,dist)));
+ if(planetId==0)col+=vec3(1.,.96,.91)*(32.*(1.-smoothstep(.016,.018,dist))+.76*exp(-dist*68.));
+ else if(planetId==1)col=mix(col,haze,.53)+.31*disc*exp(-dist*4.);
+ else if(planetId==3)col+=vec3(.58,.76,1.)*(.56*exp(-dist*9.)+7.*(1.-smoothstep(.007,.01,dist)));
+ else col+=disc*(kind==2?.38:1.)*(.49*exp(-dist*3.)+1.56*exp(-dist*14.)+9.*(1.-smoothstep(.025,.028,dist)));
  if(kind==2&&h>.035&&h<.84)col+=aurora(d);
  gl_FragColor=vec4(col,1.);
 `+end
 // Water and terrain share the same irregular shore coordinate. The shoaling wave
 // steepens and breaks in the shallows, while deeper water carries crossing swells.
 const tide=`
+ uniform bool island;
  float shore(vec2 p){
+    if(island)return length(p*vec2(.89,1.14))+20.*smoothstep(4.,31.,-p.y)*exp(-pow(abs(p.x+4.),2.)/363.)+2.8*sin(.147*p.x+.062*p.y)+1.8*cos(.21*p.y);
     float r=length(p);
     return r+3.*sin(dot(p,vec2(.096,.048)))+sin(.136*p.y)*2.+
       32.*smoothstep(.26,.96,dot(p,vec2(.64,.77))/max(.1,r))*smoothstep(4.,37.,r);
@@ -127,7 +133,7 @@ function seascape(scene,w,time,noise,sun){
  for(let i=0;i<pos.count;i++)pos.setXYZ(i,remap(pos.getX(i)),0,remap(pos.getZ(i)))
  const water=new T.Mesh(geo,new T.ShaderMaterial({
    lights:true,
-   uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),sun,tm:time,field:noise,haze:{value:new T.Color(w.mist)},dusk:{value:!!w.reef}},
+   uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),island:{value:w.solarIndex===2},sun,tm:time,field:noise,haze:{value:new T.Color(w.mist)},dusk:{value:!!w.reef}},
    vertexShader:tide+`
      #include <common>
      #include <shadowmap_pars_vertex>
@@ -169,6 +175,13 @@ function seascape(scene,w,time,noise,sun){
         vec3 sea=mix(deep,aqua,1.-smoothstep(65.,146.,r+4.*amp));
         sea=mix(sea,dusk?vec3(.16,.215,.21):vec3(.121,.642,.594),beach);
 
+        if(island){
+           float reef=noise3(vec3(x*.099,43.))*.63+.37*noise3(vec3(x*.31,91.));
+           float bank=smoothstep(.42,.69,reef)*smoothstep(61.,72.,r)*(1.-smoothstep(93.,134.,r));
+           sea=mix(sea,vec3(.016,.572,.57),.53*(1.-smoothstep(68.,121.,r)));
+           sea=mix(sea,vec3(.057,.224,.173),bank*.72);
+           sea+=vec3(.065,.145,.134)*pow(max(.0,1.-8.*abs(reef-.47+amp*.042)),4.)*beach;
+        }
         vec3 sky=mix(haze,dusk?vec3(.073,.097,.237):vec3(.063,.31,.632),smoothstep(-.1,.78,reflected.y));
         float spec=clamp(dot(reflected,sun),0.,1.);
         vec3 light=dusk?vec3(1.,.488,.231):vec3(1.,.955,.819);
@@ -198,9 +211,10 @@ export function landscapeSky(scene,w,direction){
  const sun={value:direction}
  const time={value:0},noise={value:texture()}
  const mat=new T.ShaderMaterial({
-   uniforms:{sun,kind:{value:w.type},dusk:{value:!!w.reef},tm:time,zenith:{value:new T.Color(w.sky)},haze:{value:new T.Color(w.mist)},field:noise},
+   uniforms:{sun,planetId:{value:w.solarIndex??-1},kind:{value:w.type},dusk:{value:!!w.reef},tm:time,zenith:{value:new T.Color(w.sky)},haze:{value:new T.Color(w.mist)},field:noise},
    vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false
  })
+ mat.addEventListener('dispose',()=>noise.value.dispose())
  const sky=new T.Mesh(new T.SphereGeometry(1500,48,24),mat)
  sky.renderOrder=-100;scene.add(sky)
  if(w.type===0)seascape(scene,w,time,noise,sun)
@@ -208,15 +222,16 @@ export function landscapeSky(scene,w,direction){
 }
 // Turbulent cloud deck and incandescent shock layer, shared by the orbital and local scenes.
 export function atmosphere(){
- const uniforms={field:{value:texture()},tm:{value:0},density:{value:0},flare:{value:0},tint:{value:new T.Color()}}
+ const uniforms={vacuum:{value:false},field:{value:texture()},tm:{value:0},density:{value:0},flare:{value:0},tint:{value:new T.Color()}}
  const plane=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
    uniforms,transparent:true,depthTest:false,depthWrite:false,
    vertexShader:'varying vec2 st;void main(){st=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
    fragmentShader:field+`
    varying vec2 st;
    uniform vec3 tint;
-   uniform float tm,density,flare;
+   uniform float tm,density,flare;uniform bool vacuum;
    void main(){
+     if(vacuum){gl_FragColor=vec4(tint*.11,density);return;}
      vec2 q=st*vec2(1.26,1.);
      float r=length(q);
      vec3 ray=normalize(vec3(q,.74));
@@ -237,8 +252,9 @@ export function atmosphere(){
  return {plane,set(w,tm,offset,out){
     uniforms.tm.value=tm
     uniforms.tint.value.set(w.mist).convertLinearToSRGB()
-    uniforms.density.value=1-s(Math.abs(offset),.08,1.82)
-    uniforms.flare.value=(1-s(Math.abs(offset+.45),.15,3.19))*(out?.36:1)
+    uniforms.vacuum.value=w.solarIndex===0
+    uniforms.density.value=1-s(Math.abs(offset),.08,w.solarIndex===0?.53:1.82)
+    uniforms.flare.value=w.solarIndex===0?0:(1-s(Math.abs(offset+.45),.15,3.19))*(out?.36:1)
     plane.visible=uniforms.density.value+uniforms.flare.value>.001
  }}
 }

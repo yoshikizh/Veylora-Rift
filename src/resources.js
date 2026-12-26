@@ -25,7 +25,7 @@ export function readResources() {
     models: [0, 1].map(read),
     rocks: [2, 3, 4].map(read),
     cabin: [5, 6, 7].map(read),
-    infallSound: read(8)
+    infallSound: read(8), earth: read(9)
   }
 }
 

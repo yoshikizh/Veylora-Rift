@@ -76,7 +76,7 @@ export function instruments(){
  </div></div>`
  document.body.append(panel)
  const surfaceKeys=[['WASD','Walk'],['Shift','run'],['drag','look'],['wheel','distance'],['space','jump'],['E','evaKey'],['R','returnKey'],['T','liftKey'],['H','lightingKey'],['Enter','skipKey'],['Esc / P','pauseKey']]
- const rows=[['J','jumpKey'],['U','sunKey'],['V','map'],['L','chooseKey'],['1 / 2 / 3 / 4','numberKey'],['W / S','throttleKey'],['drag','steerKey'],['A / D','yawKey'],['↑ / ↓','pitchKey'],['Q / E','rollKey'],['spaceZ','liftAxis'],['Shift','holdBoost'],['X','brakeKey'],['C','camera'],['altDrag','freeLook'],['G','assist'],['F','full'],['M','soundKey'],['Esc / P','pauseKey']]
+ const rows=[['O','Sol'],['J','jumpKey'],['U','sunKey'],['V','map'],['L','chooseKey'],['1 / 2 / 3 / 4','numberKey'],['W / S','throttleKey'],['drag','steerKey'],['A / D','yawKey'],['↑ / ↓','pitchKey'],['Q / E','rollKey'],['spaceZ','liftAxis'],['Shift','holdBoost'],['X','brakeKey'],['C','camera'],['altDrag','freeLook'],['G','assist'],['F','full'],['M','soundKey'],['Esc / P','pauseKey']]
  function manual(list){
    const keys={space:tr('space'),drag:tr('drag'),wheel:tr('wheel'),spaceZ:tr('space')+' / Z',altDrag:'Alt + '+tr('drag')}
    $('manual').innerHTML=list.map(([key,txt])=>'<div><kbd>'+(keys[key]||key)+'</kbd>'+tr(txt)+'</div>').join('')
@@ -178,12 +178,12 @@ export function instruments(){
    menuArgs=p?[p,wrecked,boarding,surface,remote,trip]:null
    if(!p)return
    const transit=[['J','cancelApproach'],['Enter','skipJump'],['P','resume']]
-   const remoteKeys=[['B','bhKey'],['K','bhDive'],['R','bhEscape'],...rows.filter(([code])=>!['G','L','U','1 / 2 / 3 / 4'].includes(code))]
+   const remoteKeys=[['B','bhKey'],['K','bhDive'],['R','bhEscape'],...rows.filter(([code])=>!['O','G','L','U','1 / 2 / 3 / 4'].includes(code))]
    if(handheld.matches){
       const gestures=[['drag','steerKey'],['accelerate','touchCruise'],['touchSteer','touchSteerHint'],['slow','touchSlow'],['touchPinch','touchRange']]
       manual(trip||surface||boarding||wrecked?[]:gestures.map(([key,label])=>[tr(key),label]))
-   }else manual(surface?surfaceKeys:trip?transit:remote?remoteKeys:rows)
-   $('p-desc').textContent=trip?tr('helpJump',tr(trip.target.name)):tr(surface?'helpSurface':remote?'helpRemote':'helpFlight')
+   }else manual(surface?surfaceKeys:trip?transit:remote===2?[['5 – 8','cloudPass'],...rows.filter(([k])=>!['G','O'].includes(k))]:remote?remoteKeys:rows)
+   $('p-desc').textContent=trip?tr('helpJump',tr(trip.target.name)):tr(surface?'helpSurface':remote===2?'solHelp':remote?'helpRemote':'helpFlight')
    $('p-title').textContent=tr(wrecked?'wreck':boarding?'boardPaused':surface?'surfacePaused':'paused')
    $('f-resume').hidden=wrecked
    $('f-resume').textContent=tr(boarding?'resumeBoard':surface?'resumeSurface':'resumeFlight')

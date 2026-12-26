@@ -1,5 +1,5 @@
 import {Vector3 as V,Quaternion as Q,MathUtils as M,Matrix4} from 'three'
-import {home,corridor,exclusionRadius} from './systems.js'
+import {home,sol,corridor,exclusionRadius} from './systems.js'
 import {bodies} from './dynamics.js'
 const {clamp,smoothstep:step,damp,lerp}=M
 export const worlds=[
@@ -7,33 +7,59 @@ export const worlds=[
  {site:'风蚀峡谷',gravity:.62,sky:0x683343,mist:0xfab07e,sun:0xffd9a6,accent:'#ffac66',sample:'风蚀岩层',atmos:'赤色沙尘',soil:[0x732d23,0xb9502c,0xf3a462]},
  {site:'极光冰原',gravity:.24,sky:0x080f2d,mist:0x4f81ac,sun:0xc6e6ff,accent:'#94f8dc',sample:'冰芯成分',atmos:'高空冰晶',soil:[0x336381,0x94c4de,0xdaedff]},
  {site:'暮海玄武崖',gravity:.83,sky:0x263f76,mist:0xffac80,sun:0xffb578,accent:'#ee9e85',sample:'玄武岩成分',atmos:'暮光海雾',soil:[0x313746,0x4f4f5b,0x887775],reef:true}
-].map((w,i)=>({...bodies[i],...w}))
+].map((w,i)=>({...bodies[i],...w,slot:i,system:home}))
+export const solWorlds=[
+ {site:'Caloris',gravity:.38,sky:0x000106,mist:0x292738,sun:0xfff6dd,accent:'#c8bcaf',sample:'regolith',atmos:'exosphere',soil:[0x383537,0x807971,0xbfb6a4],fog:.0013},
+ {site:'Lavinia',gravity:.904,sky:0x91551d,mist:0xffb749,sun:0xffc872,accent:'#ffc275',sample:'volcanics',atmos:'venusHaze',soil:[0x362118,0x764220,0xbe7937],fog:.017},
+ {site:'Jiajing',gravity:1,sky:0x0962b8,mist:0xb9e9fa,sun:0xfff1d1,accent:'#66ead7',sample:'coral',atmos:'lagoon',soil:[0x355e31,0xb4ac68,0xffe7b9],fog:.0036},
+ {site:'Jezero',gravity:.379,sky:0x8c5034,mist:0xe8ac7d,sun:0xffe5ce,accent:'#ff9766',sample:'delta',atmos:'martianAir',soil:[0x591e16,0xb55029,0xe99452],fog:.0062}
+].map((w,i)=>({...sol.planets[i],...w,slot:i,system:sol}))
+export const sitesFor=id=>id===2?solWorlds:worlds
 export const pad=1.56, radius=63, spawn=new V(-5.3,0,-4.6)
 export const stationXZ=[-5.3,-27]
 // The tidal inlet curls towards the parked ship. Shore coordinate is also
 // evaluated by the ocean shader for wave run-up and shallows.
-export function shoreAt(x,z){
+export function shoreAt(x,z,w){
+ // Jiajing's crescent beach opens toward the water sample, opposite the rocky headland.
+ if(w?.solarIndex===2)return Math.hypot(.89*x,1.14*z)+20*step(-z,4,31)*Math.exp(-((x+4)**2)/363)+2.8*Math.sin(.147*x+.062*z)+1.8*Math.cos(z*.21)
  const r=Math.hypot(x,z)
  return r+Math.sin(x*.096+z*.048)*3+Math.sin(z*.136)*2+32*step((z*.77+x*.64)/Math.max(.1,r),.26,.96)*step(r,4,37)
 }
-export function sampleHeight(type,x,z){
+const craters=[[24,17,11],[-22,-21,10],[22,-29,14],[-37,12,14],[6,30,5],[-8,-42,9],[38,-4,8],[11,-17,5],[-3,61,11]]
+export function sampleHeight(w,x,z){
+ const type=w.type??w,planet=w.solarIndex
  const r=Math.hypot(x,z)
  const edge=step(r,9,36)
  let h=(1.14*Math.sin(.116*x-.8)*Math.sin(.103*z+.57)+.37*Math.sin(.26*x+.151*z)+.26*Math.cos(.21*x-.29*z)
    +.062*Math.sin(.91*x)*Math.cos(.69*z)+.083*Math.cos(.48*x-.57*z))*edge
  if(type===0||type===3){
-    const shore=shoreAt(x,z)
+    const shore=shoreAt(x,z,w)
     h=(Math.max(-.28,h)+.33*edge)*(1-step(shore,38,54))
      -.49*step(shore,49,66)-step(r,64,83)*6
  }else if(type===1)h+=edge*(.42*Math.sin(x*.2+z*.05)+.11*Math.sin(x*.11+z*.73))
  else h*=.63
+ if(planet===0){
+    h*=.56
+    for(const [a,b,size] of craters){
+       const q=Math.hypot(x-a,z-b)/size
+       if(q<1.6)h+=edge*size*(.092*Math.exp(-((q-1)**2)*26)-.206*(1-step(q,.42,1)))
+    }
+ }else if(planet===1){
+    const lava=.6*Math.sin(x*.073+z*.1)+.35*Math.cos(z*.19)
+    h=edge*(.33*h+1.5*lava+.12*Math.sin(18*lava))
+ }else if(planet===2){
+    h+=edge*step(z,0,36)*(1-step(shoreAt(x,z,w),26,49))*(4.2+1.2*Math.sin(.18*x))
+ }else if(planet===3){
+    const bank=Math.abs(x-16-9*Math.sin(z*.13))
+    h+=edge*(1.62*step(bank,3,13)+.16*Math.sin(2.18*x+.84*z)-.66)
+ }
  // Slight wind-carved ripples belong to the collision surface as well as the rendered mesh.
  return h+step(r,7,14)*(1-step(r,51,62))*(.047*Math.sin(2.11*x+.38*z+Math.sin(.76*z))+.018*Math.cos(x*.62-2.7*z))
 }
 export const approachHeight=w=>Math.max(315,w.r*.22)
-export function contact(pos){
+export function contact(pos,sites=worlds){
  let next,ratio=1
- for(const w of worlds){
+ for(const w of sites){
     const r=(pos.distanceTo(w.centre)-w.r)/approachHeight(w)
     if(r<ratio){ratio=r;next=w}
  }
@@ -52,16 +78,25 @@ export class Passage{
    const v=this.start.clone().sub(w.centre)
    this.range=v.length()
    this.normal=v.normalize()
-   const {points}=corridor(home,this.start,w.centre,w.centre)
+   const {points}=corridor(w.system,this.start,w.centre,w.centre)
    if(points.length>2){
       this.normal.subVectors(points.at(-2),w.centre).normalize()
       const end=w.centre.clone().addScaledVector(this.normal,w.r+Math.max(160,.038*w.r+22))
-      this.route=corridor(home,this.start,end,w.centre).route
+      this.route=corridor(w.system,this.start,end,w.centre).route
+   }
+   if(w.solarIndex===2&&this.range>w.r*1.42){
+      // The Earth's map is centred at 110.5 E. Follow the rotating island
+      // to the last orbital frame, including approaches from the far side.
+      const lat=M.degToRad(18.66)
+      this.normal.set(0,Math.sin(lat),Math.cos(lat)).applyAxisAngle(Y,.003*w.system.time)
+        .applyAxisAngle(new V(1,0,0),w.tilt)
+      const end=w.centre.clone().addScaledVector(this.normal,w.r+Math.max(160,.038*w.r+22))
+      this.route=corridor(w.system,this.start,end).route
    }
    this.inward=facing(this.normal.clone().negate())
    this.escape=this.normal.clone()
    const release=w.centre.clone().addScaledVector(this.normal,w.r+Math.max(800,w.r*.32))
-   if(contact(release)){
+   if(contact(release,w.system===sol?solWorlds:worlds)){
      // The moon's departure corridor can intersect the larger ocean planet's
      // upper atmosphere. Arc toward the station while climbing in that case.
      this.escape.copy(w.centre).normalize().negate()
@@ -70,7 +105,7 @@ export class Passage{
    this.edge=w.r+Math.max(160,.038*w.r+22)
    this.arc=clamp((this.range-w.r-440)*.146,0,1260)
    if(!this.route){
-      for(const body of [home.star,...home.planets]){
+      for(const body of [w.system.star,...w.system.planets,...(w.system.major||[])]){
          if(body.centre===w.centre)continue
          const off=body.centre.clone().sub(w.centre)
          const distance=clamp(off.dot(this.normal),this.edge,this.range)
@@ -151,7 +186,7 @@ export class Walker{
       }
       const d=this.distance
       if(d>radius){p.x*=radius/d;p.z*=radius/d}
-      const floor=sampleHeight(this.world.type,p.x,p.z)
+      const floor=sampleHeight(this.world,p.x,p.z)
       if(!this.ground){
          p.y+=v.y*h-.5*g*h*h;v.y-=g*h
          if(p.y<=floor&&v.y<0){this.ground=true;this.landed=true}

@@ -9,7 +9,7 @@ const sites=[
 ]
 const up=new V(0,1,0)
 export function siteLight(w){
- const [x,y,z,rate]=sites[w.reef?3:w.type]
+ const [x,y,z,rate]=w.solarIndex!=null?[[.79,.31,-.46,.002],[-.71,.56,.48,-.001],[.76,.76,-.27,.011],[-.61,.39,-.48,.009]][w.solarIndex]:sites[w.reef?3:w.type]
  const initial=new V(x,y,z).normalize()
  const relative=new V().subVectors(w.star.centre,new V(...w.xyz)).normalize()
  const local=new T.Quaternion().setFromUnitVectors(relative,initial)
@@ -53,6 +53,8 @@ export function daylight(scene,w){
  const radius=19
  Object.assign(s.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:163})
  s.camera.updateProjectionMatrix();s.normalBias=.011;s.bias=-.000047;s.radius=1.65
+ if(w.solarIndex===0){sky.intensity=.045;scene.environmentIntensity=.09}
+ if(w.solarIndex===1){sky.color.set(0xffba64);sky.intensity=1.02;s.radius=4}
  scene.add(sun,sky,sun.target)
  const r=new V(),v=new V(),pitch=radius*2/s.mapSize.x
  let time=0
@@ -63,7 +65,7 @@ export function daylight(scene,w){
       sky.color.setRGB(.29,.53+.34*glow,1.-.16*glow)
       sky.intensity=.57+.18*glow
    }
-   sun.intensity=[4.23,4.85,3.81,4.52][k]*(.81+.43*direction.y)
+   sun.intensity=([6.2,2.1,4.55,3.45][w.solarIndex]??[4.23,4.85,3.81,4.52][k])*(.81+.43*direction.y)
    // Stabilize the shadow projection on a light-space texel when walking.
    r.crossVectors(up,direction).normalize();v.crossVectors(direction,r)
    const origin=sun.target.position.copy(focus)

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {playAction} from './animation.js'
 import {tr,onLanguageChange,handheld} from './i18n.js'
-import {approachHeight,worlds,pad,contact,Passage,Walker,spawn,sampleHeight} from './survey.js'
+import {approachHeight,sitesFor,pad,contact,Passage,Walker,spawn,sampleHeight} from './survey.js'
 import {approachRoute} from './return-path.js'
 import {landscape} from './landscape.js'
 import {spaceFar} from './systems.js'
@@ -13,7 +13,14 @@ const {smoothstep:s,clamp,lerp}=T.MathUtils,V=T.Vector3,PI=Math.PI
 const smoothAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t
 const parkAngle=-2.39
 export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,prepare,release,blocked,completeTour}){
- const cache=[],visited=new Set(),surveyed=new Set()
+ const cache=new Map(),logs=new Map()
+ // Keep the current tour on desktop. Never keep eight terrain and shadow sets resident.
+ const cacheLimit=handheld.matches?2:4
+ const sites=()=>sitesFor(sim.system)
+ function records(){
+   if(!logs.has(sim.system))logs.set(sim.system,{visited:new Set(),surveyed:new Set()})
+   return logs.get(sim.system)
+ }
  const air=atmosphere(),gear=landingGear(frame,ship,cockpit.alloy)
  air.plane.visible=false;frame.add(air.plane)
  let autoplay=-1,walked=false,localSample=false,fastSun=false
@@ -27,7 +34,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  const view=landingUI(renderer,begin,()=>chart(false),id=>{if(id!=='pass-skip')stop();button(id)},()=>{stop();jumpQueued=true},play,stop)
  function play(direct=false){
     if(blocked()||(!choosing&&direct!==true))return
-    autoplay=0;begin(worlds[0])
+    autoplay=0;begin(sites()[0])
  }
  function stop(){
     if(autoplay<0)return
@@ -47,7 +54,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  let yaw=0,tilt=0,zoom=0,jumpQueued=false,pose='',lastTouch=-5
  function chart(open){
     if(m||blocked())return
-    choosing=open;clear();view.map(open,visited,surveyed);audio.cue('click')
+    choosing=open;clear();view.map(open,records().visited,records().surveyed,sites());audio.cue('click')
     document.activeElement?.blur()
  }
  function phase(name,seconds=0){
@@ -71,17 +78,26 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     phase('')
  }
  function begin(w){
-   if(!w||m||blocked())return
+   if(!w||!sites().includes(w)||m||blocked())return
    choosing=false;view.map(false);prepare()
    site=w;parkTilt=w.type===2?.112:.224
    pass=new Passage(w,sim);walked=false;localSample=false;view.auto(autoplay)
-   if(!cache[w.type])cache[w.type]=landscape(w)
-   level=cache[w.type]
+   level=cache.get(w)
+   if(level)cache.delete(w)
+   else{
+      if(cache.size>=cacheLimit){
+         const oldest=cache.keys().next().value
+         cache.get(oldest).dispose()
+         cache.delete(oldest)
+      }
+      level=landscape(w)
+   }
+   cache.set(w,level)
    phase('in',pass.duration+8.1);audio.cue('ignition')
  }
  function park(){
     if(pilot.parent===actor){mixer.stopAllAction();actor.removeFromParent();cockpit.mount()}
-    phase('park');visited.add(site.type);audio.cue('gate')
+    phase('park');records().visited.add(site.slot);audio.cue('gate')
     yaw=parkAngle;tilt=parkTilt;zoom=19.5
     attach(level.scene)
     frame.position.set(0,pad,0);frame.quaternion.identity();air.plane.visible=jets.visible=false
@@ -104,7 +120,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    pass.release(sim);reset();release()
    audio.cue('finish')
    if(previous>=0){
-     if(previous+1<worlds.length){autoplay=previous+1;begin(worlds[autoplay])}
+     if(previous+1<sites().length){autoplay=previous+1;begin(sites()[autoplay])}
      else if(!completeTour())chart(true)
    }else ui.toast('orbitAgain',3.5)
  }
@@ -151,7 +167,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
      return
    }
    if(k==='KeyL'||choosing&&k==='Escape')chart(!choosing)
-   if(/^Digit[1234]$/.test(k))begin(worlds[+k.at(-1)-1])
+   if(/^Digit[1234]$/.test(k))begin(sites()[+k.at(-1)-1])
  }
  function look(dx,dy){
     stop()
@@ -221,7 +237,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     cam.position.copy(frame.position).add(offset);cam.position.x+=thrum
     target.copy(frame.position);target.y+=lerp((out?4:1.5)*arc,-.57,under)
     camera(lerp(48+arc*13,46,under))
-    level.scene.fog.density=lerp([.0056,.0094,.0067,.0056][site.type],.0048,s(v,.35,.95))
+    level.scene.fog.density=lerp(site.fog??[.0056,.0094,.0067,.0056][site.type],site.solarIndex===0?.0011:.0048,s(v,.35,.95))
     return a
  }
  function flightPath(out,clock){
@@ -232,11 +248,11 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     const leg=t<boundary?t/boundary:clamp(elapsed/(span-boundary),0,1)
     const h=orbital?spaceLeg(leg,out,clock):lowLeg(leg,out,clock)
     air.set(site,clock,out?-elapsed:elapsed,out)
-    const name=out?(u<.14?'takeoff':elapsed<-1.55?'climb':elapsed<1.45?'exitAir':'orbit'):
+    const name=site.solarIndex===0&&Math.abs(elapsed)<1.55?'vacuumTransfer':out?(u<.14?'takeoff':elapsed<-1.55?'climb':elapsed<1.45?'exitAir':'orbit'):
        (elapsed< -1.52?'approachOrbit':elapsed<1.5?'entry':leg<.46?'low':leg<.75?'gear':'vertical')
     view.pass(out?tr('ascent')+'  /  02':tr('descent')+'  /  01',name,u,h)
     cockpit.pose(10,clock,false)
-    wind=Math.max(0,1-Math.abs(elapsed)/3.6)
+    wind=site.solarIndex===0?0:Math.max(0,1-Math.abs(elapsed)/3.6)
     if(t>=span){if(out)finish();else park()}
  }
  // Distance covered per full cycle in model units, from the planted part
@@ -265,7 +281,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     const p=route[i],q=route[i+1],left=legSeconds-t
     const x=actor.position.x,z=actor.position.z
     actor.position.lerpVectors(p,q,clamp(d/Math.max(1e-6,p.distanceTo(q)),0,1))
-    actor.position.y=sampleHeight(site.type,actor.position.x,actor.position.z)
+    actor.position.y=sampleHeight(site,actor.position.x,actor.position.z)
     const turn=smoothAngle(Math.atan2(q.x-p.x,q.z-p.z),PI,1-s(left,0,.32))
     actor.rotation.y=smoothAngle(actor.rotation.y,turn,1-Math.exp(-dt*14))
     movePilot(routeLength>3?'Run':'Walk',Math.hypot(actor.position.x-x,actor.position.z-z),dt)
@@ -273,7 +289,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
     target.copy(startFocus).lerp(hip.copy(actor.position).add(new V(0,1.04,0)),f)
     offset.copy(actor.position).add(new V(-3,3.1,-4.6)).lerp(liftStart,1-s(left,0,1.3))
     cam.position.copy(startCam).lerp(offset,f)
-    cam.position.y=Math.max(cam.position.y,sampleHeight(site.type,cam.position.x,cam.position.z)+.5)
+    cam.position.y=Math.max(cam.position.y,sampleHeight(site,cam.position.x,cam.position.z)+.5)
     cockpit.deploy(Math.max(1-s(left,0,1.63),1-s(actor.position.distanceTo(spawn),.6,2.45)))
     view.pass('PIP-07  /  '+tr('return'),'returnWalk',t/span,null)
     camera(52)
@@ -339,8 +355,8 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
    if(jets.visible)for(const j of micro)j(clock,.48,a.air/.303+3.4)
    cockpit.deploy(1-s(a.pos.distanceTo(spawn),.6,2.45))
    if(!localSample&&a.toBeacon<3.65){
-      localSample=true;surveyed.add(site.type);audio.cue('finish')
-      ui.toast('sampleCount',3.5,()=>tr(site.sample),auto?autoplay+1:surveyed.size,worlds.length)
+      localSample=true;records().surveyed.add(site.slot);audio.cue('finish')
+      ui.toast('sampleCount',3.5,()=>tr(site.sample),auto?autoplay+1:records().surveyed.size,sites().length)
    }
    const sky=s(-tilt,0,.48)
    const airborne=Math.min(1,a.air/3.75)*(1-sky)
@@ -362,7 +378,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
       if(left>0&&a.air<1.56)distance=Math.min(distance,Math.max(1.24,h/(foot*foot)-Math.sqrt(left)/foot))
    }
    cam.position.copy(target).addScaledVector(offset,distance)
-   const lift=Math.max(0,sampleHeight(site.type,cam.position.x,cam.position.z)+.32-cam.position.y)
+   const lift=Math.max(0,sampleHeight(site,cam.position.x,cam.position.z)+.32-cam.position.y)
    cam.position.y+=lift
    target.y+=lift*(1-s(armTilt,0,.3))
    camera(55,-viewTilt)
@@ -390,22 +406,30 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  let aimed=null
  const tempDir=new V()
  const toPlanet=document.getElementById('f-land')
- let targetRange=0
+ let targetRange=0,labelSystem=-1
  function landingLabel(){
-    toPlanet.title=aimed?tr('directLand',tr(aimed.name)):handheld.matches?tr('land'):tr('chooseKey')+' (L)'
+    labelSystem=sim.system
+    const list=tr(labelSystem===2?'rockySites':'land')
+    toPlanet.title=aimed?tr('directLand',tr(aimed.name)):handheld.matches?list:tr('chooseKey')+' (L)'
     const range=targetRange>1000?(targetRange/1000).toFixed(1)+' km':Math.round(targetRange)+' m'
-    const label=aimed?tr(aimed.name)+(handheld.matches?'':' ↓ '+range):tr('land')
+    const label=aimed?tr(aimed.name)+(handheld.matches?'':' ↓ '+range):list
     toPlanet.setAttribute('aria-label',toPlanet.title)
     const node=toPlanet.querySelector('.destination')
     if(node.textContent!==label)node.textContent=label
-    toPlanet.querySelector('kbd').textContent=aimed?String(aimed.type+1):'L'
+    toPlanet.querySelector('kbd').textContent=aimed?String(aimed.slot+1):'L'
  }
  onLanguageChange(landingLabel)
- function near(){
-    const w=contact(sim.pos)
+ function near(guided=false){
+    if(guided){
+       if(aimed||labelSystem!==sim.system){
+          aimed=null;toPlanet.classList.remove('aimed');landingLabel()
+       }
+       return
+    }
+    const w=contact(sim.pos,sites())
     if(w){begin(w);return}
     let best=null,t=Infinity
-    for(const body of worlds){
+    for(const body of sites()){
        const range=tempDir.copy(body.centre).sub(sim.pos).length()
        const alignment=tempDir.normalize().dot(sim.forward)
        const height=range-body.r
@@ -413,7 +437,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
           best=body;t=height
        }
     }
-    if(aimed!==best||best&&targetRange!==t){
+    if(labelSystem!==sim.system||aimed!==best||best&&targetRange!==t){
        aimed=best;targetRange=t
        toPlanet.classList.toggle('aimed',!!aimed)
        landingLabel()

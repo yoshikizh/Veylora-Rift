@@ -90,11 +90,11 @@ function tuft(rnd,dry){
 }
 export function grow(scene,w,solids,rnd){
  const dry=w.type===1
- if(w.type===2||w.reef)return
- const ground=(x,z)=>sampleHeight(w.type,x,z)
+ if(w.type===2||w.reef||w.solarIndex!=null&&w.solarIndex!==2)return
+ const ground=(x,z)=>sampleHeight(w,x,z)
  const trees=[[],[]],plants=[[],[]],grass=[]
  function tree(x,z,t,i){
-    if(shoreAt(x,z)>40)return
+    if(shoreAt(x,z,w)>40)return
     trees[i%2].push([x,ground(x,z),z,t,t,t,0,rnd()*tau,0])
     solids.push([x,z,.22*t])
  }
@@ -112,7 +112,7 @@ export function grow(scene,w,solids,rnd){
  }
  for(let i=0;i<(dry?2150:17200);i++){
     const a=rnd()*tau,r=7+Math.sqrt(rnd())*46,x=r*cos(a),z=r*sin(a),patch=noise(x*.24,z*.24)*.39+.61*noise(x*.62,z*.62)
-    if(!dry&&shoreAt(x,z)>42)continue
+    if(!dry&&shoreAt(x,z,w)>42)continue
     const cover=dry?Number(r>11)*path(x,z)*Math.max(0,2*patch-.86):vegetation(x,z,r)
     if(rnd()>cover||abs(x)<6&&z>0&&z<12)continue
     const h=.12+pow(rnd(),2)*.48

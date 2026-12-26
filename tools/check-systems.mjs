@@ -5,12 +5,12 @@ import {photonTable} from '../src/black-hole.js'
 import {horizonAt,blackoutAt,restoreAt} from '../src/nadir.js'
 import {systems,home,other,nadir,locate,gateEntry,systemSolids,gateRoute,exitPoint,observationRadius,
         systemScale,solarGap,solarLimit,solarWarning,maxSpeed,cruiseSpeed,flightRadius,spaceFar} from '../src/systems.js'
-import {SolarApproach} from '../src/solar.js'
+import {SolarApproach,CloudPass} from '../src/solar.js'
 import {RingFlight} from '../src/rings.js'
 import {energyField,clearance,standoff,warningRange} from '../src/barrier.js'
 import {Jump,duration,tunnelDuration,lightDuration} from '../src/passage.js'
 import {FlightDynamics,obstacles,rocks} from '../src/dynamics.js'
-import {worlds,Passage,contact} from '../src/survey.js'
+import {worlds,solWorlds,Walker,Passage,contact} from '../src/survey.js'
 import {language,locales,setLanguage,tr} from '../src/i18n.js'
 import {messages} from '../src/messages.js'
 
@@ -42,7 +42,7 @@ for(const [i,code] of locales.entries()){
     assert(tr(sys.name))
     for(const body of [sys.star,...sys.planets])assert(tr(body.name))
   }
-  for(const w of worlds){
+  for(const w of [...worlds,...solWorlds]){
     assert(tr(w.name)&&tr(w.site)&&tr(w.atmos)&&tr(w.sample))
     assert(tr('sampleCount',tr(w.sample),2,4).includes(tr(w.sample)))
   }
@@ -53,6 +53,56 @@ assert.equal(language,'en')
 console.log('English, Japanese and Simplified Chinese UI verified',Object.keys(messages).length,'messages')
 
 const sim=new FlightDynamics(obstacles(rocks()))
+// The Solar System has its own arrival geometry and moving, eccentric orbits.
+// The original launch-sky and observation-sphere assertions below apply to the original pair.
+{
+ const sol=systems[2],craft=new FlightDynamics()
+ assert.deepEqual(sol.planets.map(b=>b.moons.length),[0,0,1,2,115,293,29,16])
+ assert.equal(new Set(sol.moons.map(m=>m.name)).size,456)
+ for(const t of [0,100,1350]){
+   locate(sol,t)
+   for(const body of sol.orbiters)assert(body.centre.toArray().every(Number.isFinite))
+ }
+ locate(sol,0)
+ const jump=gate=>{
+   const trip=new Jump(craft,false,gate)
+   trip.step(craft,trip.time+.01);trip.step(craft,duration+.01)
+   assert(trip.done&&craft.system===gate.peer.system)
+   assert(craft.pos.equals(exitPoint(trip.target,gate.peer)))
+   assert(!gateEntry(gate.peer,craft.pos,craft.pos))
+ }
+ jump(home.gates[1])
+ craft.solids=systemSolids(sol)
+ assert.deepEqual(solWorlds.map(w=>w.name),['Mercury','Venus','Earth','Mars'])
+ for(const site of solWorlds){
+   assert.equal(contact(site.centre,solWorlds),site)
+   const pass=new Passage(site,craft)
+   pass.position(1,false,craft)
+   assert(Math.abs(craft.pos.distanceTo(site.centre)-pass.edge)<.01)
+   const walker=new Walker(site)
+   walker.update(.1,0,0,0,false,true)
+   assert(walker.air>0)
+   pass.release(craft)
+   assert(!contact(craft.pos,solWorlds))
+ }
+ for(const giant of sol.planets.slice(4)){
+   assert(!contact(giant.centre,solWorlds))
+   const flyby=new CloudPass(craft,giant)
+   for(let j=0;j<80&&!flyby.done;j++){
+     flyby.step(craft,.5)
+     assert(craft.pos.distanceTo(giant.centre)>=giant.r*1.09)
+     assert(solarGap(craft)>=0)
+   }
+   assert(flyby.done)
+   craft.pos.copy(giant.centre).add(new V(0,0,giant.r))
+   craft.update(.02,{pitch:0,roll:0,yaw:0,accel:1,lift:0})
+   assert(craft.pos.distanceTo(giant.centre)>=giant.r*1.09-.001)
+   assert.equal(craft.shield,100)
+ }
+ jump(sol.gate)
+ console.log('Sol: moon catalog, return gate, four landings, four cloud passes and pressure floor OK')
+}
+if(process.argv.includes('--sol'))process.exit(0)
 assert.equal(systemScale,10)
 assert.equal(maxSpeed,1525)
 assert.equal(cruiseSpeed,660)
@@ -70,7 +120,7 @@ assert.equal(worlds.length,4)
 assert.equal(home.planets[2].orbit.parent,home.planets[0])
 // At least a 3.4 degree disc at the new, more distant launch point.
 assert(home.planets[2].r/home.planets[2].centre.length()>Math.sin(1.7*Math.PI/180))
-for(const [index,sys] of systems.entries()){
+for(const [index,sys] of [home,other].entries()){
   const obstacles=systemSolids(sys)
   for(const b of sys.planets){
     assert(b.orbit.parent===sys.star||b.satellite)

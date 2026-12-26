@@ -25,14 +25,14 @@ const math=`
 // The mesh encloses the finite distortion field. The actual apparent limb is
 // the tangent cone of a sphere, solved per ray; neither its silhouette nor
 // the refracted direction is tied to a camera-facing plane.
-export function aperture(sys,clock,beyond,near,noise,field,frame){
- const facing=sys.star.cool?new T.Vector3(0,0,1):sys.gate.centre.clone().normalize()
+export function aperture(gate,clock,beyond,near,noise,field,frame){
+ const facing=gate.system!==0?new T.Vector3(0,0,1):gate.centre.clone().normalize()
  const matrix=new T.Matrix3(),basis=new T.Matrix4(),observer=new T.Vector3()
  const sight=new T.Vector3(),forward=new T.Vector3(0,0,-1)
  const turn=new T.Quaternion()
  const m=new T.ShaderMaterial({
     transparent:true,depthWrite:false,side:T.BackSide,
-    uniforms:{tm:clock,nearSky:{value:near},farSky:{value:beyond},inward:{value:!sys.star.cool},
+    uniforms:{tm:clock,nearSky:{value:near},farSky:{value:beyond},inward:{value:gate.system===0},
        field:{value:noise},backdrop:frame,toExit:{value:matrix}},
     vertexShader:`
      varying vec3 beam,offset;
@@ -119,7 +119,7 @@ export function aperture(sys,clock,beyond,near,noise,field,frame){
      }`
  })
  const g=new T.Mesh(new T.SphereGeometry(3.14,64,40),m)
- g.scale.setScalar(sys.gate.r);g.position.copy(sys.gate.centre)
+ g.scale.setScalar(gate.r);g.position.copy(gate.centre)
  g.name='Wormhole / spherical photon field';g.renderOrder=5
  // Keep the exit in the transmitted hemisphere from any approach direction.
  // The limited angular offset supplies parallax as the pilot circles the mouth.
