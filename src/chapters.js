@@ -1,5 +1,6 @@
 // The id serves as a stable deep link, a module name and a local progress key.
 export const chapters=[
- ['homecoming','cvHome','cvHomeSub']
+ ['homecoming','cvHome','cvHomeSub'],
+ ['moonbase','cvMoon','cvMoonSub']
 ]
 export const chapterIndex=id=>chapters.findIndex(([code])=>code===id)

@@ -127,7 +127,10 @@ export function civilization({renderer,environment,ship,pilot,glass,audio,toggle
     for(const [i,button] of [...row.children].entries()){
        button.firstElementChild.textContent=label(actions[i][0])
     }
-    for(const [i,img] of [...film.children].entries())img.alt=label(caption.photos[i][1])
+    for(const [i,figure] of [...film.children].entries()){
+       const description=label(caption.photos[i][1])
+       figure.firstChild.alt=description;figure.lastChild.textContent=description
+    }
  }
  onLanguageChange(recolor)
  function act(index){
@@ -154,7 +157,8 @@ export function civilization({renderer,environment,ship,pilot,glass,audio,toggle
     film.replaceChildren();film.hidden=!photos.length
     dialog.classList.toggle('in-film',!!photos.length)
     for(const [data] of photos){
-       const img=document.createElement('img');img.src=data;film.append(img)
+       const img=document.createElement('img'),figure=document.createElement('figure')
+       img.src=data;figure.append(img,document.createElement('figcaption'));film.append(figure)
     }
     track.hidden=!range
     if(range){
@@ -247,7 +251,7 @@ export function civilization({renderer,environment,ship,pilot,glass,audio,toggle
  }
  dialog.oncancel=e=>{e.preventDefault();close()}
  $('out').onclick=close
- quick.onclick=()=>{if(context)start('homecoming',context==='cvScreen'?'screen':'dock')}
+ quick.onclick=()=>{if(context)start(context==='cvMoon'?'moonbase':'homecoming',context==='cvScreen'?'screen':'dock')}
  function nearby(key){
     if(context===key)return
     context=key;quick.hidden=!key;recolor()

@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.51** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.52** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
@@ -66,6 +66,8 @@ Select **Cosmic wonders** in Overview or the pause menu. Pick either star, a rin
 Choose a chapter in **Cosmic wonders**. Drag to look, scroll or pinch to zoom. Press **Enter** for the first action or **Esc** to exit. You can also tap the on-screen controls. Chapters can be replayed in any order.
 
 **01 · Looking back at Earth** (`?experience=homecoming`). Release the satellite from Dawn Station, unfold its solar arrays and switch to the camera. Pick the horizon, Hainan coast or reef. Press **B** and confirm your shot. Land on Jiajing and open the tide station with **O** to see the same image and watch the satellite at dusk. **O** near Dawn also opens the berth. Photos stay in the browser. Save a copy if storage is unavailable. Route links never include photos.
+
+**02 · Earth from the Moon** (`?experience=moonbase`). Walk or jump outside the Hadley laboratory, look through the pressure window and aim the telescope. Send a lunar frame to compare with your last orbital image at Jiajing. **O** at the Moon landing site also opens the observatory.
 
 ## Start in the Solar System
 

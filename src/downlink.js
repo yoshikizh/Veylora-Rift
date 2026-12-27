@@ -36,7 +36,7 @@ export function photograph(canvas){
 }
 function updateScreen(){
  if(!display)return
- const frame=readFrame()
+ const frame=[readFrame(),readFrame('moonbase')].filter(Boolean).sort((a,b)=>b.at-a.at)[0]||null
  if(latest===frame)return
  latest=frame
  const c=display.image.getContext('2d')

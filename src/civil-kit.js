@@ -3,14 +3,15 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {seeded} from './dynamics.js'
 import {dock,starDome,planet,texture,field} from './sector.js'
-import {solWorlds,sampleHeight} from './survey.js'
+import {moonWorlds} from './moon-sites.js'
+import {Walker,solWorlds,sampleHeight} from './survey.js'
 import {landscape} from './landscape.js'
 import {quality} from './quality.js'
 
 const V=T.Vector3,up=new V(0,1,0),tau=Math.PI*2
 const {clamp,lerp,smoothstep:s,damp}=T.MathUtils
 const vec=p=>p.isVector3?p:new V(...p)
-const api={V,up,tau,clamp,lerp,s,damp,seeded,quality,field,dock,sampleHeight,solWorlds,
+const api={V,up,tau,clamp,lerp,s,damp,seeded,quality,field,dock,sampleHeight,solWorlds,Walker,moonWorld:moonWorlds.find(w=>w.name==='Moon'),
  Color:T.Color,Matrix:T.Matrix4,Quat:T.Quaternion,Group:T.Group,Mesh:T.Mesh,
  MeshBasicMaterial:T.MeshBasicMaterial,MeshStandardMaterial:T.MeshStandardMaterial,
  ShaderMaterial:T.ShaderMaterial,BufferGeometry:T.BufferGeometry,Attribute:T.Float32BufferAttribute,

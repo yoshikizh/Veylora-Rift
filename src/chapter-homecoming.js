@@ -194,17 +194,21 @@ export function build(g){
  }
  function receiver(){
     shore();handoff();jump('receiver');ambience(.97,.92,0,true)
-    const record=g.readFrame()
-    panel('cvScreen',record?'cvReceived':'cvIntro',[
-       record?['cvReceive',album]:['cvHome',()=>g.start('homecoming','dock')],
-       record&&['cvPass',flyover],g.next,g.exit])
+    const record=g.readFrame(),moon=g.readFrame('moonbase')
+    panel('cvScreen',record||moon?'cvReceived':'cvIntro',[
+       (record||moon)&&[record&&moon?'cvPair':'cvReceive',album],
+       record?['cvPass',flyover]:['cvHome',()=>g.start('homecoming','dock')],
+       g.next,g.exit])
  }
  function album(){
-    const record=g.readFrame()
+    const record=g.readFrame(),moon=g.readFrame('moonbase')
+    const photos=[record&&[record.image,'cvOrbit'],moon&&[moon.image,'cvLunar']].filter(Boolean)
+    const pair=photos.length===2
     jump('album')
-    panel('cvOrbit',record.temporary?'cvTemporary':'cvLocal',[
-       ['cvPass',flyover],save(record.image),['cvBack',receiver],g.next,g.exit],
-       {photos:[[record.image,'cvOrbit']]})
+    panel(pair?'cvPair':photos[0][1],record?.temporary||moon?.temporary?'cvTemporary':pair?'cvDownloadBoth':'cvLocal',[
+       record&&['cvPass',flyover],record&&[pair?'cvOrbit':'cvSave',()=>g.saveImage(record.image,'JJ-01')],
+       moon&&[pair?'cvLunar':'cvSave',()=>g.saveImage(moon.image,'Hadley')],
+       ['cvBack',receiver],g.exit],{photos})
  }
  function flyover(){
     handoff();jump('pass')
@@ -311,7 +315,8 @@ export function build(g){
     }else view(eye,focus,47,.019*f)
     return scene
  }
- if(g.entry==='screen')receiver()
+ if(g.entry==='archive'&&(g.readFrame()||g.readFrame('moonbase'))){receiver();album()}
+ else if(g.entry==='screen')receiver()
  else if(g.entry==='dock')approach()
  else intro()
  return {get mode(){return mode},tick(dt,t){
