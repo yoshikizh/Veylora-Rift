@@ -89,6 +89,7 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
    <p id="ea-notes" hidden></p>
   </div>
   <div class="ea-tools">
+   <button id="ea-epoch" hidden><span></span><kbd>T</kbd></button>
    <button id="ea-light" data-tip="lightingKey">${sun}<span></span><kbd>H</kbd></button>
    <button id="ea-photo" data-label="placeCamera" data-tip="placeCamera">${camera}<span data-t="placeCamera"></span><kbd>B</kbd></button>
   </div>
@@ -123,6 +124,12 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
     $('ea-tag').textContent=number(site)+'   /   '+location
     $('ea-site').textContent=nameOf(site.title)
     notes.textContent=indoor?location+' · '+tr(g.opt.rebuilt?'placeRebuilt':'placeSim')+' — '+tr(handheld.matches?'placeNavigate':eye.walking?'placeFoot':'placeTripodTip'):nameOf(site.note)
+    const time=$('ea-epoch')
+    time.hidden=indoor||!g.hasEras
+    if(!time.hidden){
+       time.querySelector('span').textContent='↻  '+tr(['cvTodayCompare','cvPastCompare','cvFutureCompare'][g.epoch])
+       time.title=tr('cvEras')
+    }
     $('ea-light').hidden=!!eye.sea||!!g.opt.closed
     $('ea-light').setAttribute('aria-pressed',String(eye.fast))
     $('ea-light').querySelector('span').textContent=tr(eye.fast?'placeTimelapse':'placeTime')
@@ -219,7 +226,7 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
     if(loading||!dialog.open||!enabled||blocked())return
     interior=inside&&selected.category==='heritage'
     if(active?.site===selected&&active.indoor===interior){close();return}
-    if(!retry)previous=active?.site===selected?(active.indoor?active.previous:active.eye.snapshot()):null
+    if(!retry)previous=active?.site===selected?(active.indoor?active.previous:{...active.eye.snapshot(),epoch:active.g.epoch}):null
     const ticket=++generation,site=selected
     loading=true;globe?.stop()
     $('ea-map').hidden=true;$('ea-loading').hidden=false
@@ -241,6 +248,7 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
        await g.prepare()
        if(ticket!==generation)return
        g.flush()
+       if(!interior&&g.hasEras&&previous)g.setEra(previous.epoch??0)
        const eye=observation(g,cam,on,stick,refresh,audio)
        if(!interior&&previous)eye.restore(previous)
        cam.aspect=innerWidth/innerHeight;eye.tick(0)
@@ -285,6 +293,11 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
     if(!active)return
     const {eye}=active
     if(code==='KeyI')return enter()
+    if(code==='KeyT'&&!active.indoor&&active.g.hasEras){
+       const {g}=active
+       g.setEra((g.epoch+1)%3)
+       audio.cue('align');refresh()
+    }
     if(code==='KeyR')returnHome()
     if(code==='KeyC'){clear();eye.toggle()}
     if(code==='KeyN'){clear();eye.next()}
@@ -295,7 +308,7 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
  for(const tab of $('ea-tabs').children)tab.onclick=()=>{
     if(tab.dataset.list!==selected.category)choose(pick(tab.dataset.list)[0])
  }
- for(const [id,button] of Object.entries({'earth-open':'V','ea-change':'V','ea-photo':'B','ea-light':'H','ea-back':'R','ea-switch':'C','ea-next':'N'})){
+ for(const [id,button] of Object.entries({'earth-open':'V','ea-change':'V','ea-epoch':'T','ea-photo':'B','ea-light':'H','ea-back':'R','ea-switch':'C','ea-next':'N'})){
     $(id).onclick=()=>key('Key'+button)
  }
  $('ea-info').onclick=()=>{

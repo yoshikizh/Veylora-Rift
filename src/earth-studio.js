@@ -47,6 +47,29 @@ export function studio(site,opt){
  const object=new T.Object3D(),white=new C(0xffffff)
  const label=geom=>geom.userData.shape||'bespoke'
  let base=new T.Matrix4()
+ // The shared terrain and monument remain resident. An epoch belongs to
+ // a batch, not a material, so tiled stone and glass can span several eras.
+ const epochs=new Map()
+ let layer=null,epoch=0
+ function era(n,draw){
+    const previous=layer
+    layer=n
+    try{draw()}finally{layer=previous}
+ }
+ function mount(mesh,n){
+    if(n==null){scene.add(mesh);return}
+    if(!epochs.has(n)){
+       const root=new T.Group()
+       root.name='Epoch / '+n
+       root.visible=n===epoch
+       scene.add(root);epochs.set(n,root)
+    }
+    epochs.get(n).add(mesh)
+ }
+ function setEra(n){
+    epoch=n
+    for(const [id,root] of epochs)root.visible=epoch===id
+ }
  function shape(key,fn){
     let geom=templates.get(key)
     if(!geom){geom=fn();geom.userData.shape=key;templates.set(key,geom)}
@@ -59,9 +82,9 @@ export function studio(site,opt){
     else object.rotation.set(pitch,yaw,roll,'YXZ')
     object.updateMatrix()
     const matrix=new T.Matrix4().multiplyMatrices(base,object.matrix)
-    const key=finish+'/'+geom.id
+    const key=layer+'/'+finish+'/'+geom.id
     let batch=batches.get(key)
-    if(!batch){batch={geom,finish,list:[]};batches.set(key,batch)}
+    if(!batch){batch={geom,finish,layer,list:[]};batches.set(key,batch)}
     batch.list.push([matrix,new C(color)])
  }
  function loc(x,y,z,az,draw,scale=1){
@@ -182,13 +205,13 @@ export function studio(site,opt){
     const pieces=new Map()
     // A hand-unwrapped strip keeps the metre scale it had before merging.
     // Projected curves share a separate batch with no UV attribute.
-    for(const {geom,finish,list} of batches.values()){
+    for(const {geom,finish,layer,list} of batches.values()){
        const box=geom.type==='BoxGeometry'||geom.type==='RoundedBoxGeometry'
        const drum=finish==='glass'&&geom.type==='CylinderGeometry'
        const mode=geom.userData.metric?1:box?2:drum?3:0
        if(list.length<4&&mode<2&&finish!=='bough'&&finish!=='forest'){
-          const key=finish+'/'+mode
-          if(!pieces.has(key))pieces.set(key,{name:finish,mode,parts:[]})
+          const key=layer+'/'+finish+'/'+mode
+          if(!pieces.has(key))pieces.set(key,{name:finish,layer,mode,parts:[]})
           const {parts}=pieces.get(key)
           for(const [m,c] of list){
              const part=geom.clone().applyMatrix4(m)
@@ -206,13 +229,13 @@ export function studio(site,opt){
        list.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
        mesh.name=finish+' / '+label(geom)
        mesh.castShadow=!low||!['leaf','forest','bough'].includes(finish);mesh.receiveShadow=true
-       scene.add(mesh)
+       mount(mesh,layer)
     }
-    for(const {name,mode,parts} of pieces.values()){
+    for(const {name,layer,mode,parts} of pieces.values()){
        const joined=parts.length>1?mergeGeometries(parts):parts[0]
        const mesh=new T.Mesh(joined,material(name,true,mode))
        mesh.name=site.id+' / '+name
-       mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)
+       mesh.castShadow=mesh.receiveShadow=true;mount(mesh,layer)
     }
     templates.clear();batches.clear()
     scene.updateMatrixWorld()
@@ -233,11 +256,12 @@ export function studio(site,opt){
     for(const fx of release)fx()
     for(const res of owned)res.dispose()
     scene.clear()
-    release.length=callbacks.length=deferred.length=0
+    epochs.clear();release.length=callbacks.length=deferred.length=0
     batches.clear();templates.clear()
  }
  const g={T:graphics,V,C,PI,TAU,s,clamp,lerp,noise,fractal,cos,sin,hypot,abs,max,min,rnd,tint,blend,each,
    mobile,low,scene,u,opt,shape,stamp,loc,box,ball,cyl,line,beam,grid,patch,surface,lathe,ring,rock,
+   era,setEra,get epoch(){return epoch},get hasEras(){return epochs.size>0},
    material,prepare,flush,update,dispose,capture:renderer=>{captureRelief(g,renderer);g.captureBanks?.(renderer)},animate:fn=>callbacks.push(fn),cleanup:fn=>release.push(fn)}
  const defer=fn=>deferred.push(fn)
  fauna(g,defer);wildlife(g);hydrology(g);builders(g);details(g,defer)

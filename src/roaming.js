@@ -1,6 +1,6 @@
 // Distances are in local metres. Routes own their walkable footprint and
 // camera height. Doors, machinery and changing shorelines can move the limits.
-export function roam(g,{stops,zone,inside,floor=()=>0,actions,hint='cvFloor',speed=3.65,arrive,water}){
+export function roam(g,{stops,zone,inside,floor=()=>0,actions,hint='cvFloor',speed=3.65,arrive,water,eras=false}){
  const {V,look,damp,clamp}=g,eye=new V(),target=new V(),motion=new V()
  const pos=new V()
  let index=0,steps=0,pace=0,paused=false,review=false
@@ -9,7 +9,7 @@ export function roam(g,{stops,zone,inside,floor=()=>0,actions,hint='cvFloor',spe
     const commands=actions(index)
     g.panel(stops[index][0],typeof hint==='function'?()=>hint(index):hint,[
        ...commands,['cvShot',picture,'KeyB']
-    ],{stations:stops,station:index,visit,stick:true,continuous,swim:water?.active(index)})
+    ],{stations:stops,station:index,visit,stick:true,continuous,swim:water?.active(index),eras})
  }
  function picture(){
     g.pushPhoto(image=>{
@@ -21,12 +21,17 @@ export function roam(g,{stops,zone,inside,floor=()=>0,actions,hint='cvFloor',spe
        ],{photos:image?[[image,stops[index][0]]]:[]})
     })
  }
- function visit(i,silent=false){
+ function visit(i,silent=false,reset=false){
     const [,x,z,yaw=0,pitch=0]=stops[i]
     if(!silent){g.cue('hatch');g.flash(.82)}
-    index=i;pos.set(x,stops[i][5]??floor(x,z),z)
+    index=i
+    // Era changes preserve the viewpoint for a direct before/after comparison.
+    // Relocate only on first arrival, a reset or when a new obstacle intersects.
+    if(!eras||reset||silent||!inside(pos.x,pos.z,i)){
+       pos.set(x,stops[i][5]??floor(x,z),z)
+       look.home();look.yaw=yaw;look.pitch=pitch
+    }
     motion.setScalar(0);pace=steps=0
-    look.home();look.yaw=yaw;look.pitch=pitch
     paused=review=false
     arrive?.(i)
     labels(false)

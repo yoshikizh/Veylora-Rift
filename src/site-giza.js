@@ -144,5 +144,55 @@ export function build(g){
  }
  g.rubble(12,64,114,64,floor,630,[0xb18058,0xe3b27b],'sandstone',.24)
  for(let j=0;j<32;j++)g.dressed(-43+j*3.23,.49,44.5,3.18,.976,1.69,tint(buff,.81+.28*rnd()),'limestone')
+ // The historic and prospective panoramas are interpretations. The casing
+ // clears the ledges of the existing stair courses, even at a grazing angle.
+ g.era(1,()=>{
+    for(const [x,z,w,h] of [[-179,-402,230,139],[3,-151,215,136],[193,-99,104,62]]){
+       for(let j=0;j<4;j++)loc(x,0,z,j*PI/2,()=>{
+          const face=(start,end,color,k)=>patch(32,33,(u,v)=>{
+             const y=start+(end-start)*v,span=(w+4.34)*(1-y/(h+5.91))
+             return [(u-.5)*span,y,span*.5,tint(color,.97+.028*cos(13*u+j+56*v))]
+          },k,true)
+          face(0,h+.77,0xfff4da,'limestone')
+          face(h+.77,h+5.91,0xffc067,'gold')
+       })
+    }
+    box(63,5.633,32,29.91,1.062,29.71,pale,'limestone')
+    for(let i=0;i<11;i++)loc(49-3.468*i,.154*i,27-6.824*i,.468,()=>{
+       for(const d of [-1,1]){
+          box(d*3.34,2.41,0,1.59,4.97,7.72,buff,'sandstone')
+          box(d*3.34,5,0,1.73,.54,7.71,pale,'limestone')
+       }
+       box(0,5.39,0,8.42,.51,7.718,pale,'slab')
+    })
+    for(const x of [-10,34]){
+       box(x,.38,16,4,.85,4,0x92462a,'slab')
+       g.cyl(x,7.97,16,1.095,1.614,14.49,0xa75a43,'sandstone',4,PI/4)
+       g.cyl(x,16.09,16,.03,1.13,1.83,0xeec154,'gold',4,PI/4)
+    }
+ })
+ // An elevated survey traverse and branching pylons frame the plaza.
+ g.era(2,()=>{
+    const q=(a,y,b=0)=>[3+(193+b)*sin(a),y,-151+(192+b)*cos(a)]
+    for(let j=-25;j<=25;j++){
+       const a=j*.053
+       for(const d of [-1,1])g.beam(q(a,19,2.6*d),q(a+.053,19,2.6*d),.52,1.43,0xe1dccc,'steel')
+       g.beam(q(a,18.6),q(a+.053,18.6),5.26,.475,0x4e8895,'glass')
+       for(const d of [-1,1])g.line(q(a,21,d*2.6),q(a+.053,21,d*2.6),.153,0xffdb83,'gold')
+       if(j%4===0){
+          for(const d of [-1,1])g.line(q(a,6),q(a+d*.069,18.6),.636,0xc1c9cf,'steel',10,.423)
+          const [x,,z]=q(a,0)
+          g.cyl(x,1,z,1.24,1.8,14,0x6b747f,'steel')
+          g.ring(x,7.67,z,2.53,.28,0xceb077)
+       }
+    }
+    for(const [x,y,z,r] of [[12,34,17,34],[3,152,-151,70],[-179,166,-402,75]]){
+       for(const dy of [-.83,.83])g.ring(x,y+dy,z,r,.48,0xc3cde1,'steel',0,PI/2,96)
+       for(let j=0;j<36;j++){
+          const a=j*PI/18
+          box(x+r*sin(a),y,z+r*cos(a),j%3?.89:3.78,2.25,1.27,j%3?0x448090:0xfac462,j%3?'glass':'gold',a)
+       }
+    }
+ })
  g.plume(()=>[rnd()*292-180,rnd()*2,-92+158*rnd()],{count:513,size:4.7,flow:[7.4,.47,.2],color:0xffd497,spread:.66,alpha:.145,span:6})
 }

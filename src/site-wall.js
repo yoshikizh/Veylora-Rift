@@ -274,6 +274,50 @@ export function build(g){
     })
  }
  for(const z of towers)gate(z)
+ g.era(1,()=>{
+    // Two-sided curved banners, with a separate brass finial and lacing.
+    for(const z of towers)for(const sign of sides)loc(center(z)+sign*5.19,floorY(z)+5.32,z+4.3,sign*.211,()=>{
+       g.cyl(0,4.31,0,.081,.127,8.87,0x65352a,'timber')
+       g.cyl(0,8.96,0,.002,.182,.612,0xe6bd75,'bronze')
+       for(const [lo,hi,c] of [[0,.073,0xffc36a],[.073,.934,0x9e2419],[.934,1,0xe3a35f]]){
+          patch(30,10,(u,v)=>{
+             const w=lo+v*(hi-lo)
+             return [u*sign*(3.83-.99*sin(PI*w)*u**4),8.31-2.583*w-.441*u+.17*sin(9*u+w)*u,
+                u*(.641*sin(7*u+z+.56*w)-1.53),tint(c,.89+.14*cos(u*9+w))]
+          },'linen')
+       }
+       for(let j=0;j<6;j++)g.ring(0,5.76+.51*j,0,.129,.028,0xd69d4d,'bronze',0,PI*.5,12)
+    })
+    for(let z=-193;z<86;z+=9.4){
+       if(towers.some(p=>abs(p-z)<7))continue
+       for(const sign of sides)loc(center(z)+2.69*sign/cos(az(z)),floorY(z)+.27,z,az(z),()=>{
+          g.cyl(0,1.17,0,.093,.113,2.74,0x6b4427,'timber')
+          g.cyl(0,2.58,0,.261,.124,.396,0x322717,'bronze')
+          for(let j=0;j<5;j++)g.line([.25*cos(j*1.257),2.63,.25*sin(j*1.257)],[.096*cos(j*1.257),3.42,.096*sin(j*1.257)],.037,0x53341a,'timber')
+          g.ball(0,2.971,0,.255,.354,.255,0xf0ae59,'linen')
+       })
+    }
+ })
+ g.era(2,()=>{
+    // A cable railway runs beside the ridge without changing the walk mesh.
+    const q=(z,d=0,y=0)=>[center(z)-22-6*sin(.034*z)+d,floorY(z)+23+y,z]
+    for(let z=-240;z<=90;z+=3){
+       g.beam(q(z),q(z+3),3.741,.57,0xb2c1ce,'steel')
+       for(const d of [-1,1])line(q(z,d*1.68,.413),q(z+3,d*1.68,.413),.113,0xedbc6f,'gold')
+       if(z%24===0){
+          for(const d of [-1,1])line(q(z,0,-8.37),q(z+6*d),.572,0xe1e2ed,'steel',10,.321)
+          line(q(z,0,-81),q(z,0,-7),1.22,0x92a0ac,'steel',10,.837)
+       }
+       if(z===-54||z===-114||z===6){
+          const [x,y]=q(z)
+          loc(x,y,z,Math.atan2(q(z+1)[0]-q(z-1)[0],2),()=>{
+             for(const a of [-1,1])g.ball(0,2.166+1.14*a,0,2.17,.612,7.99,0xefecec,'steel')
+             g.ball(0,2.161,0,2.083,1.354,7.748,0x6aa3ae,'glass')
+             for(let i=-2;i<=2;i++)g.ring(0,2.183,i*2.17,2.11-.093*i*i,.095,0x676862,'bronze',0,0,24)
+          })
+       }
+    }
+ })
 
  // Mix low scrub, dense intermediate trees and a few individually branched
  // specimens. Tree roots follow the same height field as the valley floor.

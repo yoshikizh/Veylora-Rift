@@ -661,7 +661,7 @@ export function build(g){
  function labels(){
     if(mode==='shore')panel(stages[era],'cvEraHint',[
        era===0?period(1):era===1?['cvPower',()=>start('core')]:ride,
-       ...[0,1,2].map(n=>n!==era&&!(era===0&&n===1)&&period(n)),era===2&&['cvPlatform',()=>start('tower')],era===2&&grid,reset])
+       ...[0,1,2].map(n=>n!==era&&!(era===0&&n===1)&&period(n)),era===2&&['cvPlatform',()=>start('tower')],era===2&&grid,['cvEras',()=>g.start('eras',era===2?'harbor':'present'),'KeyT'],reset])
     if(mode==='core')panel('cvPlant','cvScale',[['cvEra2',()=>select(2,true)],['cvShore',()=>select(1,true)],ride])
     if(mode==='tower')panel('cvPlatform','cvDrag',[ride,coast,reset])
     if(mode==='lift')panel('cvLift','cvScale',[[glass?'cvOutside':'cvGlass',hand,'KeyC'],['cvSkip',()=>start('port')],coast])

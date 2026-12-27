@@ -215,3 +215,6 @@ html:not(.handheld) #cv-stick {display:none}
  #civilization.sequence #cv-track input{height:19px}
  #civilization.sequence #cv-note{font-size:11px}
 }
+.cv-grid .w-eras{--hue:#88efc6}
+.w-eras i{background:radial-gradient(circle at 37% 42%,#fffbd3 0 9%,#ffac55 10% 14%,transparent 16%),linear-gradient(175deg,#277e86 21%,#b7efdc 49%,#72d6b5 50%,#105157 69%,#1a4547);box-shadow:0 0 18px #6fefdf33}
+.w-eras i:after{content:"";position:absolute;inset:0 0 0 50%;border-radius:0 22px 22px 0;border-left:1px solid #ecffd8;background:radial-gradient(ellipse 140% 78% at 41% 20%,transparent 51%,#bcfdec 55%,transparent 61%),linear-gradient(165deg,#211c4f,#644887 46%,#fd9568 65%,#183f61 73%)}

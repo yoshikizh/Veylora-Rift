@@ -261,5 +261,54 @@ export function build(g){
     }
  }
  for(const a of [-1,1])for(let i=0;i<21;i++)tree(55*a,0,-121+i*11.8,8+6*rnd(),'oak')
+ // Historical evocation of a smaller parvis with half-timbered houses
+ // and covered stalls. Keep the entrance, three photo spots and aisles open.
+ g.era(1,()=>{
+    for(const sign of [-1,1])for(let j=0;j<9;j++)loc(sign*(33.31+4*cos(j)),0,11.3+9.62*j,-sign*PI*.5,()=>{
+       const y=8.73+3.431*cos(j*2.72)*sign,timber=0x674435
+       box(0,.5*y,0,9.16,y,7.41,j%2?0xdeba8d:0xe1cba3,'plaster')
+       g.patch(2,2,(u,v)=>[(u-.5)*9.161*(1-v),y+3.9*v,3.71,0xffe3aa],'plaster',true)
+       for(const d of [-1,1]){
+          box(2.36*d,y+1.9,0,6.58,.46,8.39,j%2?0x62585b:0x8e513b,'tile',0,0,-.706*d)
+          beam([0,y+3.934,3.788],[4.58*d,y,3.788],.241,.16,timber)
+          box(d*2.17,1.49,3.711,1.43,3,.187,0x503421,'timber')
+          for(let k=3.96;k<y-1.1;k+=2.75){
+             beam([d*.22,k-.94,3.79],[d*4.21,k+1.76,3.79],.156,.211,timber)
+             box(d*2.15,k+.5,3.91,1.18,1.56,.121,night,'glass')
+          }
+       }
+       for(let i=-2;i<=2;i++)box(i*2.191,.5*y,3.753,.23,y,.221,timber,'timber')
+       for(let k=0;k<=y;k+=2.76)box(0,k,3.751,9.211,.192,.233,timber,'timber')
+       box(0,y,3.756,9.3,.35,.262,timber,'timber')
+       for(const d of [-1,1])line([3.413*d,0,7.41],[3.413*d,2.993,7.41],.119,timber,'timber')
+       for(let k=0;k<9;k++)box((k-4)*.854,3.19,5.59,.852,.153,4.39,k%2?0xebd6a2:sign===1?0x983c28:0x456f6c,'linen',0,.153)
+       box(0,.92,6.24,5.46,.32,1.372,0x876342,'timber')
+       for(const d of [-1,1])box(d*2.29,.464,6.241,.152,.946,1.21,0x694b33,'timber')
+    })
+ })
+ g.era(2,()=>{
+    // Vertically planted terraces flank a clear sightline to the rose.
+    for(const sign of [-1,1])for(let j=0;j<8;j++){
+       const x=sign*(79.6+j*3.55),z=65-j*29.71,h=4+Math.round(3+3*cos(j*1.74+sign))
+       for(let k=0;k<h;k++){
+          const a=k*.642+j,dx=3.9*sin(a),dz=2.76*cos(a)
+          cyl(x+dx,10.2*k+5,z+dz,9.23,9.81,10,0x6798b3,'glass',22)
+          cyl(x+dx,10.2*k+9.774,z+dz,13,12.631,1.374,0xf1e8d8,'slab',32)
+          ring(x+dx,10.2*k+10.544,z+dz,11.644,.79,0x689249,'turf')
+          for(let l=0;l<8;l++)line([x+dx+9.381*sin(PI*l/4),10.2*k,z+dz+9.381*cos(PI*l/4)],[x+dx+11.59*sin(PI*l/4),10.2*k+9.63,z+dz+11.59*cos(PI*l/4)],.295,0xb3bdc8,'steel')
+       }
+    }
+    for(const y of [18,24,30]){
+       ring(0,y,-54,75+y*.707,.401,0xe1e7e7,'steel',0,.49*PI,108)
+       ring(0,y+.662,-54,75+y*.707,.103,0xd6af61,'gold',0,.49*PI,108)
+    }
+    for(let j=0;j<9;j++){
+       const a=j*PI*.22222
+       loc(92*sin(a),23.91-2.856*cos(a),92*cos(a)-54,a,()=>{
+          ball(0,0,0,6.47,1.174,1.473,0xe4eee6,'steel')
+          ball(-.816,.6,.331,4.83,1.193,1.231,0x61b6c5,'glass')
+       })
+    }
+ })
  g.birds(2,55,27,29,14)
 }

@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.63** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.64** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
@@ -98,6 +98,8 @@ Choose a chapter in **Cosmic wonders**. Drag to look, scroll or pinch to zoom. P
 **10 · Stellar evolution** (`?experience=evolution`). This 3 min 16 s film is playable. Fly through the nebula with **WASD** or the stick, then drag to orbit, scroll or pinch to zoom. Choose shots **1–8** or scrub the timeline, press **Space** to pause, **T** for 0.25× to 4× playback, **E** to advance and **B** to take a photo. Hide the controls with **H** or the frame icon. Tap or press **H** to restore them. In shot 6, **F** toggles the gravitational wave overlay.
 
 The clocks follow separate subjects. A traces the rise of a sunlike star over billions of years, B follows a massive star through core collapse into a pulsar and C shows a separate black hole pair. The pullback from Earth to the cosmic web uses compressed distances and enlarged markers. The colours, wave amplitude and time scales are illustrative. Background reading includes [NASA on stars](https://science.nasa.gov/universe/stars/), [LIGO on gravitational waves](https://www.ligo.caltech.edu/page/what-are-gw) and [NASA on the cosmic web](https://science.nasa.gov/universe/galaxies/large-scale-structures/).
+
+**11 · Time travel** (`?experience=eras`). Walk the Hainan shore with **WASD** or the stick. Use **1–7** to compare a primeval forest, a sailing village, today’s island, three future civilizations and the overgrown ruins from the same spot. **E** toggles a close-up, including the magnified Dyson transit. **T** starts or stops a tour with 12 seconds per era. **R** returns to the beach, **B** takes a photo. In Earth tours (**V** on Earth), press **T** outdoors at Giza, the Great Wall or Notre-Dame to cycle between today, an imagined past and a possible future. These scenes take artistic liberties with history, biology and scale.
 
 ## Start in the Solar System
 

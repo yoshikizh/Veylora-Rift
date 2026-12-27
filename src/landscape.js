@@ -172,5 +172,5 @@ export function landscape(w){
    for(const resource of owned)resource.dispose()
    owned.clear()
  }
- return {scene,solids,tick,dispose,shore,weather,celestial}
+ return {scene,solids,tick,dispose,shore,weather,celestial,sunDirection:solar.direction}
 }
