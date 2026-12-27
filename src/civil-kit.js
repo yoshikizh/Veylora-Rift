@@ -167,6 +167,18 @@ export function civilKit({renderer,environment,ship,glass,pilot,camera}){
     })
     return mesh(obj,new T.PlaneGeometry(w,h),mat.alloy(0xffffff,.21,.49,{map}),p,rot)
  }
+ // Read the pilot's rest mesh into a separate, head-centred buffer. Never
+ // change the bind pose or take ownership of the hangar's skin/material.
+ function commander(){
+    let head
+    pilot?.traverse(o=>{
+       if(o.isMesh&&o.material?.name==='Skin / commander'&&!head)head=o.geometry.clone()
+    })
+    if(!head)return null
+    head.computeBoundingBox()
+    const origin=head.boundingBox.getCenter(new V())
+    return head.translate(-origin.x,-origin.y,-origin.z)
+ }
  function glint(parent,p,color,size){
     const o=mesh(parent,new T.PlaneGeometry(1,1),new T.ShaderMaterial({
        depthWrite:false,transparent:true,blending:T.AdditiveBlending,
@@ -260,5 +272,5 @@ export function civilKit({renderer,environment,ship,glass,pilot,camera}){
     cleanup.length=0;cache.clear()
  }
  return {...api,renderer,planar,...fabrication({mesh,group,box,rod,hoop,paint,batch,mat}),scene,sky,own,release,noise,mat,paint,glint,mark,group,mesh,place,box,hoop,rod,ball,wire,
-    batch,light,sun,rim,direction,kite,earth,terrain,view,orbit,camera,dispose}
+    batch,light,sun,rim,direction,kite,commander,earth,terrain,view,orbit,camera,dispose}
 }

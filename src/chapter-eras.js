@@ -325,13 +325,16 @@ function archipelago(g,parent,mat){
  }
  g.pack(settlement)
  const beacon=g.place(parent,new g.PointLight(0xffa751,29,8),[-7.56,3.02,-29.7])
- return t=>{
+ return (t,homeward=null)=>{
     for(const [j,boat] of boats.entries()){
        const a=t*.046+j*2
        const x=[-.37,3.633,-9.5+24*Math.sin(a),32*Math.sin(a)][j]
        const z=[-35.83,-30.46,-54.77,-65.88][j]
-       boat.position.set(x,-.217+.093*Math.sin(1.72*t+j),z)
-       boat.rotation.set(.029*Math.sin(1.07*t),[1.16,-.58,1.441,1.221][j]+.116*Math.sin(a),.052*Math.cos(t*1.76+j),'YXZ')
+       // In the epilogue, the red sail turns to follow the signal home.
+       const answer=j===2&&homeward!=null,q=answer?homeward:0
+       boat.position.set(answer?11.6-8.53*q:x,-.217+.093*Math.sin(1.72*t+j),g.lerp(z,-41.25,q))
+       const bearing=answer?-.56+.24*q:[1.16,-.58,1.441,1.221][j]
+       boat.rotation.set(.029*Math.sin(1.07*t),bearing+.116*Math.sin(a),.052*Math.cos(t*1.76+j),'YXZ')
     }
     beacon.intensity=23+4*Math.sin(t*5.1)
  }

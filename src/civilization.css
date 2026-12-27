@@ -218,3 +218,7 @@ html:not(.handheld) #cv-stick {display:none}
 .cv-grid .w-eras{--hue:#88efc6}
 .w-eras i{background:radial-gradient(circle at 37% 42%,#fffbd3 0 9%,#ffac55 10% 14%,transparent 16%),linear-gradient(175deg,#277e86 21%,#b7efdc 49%,#72d6b5 50%,#105157 69%,#1a4547);box-shadow:0 0 18px #6fefdf33}
 .w-eras i:after{content:"";position:absolute;inset:0 0 0 50%;border-radius:0 22px 22px 0;border-left:1px solid #ecffd8;background:radial-gradient(ellipse 140% 78% at 41% 20%,transparent 51%,#bcfdec 55%,transparent 61%),linear-gradient(165deg,#211c4f,#644887 46%,#fd9568 65%,#183f61 73%)}
+.cv-grid .w-origin{--hue:#e7baff}
+.w-origin i{background:radial-gradient(ellipse at 48% 48%,#fffbd1 3%,#ff9768 7%,#35215c 13%,#945eba 26%,#261c514d 52%,transparent 66%);box-shadow:0 0 18px #9c7af233}
+.w-origin i:before,.w-origin i:after{content:"";position:absolute;inset:-7% 16%;border:1px solid #84eff7;border-radius:50%;box-shadow:0 0 6px #7e78fb,inset 0 0 6px #a28ffc;transform:rotate(53deg)}
+.w-origin i:after{transform:rotate(-53deg);border-color:#ffc78c}

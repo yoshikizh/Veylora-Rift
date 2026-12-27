@@ -18,7 +18,7 @@ export function chronicle(g,shots,{frame,select,done}={}){
        [ending?'cvAgain':paused?'cvPlay':'cvHold',play,'Space'],
        [()=>tr('cvRate')+'  ×'+rates[rate],speed,'KeyT'],
        shot.action?.(),['cvShot',picture,'KeyB'],
-       index===shots.length-1?done||g.next||['cvAgain',()=>visit(0),'KeyE']:['cvNextView',()=>visit(index+1),'KeyE']
+       index===shots.length-1?done||(g.next?[...g.next,'KeyE']:['cvAgain',()=>visit(0),'KeyE']):['cvNextView',()=>visit(index+1),'KeyE']
     ],{stations:stops,station:index,visit,stick:!!shot.free,sequence:true,continuous:true,
        range:[position,0,total,.01,at,seek]})
  }
@@ -59,6 +59,13 @@ export function chronicle(g,shots,{frame,select,done}={}){
  seek(0)
  return {
     get time(){return at},get index(){return index},get paused(){return paused},labels,visit,
+    // Replay a cue inside this shot, even from the held final frame.
+    playFrom(offset){
+       if(photo)return
+       paused=false
+       seek(starts[index]+clamp(offset,0,current().length))
+       labels()
+    },
     key(key){
        if(photo)return
        if(key==='BracketLeft')visit(Math.max(0,index-1))

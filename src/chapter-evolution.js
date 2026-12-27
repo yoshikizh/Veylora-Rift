@@ -11,7 +11,7 @@ const fullVertex=`
     coord=uv;
     gl_Position=vec4(position.xy,.999999,1.);
  }`
-function sheet(g,parent,uniforms,body,extra={}){
+export function sheet(g,parent,uniforms,body,extra={}){
  const o=g.mesh(parent,new g.PlaneGeometry(2,2),new g.ShaderMaterial({
     uniforms,depthWrite:false,depthTest:false,vertexShader:fullVertex,
     fragmentShader:'varying vec2 coord;\n'+body,...extra
@@ -65,7 +65,7 @@ export function grains(g,root,count,seed,point,move='',controls={}){
     o.visible=b>.0002
  }}
 }
-function starfield(g,root,n=6200,k=341){
+export function starfield(g,root,n=6200,k=341){
  return grains(g,root,Math.round(n*g.quality.particles),k,(rnd,i)=>{
     const a=tau*rnd(),v=rnd()*2-1,r=Math.sqrt(1-v*v),d=1900+1300*rnd()
     const w=rnd(),z=(.56+.89*rnd())
