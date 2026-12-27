@@ -2,7 +2,7 @@
 // transit, destination sky and lensed accretion disc use normal flight.
 // Dimensions in the same units as the borrowed KITE hull (~14.1 long).
 // -Z is forward. The open hangar deck lies between two armoured chines.
-function convoy(g){
+export function convoy(g,escortsOnly=false){
  const {group,scene,box,rod,wire,glint,mark,mat:m,hoop,pack,loft,turned,beam,stamp,tau}=g
  const squad=group(scene),ships=[],wings=[]
  squad.name='Expedition fleet'
@@ -230,7 +230,7 @@ function convoy(g){
     rod(body,m.steel,[0,0,197],[0,0,211],6.6,6.41,20)
     return pack(body)
  }
- const hull=flagship(true),cruiser=flagship(false)
+ const hull=!escortsOnly&&flagship(true),cruiser=!escortsOnly&&flagship(false)
  // Smaller line ships are still at least four pilot hulls long. Two
  // staggered squadrons use shared geometry at every range.
  function escort(long){
@@ -265,7 +265,7 @@ function convoy(g){
     }
     wings.push(formation)
  }
- const layout=[[-106,5,-329,1],[114,-21,-407,.741],[-185,84,-856,.573],[208,70,-795,.61]]
+ const layout=escortsOnly?[]:[[-106,5,-329,1],[114,-21,-407,.741],[-185,84,-856,.573],[208,70,-795,.61]]
  for(const [j,[x,y,z,k]] of layout.entries()){
     const ship=group(squad),main=(j?cruiser:hull).clone(),jets=[]
     main.scale.setScalar(k);ship.add(main)
@@ -284,7 +284,7 @@ function convoy(g){
     jets.push(wake(ship,0,0,216*k,5.93*k))
     ships.push({ship,jets,x,y,z})
  }
- return {squad,lead:ships[0].ship,move(t,f,thrust,run,gate=false){
+ return {squad,lead:ships[0]?.ship,move(t,f,thrust,run,gate=false){
     drive.uniforms.time.value=t;drive.uniforms.thrust.value=thrust
     const shift=gate?280:0
     for(const [j,{ship,jets,x,y,z}] of ships.entries()){
@@ -462,7 +462,7 @@ export function build(g){
  const command=[ 'cvTransitNow',()=>set('passage') ]
  function formationKey(){return [delta?'cvFormB':'cvFormA',()=>{delta=!delta;labels()},'KeyG']}
  function labels(){
-    if(mode==='earth')panel('cvFleet','cvDrag',[['cvCast',()=>set('depart')],formationKey(),hullView(),['cvFrame',look.home,'KeyR']])
+    if(mode==='earth')panel('cvFleet','cvDrag',[['cvCast',()=>set('depart')],['cvEmbark',()=>g.start('carrier'),'KeyE'],formationKey(),hullView(),['cvFrame',look.home,'KeyR']])
     if(mode==='depart')panel('cvStarsSub','cvScale',[skip(()=>set('gate'))])
     if(mode==='gate')panel('cvRing','cvScale',[['cvAlign',()=>set('sync')],formationKey()])
     if(mode==='sync')panel('cvStep','cvScale',[skip(()=>set('aligned'))])

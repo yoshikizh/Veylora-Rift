@@ -99,3 +99,37 @@ html:not(.handheld) #cv-stick {display:none}
  #cv-stick {top:34%;width:78px}
  #cv-film {padding:16dvh 5vw 32dvh}
 }
+.cv-grid .w-carrier{--hue:#ffb565}
+.w-carrier i{background:radial-gradient(ellipse at 38% 45%,#aafcff 0 4%,transparent 6%),linear-gradient(124deg,#819fab,#eafaec 46%,#788b9e 48% 56%,#e8894d 57% 62%,#bcdbe3 63%);border-radius:0;clip-path:polygon(0 58%,33% 33%,54% 34%,69% 19%,99% 26%,90% 43%,98% 62%,66% 69%,36% 61%,10% 69%);transform:rotate(-13deg) scale(1.4)}
+#cv-stops {position:absolute;z-index:4;top:max(calc(var(--pad)*.82),env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:3px;background:linear-gradient(120deg,#061628ed,#0a1c2cda);border:1px solid #c4eaff47;box-shadow:0 3px 20px #02091442;backdrop-filter:blur(10px);padding:4px;border-radius:24px;max-width:42vw;pointer-events:auto}
+#cv-stops button {border-radius:19px;font-size:13px;line-height:1.18;font-weight:600;min-height:37px;height:auto;gap:6px;padding:6px 13px;white-space:normal;cursor:pointer;color:#cae2ed;min-width:0}
+#cv-stops kbd {font:600 12px monospace;opacity:.82}
+#cv-stops button[aria-current] {background:#bdf4f4;color:#062331}
+#cv-stops button:hover:not([aria-current]) {background:#18415d}
+#cv-stops button:focus-visible {outline:2px solid #ffb274;outline-offset:1px}
+#civilization.roaming #cv-heading {max-width:25vw}
+#civilization.roaming #cv-title {font-size:clamp(18px,1.65vw,25px)}
+#civilization.roaming #cv-topic {display:none}
+#civilization.roaming #cv-caption {text-wrap:balance}
+#civilization.roaming #cv-note {font-size:13px}
+.handheld #cv-stops kbd {display:none}
+@media(max-width:1080px) {
+ #cv-stops {position:relative;align-self:center;left:auto;top:auto;transform:none;margin:10px auto auto;max-width:94vw;flex-shrink:0}
+ #civilization.roaming #cv-heading {max-width:54vw}
+ #civilization.roaming #cv-title {font-size:17px}
+}
+@media(max-width:650px),(max-height:530px){
+ #cv-stops {padding:3px;margin-top:6px;gap:2px}
+ #cv-stops button {font-size:12px;min-height:36px;padding:5px 11px;overflow-wrap:anywhere}
+ .roaming #cv-stick {top:43%}
+ #civilization.roaming #cv-note {font-size:11px}
+ #civilization.roaming #cv-footer {gap:5px}
+}
+@media(max-height:455px) and (min-width:551px){
+ #cv-stops {position:absolute;top:5px;max-width:42vw}
+ #cv-stops button {font-size:11px;min-height:32px;padding-inline:7px}
+ #civilization.roaming #cv-heading {max-width:26vw}
+ #civilization.roaming #cv-title {font-size:14px}
+ #civilization.roaming #cv-n {display:none}
+ #civilization.roaming #cv-readout {display:none}
+}

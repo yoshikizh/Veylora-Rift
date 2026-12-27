@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.59** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.60** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
@@ -88,6 +88,8 @@ Choose a chapter in **Cosmic wonders**. Drag to look, scroll or pinch to zoom. P
 **05 · Interstellar civilization** (`?experience=interstellar`). Four capital ships and 32 escorts assemble above Earth. Press **C** to fly past the flagship's engines and hangar in KITE-07. The flagship is about 33 times the length of your ship. Press **C** again for the wide view. Use **G** to change formation. After departure, align the rings and stabilize the gateway for the crossing to Sirius. Fly freely or visit Nadir's polar collectors. The speculative particle beams react to a power connection. Return through the gate, or join the black hole flight.
 
 **06 · Beyond three dimensions** (`?experience=higher`). View a rotating tesseract as a projected wireframe or a 3D cross-section. Vary **W** with **Q/E** or the slider. Match each gate to open a path through the ruins. Walk manually or let the guide cross. Compare three alternative Earths at the same shoreline. The finale uses a confirmed photo if you have one. The civilizations and timelines are science fiction.
+
+**07 · Inside the flagship** (`?experience=carrier`). Board Meridian 01 from the departure fleet with **E** or open this chapter directly. Walk with **WASD** or the stick, drag to look and hold **Shift** to run. Follow the amber arrows through the automatic doors, or select a stop with **1–3**. Press **E** to launch or recall KITE-07 in the hangar, change reactor power in engineering, or switch the escort formation on the bridge. **B** frames a clean photo for saving. **C** on the bridge returns to the fleet.
 
 ## Start in the Solar System
 

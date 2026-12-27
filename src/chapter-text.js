@@ -1,5 +1,15 @@
 // Same language order as i18n.js. Only interface text, never baked artwork.
 export const chapterText={
+ cvCarrier: ["Inside the flagship","星間母艦の内部","星际母舰内部漫游","星際母艦內部漫遊","Dentro de la nave nodriza","À bord du vaisseau mère","Im Mutterschiff","Dentro da nave-mãe","성간 모함 내부","Внутри флагмана"],
+ cvCarrierSub: ["Meridian 01 · Three decks","メリディアン01・3区画","子午线 01 · 三舱连通","子午線 01 · 三艙相通","Meridian 01 · Tres zonas","Méridien 01 · Trois zones","Meridian 01 · Drei Bereiche","Meridian 01 · Três setores","메리디언 01 · 세 구역","Меридиан 01 · Три отсека"],
+ cvEmbark: ["Board flagship","母艦に乗る","登上母舰","登上母艦","Subir a bordo","Monter à bord","An Bord","Embarcar","모함 탑승","На борт"],
+ cvBay: ["Hangar","格納庫","机库","機庫","Hangar","Hangar","Hangar","Hangar","격납고","Ангар"],
+ cvCore: ["Reactor","動力炉","反应堆舱","反應爐艙","Reactor","Réacteur","Reaktor","Reator","반응로","Реактор"],
+ cvBridge: ["Bridge","艦橋","舰桥","艦橋","Puente","Passerelle","Brücke","Ponte","함교","Мостик"],
+ cvSortie: ["Launch KITE-07","KITE-07 発進","放飞星鸢号","放飛星鳶號","Lanzar KITE-07","Lancer KITE-07","KITE-07 starten","Lançar KITE-07","KITE-07 출격","Запустить KITE-07"],
+ cvRecall: ["Recall KITE-07","KITE-07 帰還","召回星鸢号","召回星鳶號","Traer KITE-07","Rappeler KITE-07","KITE-07 zurückrufen","Chamar KITE-07","KITE-07 귀환","Вернуть KITE-07"],
+ cvFlux: ["Boost the core","炉出力を上げる","提高反应堆功率","提高反應爐功率","Aumentar potencia","Augmenter la puissance","Leistung erhöhen","Elevar potência","출력 높이기","Повысить мощность"],
+ cvIdle: ["Reduce power","炉出力を絞る","降低功率","降低功率","Reducir potencia","Réduire la puissance","Leistung senken","Reduzir potência","출력 낮추기","Снизить мощность"],
  cvTitle: ["Civilization journeys","文明の旅","文明漫游","文明漫遊","Viajes de civilización","Voyages de civilisation","Reisen der Zivilisation","Jornadas da civilização","문명 여행","Пути цивилизации"],
  cvHome: ["Looking back at Earth","地球を振り返る","回望地球","回望地球","Mirar la Tierra","Regards sur la Terre","Blick zur Erde","Olhando para a Terra","지구를 돌아보며","Взгляд на Землю"],
  cvHomeSub: ["Dawn Station · Jiajing","曙光ステーション・加井島","曙光站 · 加井岛","曙光站 · 加井島","Estación Alba · Jiajing","Station Aube · Jiajing","Station Dawn · Jiajing","Estação Aurora · Jiajing","새벽 기지 · 자징섬","Станция «Рассвет» · Цзяцзин"],

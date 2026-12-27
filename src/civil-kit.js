@@ -29,7 +29,8 @@ const api={V,up,tau,clamp,lerp,s,damp,seeded,quality,field,luminary,dock,sampleH
  TorusGeometry:T.TorusGeometry,CylinderGeometry:T.CylinderGeometry,PlaneGeometry:T.PlaneGeometry,
  BoxGeometry:T.BoxGeometry,Shape:T.Shape,ExtrudeGeometry:T.ExtrudeGeometry,
  TubeGeometry:T.TubeGeometry,Curve:T.CatmullRomCurve3,LatheGeometry:T.LatheGeometry,
- RingGeometry:T.RingGeometry,mergeGeometries}
+ RingGeometry:T.RingGeometry,CircleGeometry:T.CircleGeometry,
+ RepeatWrapping:T.RepeatWrapping,mergeGeometries}
 
 function place(parent,obj,p=[0,0,0],rot){
  obj.position.copy(vec(p))

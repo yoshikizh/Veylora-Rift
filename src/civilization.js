@@ -3,6 +3,7 @@ import {bindUI,tr,onLanguageChange} from './i18n.js'
 import {recipeLoader} from './earth-travel.js'
 import {chapters,chapterIndex} from './chapters.js'
 import {civilKit} from './civil-kit.js'
+import {roam} from './roaming.js'
 import {readFrame,transmit,photograph,saveImage} from './downlink.js'
 
 const {clamp}=MathUtils
@@ -89,6 +90,7 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
         <button id="cv-out" data-label="cvClose" data-tip="cvClose" data-shortcut="Esc">×</button>
       </div>
     </div>
+    <nav id="cv-stops" hidden></nav>
     <div id="cv-lens" hidden><i></i></div>
     <div id="cv-film" hidden></div>
     <div id="cv-stick" data-label="cvStick" role="img" hidden><i></i></div>
@@ -105,7 +107,7 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
  document.getElementById('flight').append(quick)
  const input=controller(dialog)
  const camera=new PerspectiveCamera(48,1,.036,24000)
- const row=$('row'),film=$('film'),track=$('track'),slider=track.lastElementChild
+ const row=$('row'),film=$('film'),track=$('track'),slider=track.lastElementChild,stops=$('stops')
  let current=null,kit,show,clock=0,pending,actions=[],context='',session,caption,fade=0
  let gain=.6,shore=0,engine=.14,quiet=false
  const label=v=>!v?'':typeof v==='function'?v():tr(v)
@@ -124,6 +126,9 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
     $('topic').textContent=label(caption.title)
     $('note').textContent=label(caption.hint)
     if(caption.range)track.firstElementChild.textContent=label(caption.range[0])
+    for(const [i,button] of [...stops.children].entries()){
+       button.lastElementChild.textContent=label(caption.stations[i][0])
+    }
     for(const [i,button] of [...row.children].entries()){
        button.firstElementChild.textContent=label(actions[i][0])
     }
@@ -151,7 +156,18 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
        btn.onclick=()=>{$('heading').focus();act(i)}
        row.append(btn)
     }
-    const {photos=[],stick,range,lens}=options
+    const {photos=[],stick,range,lens,stations=[],station,visit}=options
+    stops.hidden=!stations.length
+    stops.replaceChildren()
+    dialog.classList.toggle('roaming',!!stations.length)
+    for(let i=0;i<stations.length;i++){
+       const btn=document.createElement('button'),key=document.createElement('kbd')
+       key.textContent=i+1
+       btn.append(key,document.createElement('span'))
+       if(i===station)btn.setAttribute('aria-current','location')
+       btn.onclick=()=>{if(!pending){$('heading').focus();visit(i)}}
+       stops.append(btn)
+    }
     $('lens').hidden=!lens;$('stick').hidden=!stick
     $('readout').textContent=''
     film.replaceChildren();film.hidden=!photos.length
@@ -165,10 +181,13 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
        const [,min,max,step,value,change]=range
        Object.assign(slider,{min,max,step,value});slider.oninput=()=>change(+slider.value)
     }else slider.oninput=null
-    input.flush();recolor()
+    // Walking through a doorway can change the action without releasing W or the stick.
+    if(!options.continuous)input.flush()
+    recolor()
  }
  function stop(){
-    current=null;session=null;show=null;pending=null;input.flush();film.replaceChildren()
+    current=null;session=null;show=null;pending=null;caption=null;actions=[]
+    input.flush();film.replaceChildren();stops.replaceChildren();row.replaceChildren();slider.oninput=null
     kit?.dispose();kit=null
     audio.level(false)
  }
@@ -210,7 +229,7 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
           if(token!==session)return
        }
        kit=civilKit({renderer,environment,ship,pilot,glass,camera})
-       show=file.build({...kit,library,entry,look:input.look,readFrame,transmit,saveImage,panel,tr,
+       show=file.build({...kit,library,entry,roam,look:input.look,readFrame,transmit,saveImage,panel,tr,
           cue:name=>audio.cue(name),flash:(v=.72,tint='')=>{fade=v;$('veil').style.background=tint},ambience,close,start,go,pushPhoto,
           next:next?['cvContinue',()=>start(next[0])]:null,
           replay:['cvAgain',()=>start(id)],exit:['cvClose',close],
@@ -254,6 +273,9 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
     if(e.repeat)return
     if(e.code==='KeyM')toggle()
     else if(e.code==='Enter')act(0)
+    else if(caption.visit&&/^Digit[1-9]$/.test(e.code)&&stops.children[Number(e.code[5])-1]){
+       if(!pending)caption.visit(Number(e.code[5])-1)
+    }
     else{
        const idx=actions.findIndex(a=>a[2]===e.code)
        if(idx!==-1)act(idx)

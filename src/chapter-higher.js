@@ -315,7 +315,7 @@ export function build(g){
        ['cvEpilogue',()=>enter('final')],geometry,['cvFrame',look.home,'KeyR']])
     if(mode==='final')panel('cvEpilogue',data?'cvEcho':'cvAwait',[
        ['cvFinish',()=>g.start('homecoming',data?'screen':'dock')],
-       data&&['cvSave',()=>g.saveImage(data.image,'Earth')],portal,g.exit],
+       data&&['cvSave',()=>g.saveImage(data.image,'Earth')],portal,g.next,g.exit],
        {photos:data?[[data.image,'cvEpilogue']]:[]})
  }
  function enter(m){
