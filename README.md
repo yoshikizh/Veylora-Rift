@@ -2,11 +2,23 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.58** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.59** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
 **[Download ZIP](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip)** · [Save the standalone HTML](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html) · [Build from source](#build-from-source) · [Licenses](#licenses)
+
+## From Earth to Nadir
+
+**[▶ Watch the six civilization chapters · 0:55 · 1080p](media/civilization.mp4?raw=true)** · [Flagship flyby in full resolution](media/civilization.jpg)
+
+[![KITE-07 flies alongside the flagship, a space elevator rises from the ocean, and a wormhole leads to Nadir](media/civilization-preview.webp)](media/civilization.mp4?raw=true)
+
+Ride the space elevator at **0:09**, look back at Earth from the Moon at **0:23**, then watch a single mirror become part of a Dyson swarm at **0:27**. At **0:35**, cross the gate to Sirius and visit the collectors above Nadir.
+
+To fly the opening shot, choose **Cosmic wonders → Interstellar civilization** and press **C**. The flagship is about 33 times as long as KITE-07.
+
+*Captured in v0.1.58 with the HUD hidden and in-game audio. Selected sequences are sped up.*
 
 ## Flight footage
 

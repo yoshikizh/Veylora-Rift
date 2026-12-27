@@ -2,11 +2,23 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.58**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
+**开发版 v0.1.59**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
 
 从地球附近驾驶星鸢号出发。近看太阳边缘升起的日珥，穿行土星环的冰岩，再穿过球形虫洞，飞向蓝白色的天狼星。在这个虚构的天狼星系中，你可以探索六处地表，潜入两颗气态行星的风暴，或挑战黑洞「寂渊」。
 
 **[下载可运行版 ZIP](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip)** · [下载单文件 HTML](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html) · [从源码构建](#从源码构建) · [使用许可](#使用许可)
+
+## 从地球到寂渊
+
+**[▶ 文明漫游六章实机短片 · 0:55 · 1080p](media/civilization.mp4?raw=true)** · [旗舰伴飞高清截图](media/civilization.jpg)
+
+[![星鸢号沿旗舰舷侧飞行，太空电梯从海面升入轨道，飞船穿过虫洞抵达寂渊](media/civilization-preview.webp)](media/civilization.mp4?raw=true)
+
+**0:09** 搭乘海上太空电梯，**0:23** 从月面回望地球，**0:27** 镜头从一面集光镜拉远，戴森群渐渐显露全貌。**0:35** 穿过星门飞向天狼星，近看黑洞「寂渊」两极的采集站。
+
+想亲自飞一遍开场镜头，打开 **宇宙奇观 → 星际文明**，按 **C** 进入旗舰伴飞。旗舰全长约为星鸢号的 33 倍。
+
+*画面录自 v0.1.58，隐藏了操作界面，保留游戏原声，部分过程做了加速。*
 
 ## 实机演示
 
