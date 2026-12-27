@@ -2,15 +2,34 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-**开发版 v0.1.65**　·　Three.js / WebGL 2　·　双星系飞行　·　466 处可步行的着陆区
+**开发版 v0.1.66** · Three.js / WebGL 2 · 2 个星系 · 466 处着陆区 · 12 章文明漫游
 
-从地球附近驾驶星鸢号出发。近看太阳边缘升起的日珥，穿行土星环的冰岩，再穿过球形虫洞，飞向蓝白色的天狼星。在这个虚构的天狼星系中，你可以探索六处地表，潜入两颗气态行星的风暴，或挑战黑洞「寂渊」。
+海南小岛的港灯亮了。是谁发来的信号？驾驶星鸢号从地球飞往天狼星，登上星际母舰，再回到同一片海岸，看看七个时代的海南。游戏免费开源，浏览器即可运行。
 
-**[下载可运行版 ZIP](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip)** · [下载单文件 HTML](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html) · [从源码构建](#从源码构建) · [使用许可](#使用许可)
+**[下载单文件 HTML](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html)** · [下载 ZIP](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip) · [起飞前](#起飞前) · [操控速查](#操控速查) · [从源码构建](#从源码构建) · [使用许可](#使用许可)
+
+## 最后的信号
+
+**[▶ 观看第 07–12 章实机短片 · 1:00 · 1080p](media/last-signal.mp4?raw=true)** · [高维观察者与地球 · 高清原图](media/last-signal.jpg)
+
+[![高维观察者凝视地球，火箭升空，双黑洞旋转并合。点击观看一分钟实机短片。](media/last-signal-preview.webp)](media/last-signal.mp4?raw=true)
+
+*画面录自 v0.1.65，已隐藏界面，保留游戏原声。部分片段加速，片中有强光闪烁。*
+
+**亲自体验片中场景**　将单文件另存为 `index.html`，双击即可离线游玩。从联合展示或暂停菜单打开**宇宙奇观**，可直接进入任意章节。
+
+| 片中时间 | 章节 | 操作 |
+| --- | --- | --- |
+| 0:03 | 11 · 文明与时间旅行 | 按 **1–7** 原地切换时代。切到第五个时代，按 **E** 近看戴森群凌日。 |
+| 0:15 | 09 · 海底与地下世界 | 按 **R** 发出声呐脉冲，再按 **E** 沿海沟下潜。 |
+| 0:22 | 08 · 未来地球与太空港 | 乘磁轨列车，或按 **3** 直达发射台。按 **E** 发射，按 **C** 切换跟拍和地面视角。 |
+| 0:28 | 07 · 星际母舰内部漫游 | 在机库按 **E** 放飞星鸢号，穿过反应堆舱走上舰桥。 |
+| 0:35 | 10 · 恒星演化与宇宙奇观 | 观看恒星坍缩，再按 **6** 看双黑洞并合。按 **F** 切换引力波网格。 |
+| 0:52 | 12 · 高维文明终章 | 第二幕按 **F** 选择地球时间线。到第六幕，留意港灯如何回应你的信号。 |
 
 ## 从地球到寂渊
 
-**[▶ 文明漫游六章实机短片 · 0:55 · 1080p](media/civilization.mp4?raw=true)** · [旗舰伴飞高清截图](media/civilization.jpg)
+**[▶ 观看第 01–06 章实机短片 · 0:55 · 1080p](media/civilization.mp4?raw=true)** · [旗舰伴飞高清截图](media/civilization.jpg)
 
 [![星鸢号沿旗舰舷侧飞行，太空电梯从海面升入轨道，飞船穿过虫洞抵达寂渊](media/civilization-preview.webp)](media/civilization.mp4?raw=true)
 
@@ -51,6 +70,8 @@
 | [![星鸢号在潮汐海岸上方点燃降落推进器](media/tidal-landing.jpg)](media/tidal-landing.jpg) | [![飞行员在极光下穿过冰晶，远处是沧澜星](media/frost-moon.jpg)](media/frost-moon.jpg) | [![从驾驶舱内望向航标和曙光站中央的圆环](media/dawn-station.jpg)](media/dawn-station.jpg) |
 
 ## 起飞前
+
+从地球附近驾驶星鸢号出发。近看太阳边缘升起的日珥，穿行土星环的冰岩，再穿过球形虫洞，飞向蓝白色的天狼星。在这个虚构的天狼星系中，你可以探索六处地表，潜入两颗气态行星的风暴，或挑战黑洞「寂渊」。
 
 1. 下载 ZIP 并解压，双击 **index.html**。也可以将单文件链接另存为 `index.html` 后打开。模型、纹理、动画和程序都在网页里，运行时无需联网或启动本地服务。
 2. 电脑端建议使用近期版本的 Chrome 或 Edge，开启图形加速。首次打开需要解压模型。按 **F** 切换全屏，**M** 开关飞行音效，**P** 暂停。
@@ -274,6 +295,9 @@ npm run build
 | 地形采样与可选生成工具 | [src/earth-elevations.js](src/earth-elevations.js) · [src/earth-relief.js](src/earth-relief.js) · [tools/terrain.mjs](tools/terrain.mjs) |
 | 景点细节、材质与水面 | [src/earth-details.js](src/earth-details.js) · [src/earth-craft.js](src/earth-craft.js) · [src/earth-ornament.js](src/earth-ornament.js) · [src/earth-surfaces.js](src/earth-surfaces.js) · [src/earth-water.js](src/earth-water.js) · [src/earth-garden.js](src/earth-garden.js) · [src/earth-fauna.js](src/earth-fauna.js) · [src/earth-coats.js](src/earth-coats.js) |
 | 海浪、倒影与脚印 | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
+| 章节菜单、步行与播放控制 | [src/chapters.js](src/chapters.js) · [src/roaming.js](src/roaming.js) · [src/chronicle.js](src/chronicle.js) |
+| 母舰、太空港与海底 | [src/chapter-carrier.js](src/chapter-carrier.js) · [src/chapter-skyport.js](src/chapter-skyport.js) · [src/chapter-depths.js](src/chapter-depths.js) |
+| 恒星、时间旅行与终章 | [src/chapter-evolution.js](src/chapter-evolution.js) · [src/chapter-eras.js](src/chapter-eras.js) · [src/chapter-origin.js](src/chapter-origin.js) |
 | 提取素材和打包 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
 构建工具把游戏主程序和 Three.js 合并到一个普通脚本中，支持浏览器直接从磁盘运行。101 份运行素材只在 HTML 中存储一次。打包时用 Meshoptimizer 压缩三角形索引，量化顶点位置、法线和 UV，再对 GLB 做 gzip 压缩。骨骼权重和动画轨道保留原始数值。网页自带 `EXT_meshopt_compression` 解码器，离线可用。[截图和演示视频](media/) 与游戏单页分开存放。发布包不含 Blender 制作工程。

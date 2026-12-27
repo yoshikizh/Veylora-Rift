@@ -2,15 +2,34 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.65** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.66** · Three.js / WebGL 2 · 2 star systems · 466 landing sites · 12 chapters
 
-Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
+A lamp flashes in a harbour off Hainan. Who sent the signal? Fly KITE-07 from Earth to Sirius, walk the decks of a flagship and revisit the same island across seven eras in this free, open-source browser game.
 
-**[Download ZIP](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip)** · [Save the standalone HTML](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html) · [Build from source](#build-from-source) · [Licenses](#licenses)
+**[Save the standalone HTML](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html)** · [Download ZIP](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip) · [First flight](#first-flight) · [Controls](#controls) · [Build from source](#build-from-source) · [Licenses](#licenses)
+
+## The Last Signal
+
+**[▶ Watch chapters 07–12 • 1:00 • 1080p](media/last-signal.mp4?raw=true)** · [The observer above Earth • Full-resolution still](media/last-signal.jpg)
+
+[![A figure watches Earth, a rocket lifts off and two black holes spiral together. Open the one-minute gameplay trailer.](media/last-signal-preview.webp)](media/last-signal.mp4?raw=true)
+
+*Recorded in v0.1.65 with the HUD hidden and the original game audio. Some sequences are accelerated. The film includes bright flashes.*
+
+**Play a scene.** Save the HTML as `index.html` and double-click it to play offline. Open **Cosmic wonders** from Overview or the pause menu. You can start with any chapter.
+
+| Film | Chapter | Try it yourself |
+| --- | --- | --- |
+| 0:03 | 11 · Time travel | Press **1–7** to change eras without moving. Press **E** to see the Dyson swarm cross the Sun in era 5. |
+| 0:15 | 09 · Ocean & underworld | Send a sonar pulse with **R**, then press **E** to follow the trench. |
+| 0:22 | 08 · Future Earth & spaceport | Ride the maglev or press **3** to go to the pad. Press **E** to launch and **C** to switch cameras. |
+| 0:28 | 07 · Inside the flagship | Press **E** to launch KITE-07 from the hangar. Walk through engineering to the bridge. |
+| 0:35 | 10 · Stellar evolution | Watch a star collapse, then select shot **6** to see two black holes merge. **F** toggles the wave grid. |
+| 0:52 | 12 · The last signal | In scene **2**, press **F** to choose an Earth. Watch for your signal in the harbour in scene **6**. |
 
 ## From Earth to Nadir
 
-**[▶ Watch the six civilization chapters · 0:55 · 1080p](media/civilization.mp4?raw=true)** · [Flagship flyby in full resolution](media/civilization.jpg)
+**[▶ Watch chapters 01–06 · 0:55 · 1080p](media/civilization.mp4?raw=true)** · [Flagship flyby in full resolution](media/civilization.jpg)
 
 [![KITE-07 flies alongside the flagship, a space elevator rises from the ocean, and a wormhole leads to Nadir](media/civilization-preview.webp)](media/civilization.mp4?raw=true)
 
@@ -51,6 +70,8 @@ In the Nadir flight, the ship crosses the event horizon at **0:26**. The final 1
 | [![KITE-07 firing its landing jets over the beach on Canglan](media/tidal-landing.jpg)](media/tidal-landing.jpg) | [![An astronaut running between ice crystals under the aurora on Frost Moon](media/frost-moon.jpg)](media/frost-moon.jpg) | [![The approach gates and Dawn Station through the cockpit canopy](media/dawn-station.jpg)](media/dawn-station.jpg) |
 
 ## First flight
+
+Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
 1. Extract the ZIP and double-click **index.html**. You can also save the standalone link as `index.html`. The game runs offline in a recent desktop version of Chrome or Edge with graphics acceleration enabled. Give the models a moment to unpack.
 2. English is the default. The globe menu at the top right also offers Japanese, Simplified and Traditional Chinese, Spanish, French, German, Brazilian Portuguese, Korean and Russian. You can switch during play. The browser remembers your choice when local storage is available.
@@ -274,6 +295,9 @@ Keep the downloaded `index.html` until the first asset extraction. Both `npm tes
 | Terrain data and optional grid generator | [src/earth-elevations.js](src/earth-elevations.js) · [src/earth-relief.js](src/earth-relief.js) · [tools/terrain.mjs](tools/terrain.mjs) |
 | Atlas geometry, surfaces and water | [src/earth-details.js](src/earth-details.js) · [src/earth-craft.js](src/earth-craft.js) · [src/earth-ornament.js](src/earth-ornament.js) · [src/earth-surfaces.js](src/earth-surfaces.js) · [src/earth-water.js](src/earth-water.js) · [src/earth-garden.js](src/earth-garden.js) · [src/earth-fauna.js](src/earth-fauna.js) · [src/earth-coats.js](src/earth-coats.js) |
 | Waves, reflections and footprints | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
+| Chapter menu, walking and playback | [src/chapters.js](src/chapters.js) · [src/roaming.js](src/roaming.js) · [src/chronicle.js](src/chronicle.js) |
+| Flagship, spaceport and deep ocean | [src/chapter-carrier.js](src/chapter-carrier.js) · [src/chapter-skyport.js](src/chapter-skyport.js) · [src/chapter-depths.js](src/chapter-depths.js) |
+| Stars, time travel and the finale | [src/chapter-evolution.js](src/chapter-evolution.js) · [src/chapter-eras.js](src/chapter-eras.js) · [src/chapter-origin.js](src/chapter-origin.js) |
 | Asset extraction and packaging | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
 The build bundles the core game and Three.js into a script that runs directly from disk. The HTML stores each of the 101 assets once. Meshoptimizer compresses the triangle indices and quantizes vertex positions, normals and UVs before gzip compression. The bone weights and animation tracks retain their original values. The `EXT_meshopt_compression` decoder runs offline. The [screenshots and recordings](media/) are separate from the game. The original Blender project files are excluded.

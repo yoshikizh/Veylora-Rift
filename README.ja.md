@@ -2,15 +2,34 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-**開発版 v0.1.65** · Three.js / WebGL 2 · 2 つの恒星系と 466 か所の着陸地点
+**開発版 v0.1.66** · Three.js / WebGL 2 · 2 つの恒星系 · 466 か所の着陸地点 · 全 12 章
 
-地球の近くから KITE-07 で出発します。太陽の縁に立ち上るプロミネンスを観察し、土星の環で氷塊の間を抜けたら、球状のワームホールを通って青白いシリウスへ。架空のシリウス星系では、6 つの天体に着陸し、2 つの巨大ガス惑星の嵐やブラックホール「寂淵」に飛び込めます。
+海南島沖の小さな港に、灯りがともります。信号を送ったのは誰でしょう。KITE-07 で地球からシリウスへ飛び、星間母艦の艦内を歩き、七つの時代にわたって同じ海岸を訪ねる、無料のオープンソース・ブラウザーゲームです。
 
-**[ZIP をダウンロード](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip)** · [単体版 HTML を保存](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html) · [ソースからビルド](#ソースからビルド) · [ライセンス](#ライセンス)
+**[単体版 HTML を保存](https://raw.githubusercontent.com/yoshikizh/Veylora-Rift/main/index.html)** · [ZIP をダウンロード](https://github.com/yoshikizh/Veylora-Rift/archive/refs/heads/main.zip) · [はじめてのフライト](#はじめてのフライト) · [操作早見表](#操作早見表) · [ソースからビルド](#ソースからビルド) · [ライセンス](#ライセンス)
+
+## 最後の信号
+
+**[▶ 第 7〜12 章のプレイ映像を見る · 1:00 · 1080p](media/last-signal.mp4?raw=true)** · [地球を見守る観測者の高解像度画像](media/last-signal.jpg)
+
+[![地球を見つめる観測者、ロケットの打ち上げ、連星ブラックホールの合体。クリックすると 1 分間のプレイ映像が開きます。](media/last-signal-preview.webp)](media/last-signal.mp4?raw=true)
+
+*v0.1.65 で操作表示を隠し、ゲーム内の音声とともに収録しました。一部に早送りと強い光の点滅があります。*
+
+**映像の場面を体験する**　単体版を `index.html` として保存し、ダブルクリックするとオフラインで遊べます。全体表示または一時停止メニューの **「宇宙の絶景」** から好きな章を選んでください。
+
+| 映像 | 章 | 操作 |
+| --- | --- | --- |
+| 0:03 | 11 · 時間旅行 | **1–7** で同じ場所の時代を切り替えます。5 番目の時代に **E** を押すと、ダイソンスウォームが太陽を横切る様子を拡大できます。 |
+| 0:15 | 09 · 海底と地下世界 | **R** でソナーを打ち、**E** で海溝に沿って潜ります。 |
+| 0:22 | 08 · 未来の地球と宇宙港 | リニアに乗るか、**3** で発射台へ。**E** で打ち上げ、**C** で地上と追尾のカメラを切り替えます。 |
+| 0:28 | 07 · 星間母艦の内部 | 格納庫で **E** を押して KITE-07 を発進させ、炉心区画を抜けて艦橋まで歩きます。 |
+| 0:35 | 10 · 恒星の進化と宇宙の絶景 | 恒星の崩壊を見たら、**6** で連星ブラックホールの合体へ。**F** で重力波の格子を表示できます。 |
+| 0:52 | 12 · 最後の信号 | 第 2 場面で **F** を押して地球を選びます。第 6 場面では、信号に応える港の灯に注目してください。 |
 
 ## 地球から寂淵へ
 
-**[▶ 文明の旅・全6章のプレイ映像 · 0:55 · 1080p](media/civilization.mp4?raw=true)** · [旗艦に並走する場面を高解像度で見る](media/civilization.jpg)
+**[▶ 第 1〜6 章のプレイ映像を見る · 0:55 · 1080p](media/civilization.mp4?raw=true)** · [旗艦に並走する場面を高解像度で見る](media/civilization.jpg)
 
 [![旗艦のそばを飛ぶ KITE-07、海上から昇る宇宙エレベーター、ワームホールの先にある寂淵](media/civilization-preview.webp)](media/civilization.mp4?raw=true)
 
@@ -51,6 +70,8 @@
 | [![砂浜の上で着陸用スラスターを噴射する KITE-07](media/tidal-landing.jpg)](media/tidal-landing.jpg) | [![オーロラの下、氷の結晶の間を駆ける宇宙飛行士](media/frost-moon.jpg)](media/frost-moon.jpg) | [![コックピットから見た航路のゲートと宇宙ステーションのリング](media/dawn-station.jpg)](media/dawn-station.jpg) |
 
 ## はじめてのフライト
+
+地球の近くから KITE-07 で出発します。太陽の縁に立ち上るプロミネンスを観察し、土星の環で氷塊の間を抜けたら、球状のワームホールを通って青白いシリウスへ。架空のシリウス星系では、6 つの天体に着陸し、2 つの巨大ガス惑星の嵐やブラックホール「寂淵」に飛び込めます。
 
 1. ZIP を展開し、**index.html** をダブルクリックします。単体版のリンクを `index.html` という名前で保存しても遊べます。グラフィックアクセラレーションを有効にした PC 版の新しい Chrome または Edge をお使いください。オフラインで動作します。初回はモデルの展開に少し時間がかかります。
 2. 最初の表示は英語です。右上の地球マークから英語、日本語、中国語（簡体字・繁体字）、スペイン語、フランス語、ドイツ語、ポルトガル語（ブラジル）、韓国語、ロシア語を選べます。プレイ中も切り替えられ、ローカルストレージが使える環境では選択が保存されます。
@@ -274,6 +295,9 @@ Web 配信用には ImageMagick を用意し、単体版のビルド後に `node
 | 標高データと再生成用ツール | [src/earth-elevations.js](src/earth-elevations.js) · [src/earth-relief.js](src/earth-relief.js) · [tools/terrain.mjs](tools/terrain.mjs) |
 | 各地の造形、質感と水面 | [src/earth-details.js](src/earth-details.js) · [src/earth-craft.js](src/earth-craft.js) · [src/earth-ornament.js](src/earth-ornament.js) · [src/earth-surfaces.js](src/earth-surfaces.js) · [src/earth-water.js](src/earth-water.js) · [src/earth-garden.js](src/earth-garden.js) · [src/earth-fauna.js](src/earth-fauna.js) · [src/earth-coats.js](src/earth-coats.js) |
 | 波、水面の反射と足跡 | [src/lagoon.js](src/lagoon.js) · [src/lagoon-water.js](src/lagoon-water.js) · [src/coastal-views.js](src/coastal-views.js) · [src/surf-field.js](src/surf-field.js) · [src/shore-effects.js](src/shore-effects.js) |
+| 章の選択、歩行、再生操作 | [src/chapters.js](src/chapters.js) · [src/roaming.js](src/roaming.js) · [src/chronicle.js](src/chronicle.js) |
+| 母艦、宇宙港、海底 | [src/chapter-carrier.js](src/chapter-carrier.js) · [src/chapter-skyport.js](src/chapter-skyport.js) · [src/chapter-depths.js](src/chapter-depths.js) |
+| 恒星、時間旅行、終章 | [src/chapter-evolution.js](src/chapter-evolution.js) · [src/chapter-eras.js](src/chapter-eras.js) · [src/chapter-origin.js](src/chapter-origin.js) |
 | 素材の展開とパッケージ作成 | [tools/assets.mjs](tools/assets.mjs) · [tools/build.mjs](tools/build.mjs) · [tools/litepng.mjs](tools/litepng.mjs) · [tools/jpeg.mjs](tools/jpeg.mjs) · [tools/models.mjs](tools/models.mjs) |
 
 ビルド時にゲーム本体と Three.js を 1 本のスクリプトにまとめるため、ローカルのファイルを直接開いて遊べます。101 点の素材は HTML に各 1 回だけ格納します。Meshoptimizer で三角形のインデックスを圧縮し、頂点座標、法線、UV を量子化してから GLB を gzip で圧縮します。ボーンのウェイトとアニメーションの値は保持されます。`EXT_meshopt_compression` のデコーダーを内蔵しているため、オフラインでも動作します。[スクリーンショットとプレイ映像](media/) はゲーム本体とは別に保存しています。Blender の制作ファイルは配布物に含まれません。
