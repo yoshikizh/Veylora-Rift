@@ -3,7 +3,9 @@ import {quality} from './quality.js'
 import {wonders,moonRoutes} from './wonders.js'
 import {bindUI,handheld,tr} from './i18n.js'
 import {arrangeDeck,steerTouch} from './touch.js'
-import {FlightDynamics,rocks,obstacles,course,guidance} from './dynamics.js'
+import {chapterIndex} from './chapters.js'
+import {civilization} from './civilization.js'
+import {FlightDynamics,rocks,obstacles,course,guidance,station} from './dynamics.js'
 import {expedition} from './expedition.js'
 import {systems,locate,systemSolids,gateEntry,exitPoint,spaceFar,nadir} from './systems.js'
 import {GiantDive,stormRoutes} from './giant-dive.js'
@@ -77,6 +79,13 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     },
     release:()=>{orbit.copy(sim.renderQ);frame.quaternion.copy(sim.renderQ);ui.show(state)}
  })
+ const voyage=civilization({renderer,environment:showcase.environment,ship,pilot,glass:cockpit.glass,audio,toggleSound,
+    resume(){clear();sound()},travel:id=>{visit(id);show.hide()}})
+ function chapterHint(){
+    if(paused||nav.open||trip||dive||survey.choosing||sim.wrecked||state!=='flight')return ''
+    if(survey.active)return survey.receiver?'cvScreen':''
+    return !sim.system&&Math.hypot(sim.pos.x-station[0],sim.pos.y-station[1],sim.pos.z-station[2])<540?'cvHome':''
+ }
  const solids=[sim.solids,systemSolids(systems[1])]
  let trip=null,excursion=null,dive=null,restoreView=false
  const prior=new V()
@@ -276,6 +285,11 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  }
  // Enter the same navigation and physics paths as the flight controls.
  function visit(id){
+    if(chapterIndex(id)>=0){
+       if(state==='boarding')takeoff(false)
+       else if(paused)pause(false)
+       clear();audio.diveAt(-1);voyage.start(id);return
+    }
     assisted=false
     takeoff(false)
     cockpit.glass.visible=true
@@ -298,7 +312,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  }
  function leave(){
     if(!state)return
-    survey.reset();resetSpace();state='';clear();paused=false
+    voyage.close();survey.reset();resetSpace();state='';clear();paused=false
     sound();ui.pause(false);ui.show('')
     cockpit.unmount();hull.add(ship);person.add(pilot)
     exit()
@@ -396,6 +410,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
      e.preventDefault();if(!e.repeat&&!sim.wrecked)pause(!paused);return
    }
    if(paused)return
+   if(e.code==='KeyO'&&!e.ctrlKey&&!e.repeat&&voyage.shortcut()){e.preventDefault();return}
    if(dive){
       if(e.code==='Enter'){e.preventDefault();if(!e.repeat)skipApproach()}
       if(!e.repeat&&e.code==='KeyR')dive.ascend()
@@ -456,7 +471,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
    if(keysUsed.includes(e.code)){e.preventDefault();keys.add(e.code)}
  })
  window.addEventListener('keyup',e=>keys.delete(e.code))
- window.addEventListener('blur',()=>{clear();if(state&&!paused)pause(true)})
+ window.addEventListener('blur',()=>{clear();if(state&&!paused&&!voyage.active)pause(true)})
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&state&&!paused)pause(true)})
  function startDrag(e,view,hold=false){
    const x=e.clientX,y=e.clientY
@@ -602,7 +617,9 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     return info
  }
  function tick(dt){
-    if(!state||survey.directory)return
+    if(voyage.active){voyage.tick(dt);return}
+   if(!state||survey.directory)return
+   voyage.nearby(chapterHint())
     if(paused||survey.choosing||nav.open)dt=0
     cam.aspect=innerWidth/innerHeight
     clock+=dt

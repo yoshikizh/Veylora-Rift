@@ -1,4 +1,5 @@
 import {messages,touchMessages} from './messages.js'
+import {chapterText} from './chapter-text.js'
 
 // Keep the touch deck on rotation. Narrow portrait windows also get a preview.
 export const handheld=typeof matchMedia==='function'
@@ -18,7 +19,7 @@ export let language='en'
 let column=0
 
 export function tr(key,...values){
- const row=(handheld.matches&&touchMessages[key])||messages[key]
+ const row=(handheld.matches&&touchMessages[key])||messages[key]||chapterText[key]
  if(!row)throw new Error('Unknown UI message '+key)
  const text=row[column]
  return values.length?text.replace(/\{(\d+)\}/g,(_,i)=>values[i]):text

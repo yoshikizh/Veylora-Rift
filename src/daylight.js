@@ -102,6 +102,15 @@ export function daylight(scene,w){
       scene.fog?.color.lerpColors(dusk[4],dusk[5],gold)
    }
    const skyEvent=w.celestial?.value
+   if(dusk&&skyEvent?.x){
+      // The orbital receiver borrows twilight without advancing site time.
+      const evening=skyEvent.x
+      direction.lerp(path.set(-.57,.026,-.86).normalize(),evening).normalize()
+      sun.color.lerp(dusk[1],evening);sun.intensity*=1-.82*evening
+      sky.color.lerp(dusk[3],evening);sky.intensity*=1-.58*evening
+      scene.environmentIntensity*=1-.63*evening
+      scene.fog?.color.lerp(dusk[5],evening)
+   }
    if(w.solarIndex===3){
       const evening=skyEvent?.x||0
       direction.lerp(path.set(-.611,.046,-.79).normalize(),evening).normalize()

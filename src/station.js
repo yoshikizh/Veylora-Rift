@@ -2,6 +2,7 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {sampleHeight,stationXZ} from './survey.js'
+import {receiver} from './downlink.js'
 
 const C=T.Color,V=T.Vector3,tau=Math.PI*2
 const dark=0x162230,grey=0x48586a,aluminium=0xaeb6b1,white=0xe9e9dc,orange=0xd8420d,black=0x0b1119,solar=0x10396c
@@ -105,6 +106,13 @@ export function observatory(scene,w,solids){
  if(w.solarIndex===2){
     // Tripod tide logger, intake hose, solar cells and a spinning cup rotor.
     base.name='Jiajing / tide logger'
+    // The photo plane stays outside the merged, UV-less metal subassembly.
+    rod(aluminium,[0,1.09,0],[-.35,1.09,0],.023)
+    box(grey,[-.353,1.11,0],[.553,.344,.067],null,.018)
+    box(black,[-.353,1.11,.037],[.534,.323,.023],null,.012)
+    box(lamp,[-.121,.96,.05],[.025,.006,.004])
+    box(orange,[-.624,1.11,0],[.019,.279,.079],null,.007)
+    receiver(base)
     for(let i=0;i<3;i++){
        const a=2.0944*i+.32,u=Math.sin(a),v=Math.cos(a),y=local(.39*u,.39*v)
        const foot=[.39*u,y+.04,.39*v]

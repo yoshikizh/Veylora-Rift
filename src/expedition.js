@@ -495,6 +495,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  return {tick,reset,key,look,wheel,chart,stop,land,near,play,records,
    moon:w=>{stop();begin(surfacesFor(sim.system)[4+w.index])},get aimingMoon(){return !!aimed?.satellite},
    releaseTouch(){view.stick.reset();atlas.releaseTouch();jumpQueued=false},
+   get receiver(){return !atlas.active&&!climate.remote&&!climate.open&&autoplay<0&&site?.solarIndex===2&&(m==='walk'||m==='park')},
    get touring(){return autoplay>=0},
    get weatherPanel(){return !atlas.active&&climate.open},get directory(){return atlas.open},get earth(){return atlas.active?'atlas':atlas.enabled?'earth':false},
    get active(){return !!m},get choosing(){return choosing||atlas.open},get mode(){return atlas.active?'walk':m}}

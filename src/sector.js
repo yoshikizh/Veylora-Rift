@@ -231,7 +231,7 @@ export function planet(d,noise,portrait=false){
  }
  return globe
 }
-function starDome(noise,cool){
+export function starDome(noise,cool){
  const sky=new T.Group()
  const skyRadius=spaceFar*.92
  const sphere=new T.Mesh(new T.SphereGeometry(skyRadius,40,24),new T.ShaderMaterial({
@@ -395,7 +395,7 @@ function debris(world,asteroids,starPosition){
  }
  return {rock,shapes,shape:rockShape}
 }
-function dock(){
+export function dock(){
  const port=new T.Group();port.position.set(...station)
  const fixed=new Map(),spokes=new T.Group();port.add(spokes)
  const mats=[0xc5d3df,0x34475b,0xff5e1d,0x172a40,0x1c3a64].map(color=>new T.MeshStandardMaterial({color,roughness:.39,metalness:.55}))

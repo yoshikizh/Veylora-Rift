@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.50** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.51** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
@@ -60,6 +60,12 @@ Select **Cosmic wonders** in Overview or the pause menu. Pick either star, a rin
 **Share a route.** Select **Share** in **Cosmic wonders**, then choose a route. For example, add `?experience=sirius` for a stellar flyby, `?experience=halo-rings` for Halo’s rings or `?experience=ember` for a volcanic landing. Hosted links launch muted. Tap the speaker for audio. Offline copies share only the query string.
 
 **Preview on a phone.** With Node.js 22 or newer, double-click `tools/preview.cmd` on Windows or run `node tools/preview.mjs --lan`. On the same trusted network, open the displayed address. The preview uses the web build if available and otherwise serves the standalone game. Append `&perf=1` to a route link to see the frame meter. Close the terminal to stop the preview.
+
+### Civilization journeys
+
+Choose a chapter in **Cosmic wonders**. Drag to look, scroll or pinch to zoom. Press **Enter** for the first action or **Esc** to exit. You can also tap the on-screen controls. Chapters can be replayed in any order.
+
+**01 · Looking back at Earth** (`?experience=homecoming`). Release the satellite from Dawn Station, unfold its solar arrays and switch to the camera. Pick the horizon, Hainan coast or reef. Press **B** and confirm your shot. Land on Jiajing and open the tide station with **O** to see the same image and watch the satellite at dusk. **O** near Dawn also opens the berth. Photos stay in the browser. Save a copy if storage is unavailable. Route links never include photos.
 
 ## Start in the Solar System
 
@@ -205,7 +211,7 @@ npm run build
 
 For static hosting, install ImageMagick and run `node tools/build.mjs --web` after the standalone build. Serve `public/web/` over HTTP or HTTPS, including `assets/`. Phones get smaller models and load surface maps, cockpit finishes and dive audio on demand. Append `?perf=1` to view frame rate, slowest frame, texture and geometry counts and JS heap size where available.
 
-The offline file embeds 42 inactive scene scripts for 26 destinations and 16 interiors. Static hosting serves them as separate JavaScript modules in `assets/`. The selected module supplies any regional elevation grid. The game releases geometry, shadows and reflection targets on departure. For focused checks run `node tools/check-exploration.mjs --atlas` and `node tools/check-systems.mjs --weather`.
+The offline file embeds inactive scripts for all civilization chapters, 26 destinations and 16 interiors. Static hosting serves them as separate JavaScript modules in `assets/`. The selected module supplies any regional elevation grid. The game releases geometry, shadows and reflection targets on departure. For focused checks run `node tools/check-exploration.mjs --atlas` and `node tools/check-systems.mjs --weather`.
 
 The atlas decodes only the texture sets used by the selected site and releases the GPU textures on departure. Phones use smaller maps. The Great Wall uses 2K color maps on desktop, with separate normal and roughness data for brickwork and paving.
 

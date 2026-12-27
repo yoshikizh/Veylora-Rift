@@ -10,13 +10,14 @@ import {Script} from 'node:vm'
 import {build} from 'esbuild'
 import {root, restore, prepareResources, embed, verifyResources, resources} from './assets.mjs'
 import {destinations} from '../src/earth-catalog.js'
+import {chapters} from '../src/chapters.js'
 import {elevations} from '../src/earth-elevations.js'
 // Local file users import inert modules. The web build delivers a separate
 // file for each interior so an exterior visit does not fetch its geometry.
 const recipes=destinations.flatMap(({id,category})=>[
  {id,file:'site-'+id},
  ...category==='heritage'?[{id:'inside'+id,file:'room-'+id}]:[]
-])
+]).concat(chapters.map(([id])=>({id:'civ'+id,file:'chapter-'+id})))
 
 const read = file => readFileSync(join(root, file), 'utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n')
 const project = 'https://github.com/yoshikizh/Veylora-Rift'
@@ -132,7 +133,7 @@ export async function buildPage(version = JSON.parse(read('package.json')).versi
     new Script(source.replace(/^export /gm,''),{filename:file+'.js'})
     return '<script id="vr-site-'+id+'" type="application/x-veylora-site">'+source+'</script>'
   }).join('\n')
-  const css = ['ui', 'flight', 'landing', 'navigation', 'mobile', 'wonders', 'earth'].map(n => read('src/' + n + '.css')).join('\n')
+  const css = ['ui', 'flight', 'landing', 'navigation', 'mobile', 'wonders', 'earth', 'civilization'].map(n => read('src/' + n + '.css')).join('\n')
   const html = read('src/index.html')
     .replaceAll('{{VERSION}}', version)
     .replace('/*__STYLE__*/', () => css)

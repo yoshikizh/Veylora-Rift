@@ -1,3 +1,4 @@
+import {chapters} from './chapters.js'
 import {stormNames,stormRoutes} from './giant-dive.js'
 import {bindUI,tr} from './i18n.js'
 import {routeLink,shareRoute} from './sharing.js'
@@ -27,7 +28,8 @@ export const routes=[
  ['neptune-rings','ringFly','Neptune'],
  ['solar','Sol','solRoute'],
  ['sol-tour','tour','Sol'],
- ['tour','tour','SiriusSystem']
+ ['tour','tour','SiriusSystem'],
+ ...chapters
 ]
 
 export function destination(search){
@@ -49,7 +51,14 @@ export function wonders({play,pause,take}){
        <span role="status" id="wonder-notice"></span>
        <div><input readonly id="wonder-url" data-label="wonderShare"><button id="wonder-copy" data-t="wonderCopy"></button></div>
     </div>
-    <div class="wonder-grid">${routes.map(([id,title,sub],i)=>`
+    <h3 class="cv-divider" data-t="cvTitle"></h3>
+    <div class="wonder-grid cv-grid">${chapters.map(([id,title,sub],i)=>`
+      <button data-route="${id}" class="w-card w-${id}">
+        <i aria-hidden="true"></i><small>${String(i+1).padStart(2,'0')}</small>
+        <strong data-t="${title}"></strong><span data-t="${sub}"></span>
+      </button>`).join('')}</div>
+    <h3 class="cv-divider" data-t="wonders"></h3>
+    <div class="wonder-grid">${routes.slice(0,-chapters.length).map(([id,title,sub],i)=>`
       <button data-route="${id}" class="w-card w-${id}">
         <i aria-hidden="true"></i><small>${String(i+1).padStart(2,'0')}</small>
         <strong data-t="${title}"></strong><span data-t="${sub}"></span>

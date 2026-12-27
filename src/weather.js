@@ -168,6 +168,13 @@ void main(){
     vec3 cloud=mix(haze*.77,vec3(1.96,1.67,1.43),smoothstep(.43,.86,b*.39+c*.61));
     col=mix(col,cloud,smoothstep(.435,.79,c+.17*(b-.5))*smoothstep(0.,.15,h)*(kind==1?.45:.81));
  }
+ if(planetId==2&&celestial.x>.001){
+    float rim=exp(-h*8.);
+    vec3 duskSky=mix(vec3(.018,.038,.117),vec3(.91,.226,.071),rim);
+    duskSky+=vec3(.22,.08,.093)*exp(-abs(h-.13)*13.);
+    duskSky+=.2*starlight(d)*smoothstep(.16,.51,h)+col*.085;
+    col=mix(col,duskSky,celestial.x);
+ }
  // Ring-plane seen from below the southern tropic.
  if(planetId<0&&kind==1&&!ember){
     float lat=dot(d,normalize(vec3(-.24,.76,.39)));
