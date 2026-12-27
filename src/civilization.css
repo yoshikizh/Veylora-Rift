@@ -137,3 +137,18 @@ html:not(.handheld) #cv-stick {display:none}
 .w-skyport i {background:linear-gradient(164deg,#1d4169,#fb9659 58%,#6de8dd 59%,#043346);box-shadow:0 0 18px #f0956540}
 .w-skyport i:before {content:"";position:absolute;inset:-11% 0 16%;background:linear-gradient(65deg,#103853,#41a9b6,#eeffef);clip-path:polygon(3% 100%,4% 72%,18% 68%,25% 35%,39% 69%,51% 0,65% 71%,80% 33%,81% 74%,96% 82%,100% 100%)}
 .w-skyport i:after {content:"";position:absolute;inset:44% -38% 17%;border-radius:50%;border:2px solid #e7fff6;transform:rotate(-16deg);border-top-color:transparent}
+.cv-grid .w-depths{--hue:#55ebd3}
+.w-depths i{background:radial-gradient(ellipse at 47% -14%,#c2ffff 0 8%,#00a5ac 25%,#093761 56%,#060d2d 85%);box-shadow:0 0 15px #4baff76b}
+.w-depths i:before{content:"";position:absolute;inset:44% -13% 12%;clip-path:polygon(0 18%,43% 38%,50% 6%,59% 40%,100% 13%,76% 70%,57% 66%,50% 100%,43% 62%,21% 73%);background:#9cfff2;transform:rotate(-14deg)}
+#cv-depth {display:none}
+.handheld #cv-depth {position:absolute;display:grid;gap:8px;z-index:4;top:41%;right:max(16px,env(safe-area-inset-right))}
+#cv-depth button {width:48px;height:48px;border-radius:50%;background:#092437aa;border:1px solid #a3e9ff9a;font:500 23px var(--font);color:#edfeff;touch-action:none}
+#cv-depth button:active {background:#247490}
+@media(max-width:530px){
+ #cv-stops:has(button:nth-child(4)) {width:95vw}
+ #cv-stops:has(button:nth-child(4)) button {flex:1;padding-inline:5px;font-size:11px}
+}
+@media(max-height:425px){
+ .handheld #cv-depth {top:31%;gap:4px}
+ #cv-depth button {width:42px;height:42px}
+}

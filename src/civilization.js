@@ -4,6 +4,7 @@ import {recipeLoader} from './earth-travel.js'
 import {chapters,chapterIndex} from './chapters.js'
 import {civilKit} from './civil-kit.js'
 import {roam} from './roaming.js'
+import {sitePaint} from './earth-paint.js'
 import {readFrame,transmit,photograph,saveImage} from './downlink.js'
 
 const {clamp}=MathUtils
@@ -94,6 +95,10 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
     <div id="cv-lens" hidden><i></i></div>
     <div id="cv-film" hidden></div>
     <div id="cv-stick" data-label="cvStick" role="img" hidden><i></i></div>
+    <div id="cv-depth" hidden>
+       <button data-label="cvUp" data-key="Space">↑</button>
+       <button data-label="cvDown" data-key="KeyQ">↓</button>
+    </div>
     <div id="cv-footer">
        <output id="cv-readout"></output>
        <div id="cv-caption" role="status"><strong id="cv-topic"></strong><span id="cv-note"></span></div>
@@ -106,6 +111,13 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
  quick.innerHTML='<span></span><kbd>O</kbd>'
  document.getElementById('flight').append(quick)
  const input=controller(dialog)
+ for(const b of $('depth').children){
+    const key=b.dataset.key
+    b.onpointerdown=e=>{
+       e.preventDefault();b.setPointerCapture(e.pointerId);input.held.add(key)
+    }
+    b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>input.held.delete(key)
+ }
  const camera=new PerspectiveCamera(48,1,.036,24000)
  const row=$('row'),film=$('film'),track=$('track'),slider=track.lastElementChild,stops=$('stops')
  let current=null,kit,show,clock=0,pending,actions=[],context='',session,caption,fade=0
@@ -157,6 +169,7 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
        row.append(btn)
     }
     const {photos=[],stick,range,lens,stations=[],station,visit}=options
+    $('depth').hidden=!options.swim
     stops.hidden=!stations.length
     stops.replaceChildren()
     dialog.classList.toggle('roaming',!!stations.length)
@@ -229,7 +242,16 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
           if(token!==session)return
        }
        kit=civilKit({renderer,environment,ship,pilot,glass,camera})
-       show=file.build({...kit,library,entry,roam,look:input.look,readFrame,transmit,saveImage,panel,tr,
+       // The atlas owns its maps until this visit ends, even if the player
+       // exits while the hosted images are still being decoded.
+       let atlas
+       if(file.finishes?.length){
+          atlas=sitePaint()
+          kit.release(atlas.dispose)
+          await atlas.load(new Set(file.finishes))
+          if(token!==session)return
+       }
+       show=file.build({...kit,library,entry,roam,atlas,look:input.look,readFrame,transmit,saveImage,panel,tr,
           cue:name=>audio.cue(name),flash:(v=.72,tint='')=>{fade=v;$('veil').style.background=tint},ambience,close,start,go,pushPhoto,
           next:next?['cvContinue',()=>start(next[0])]:null,
           replay:['cvAgain',()=>start(id)],exit:['cvClose',close],

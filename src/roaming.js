@@ -1,6 +1,6 @@
 // Distances are in local metres. Routes own their walkable footprint and
 // camera height. Doors, machinery and changing shorelines can move the limits.
-export function roam(g,{stops,zone,inside,floor=()=>0,actions,hint='cvFloor',speed=3.65,arrive}){
+export function roam(g,{stops,zone,inside,floor=()=>0,actions,hint='cvFloor',speed=3.65,arrive,water}){
  const {V,look,damp,clamp}=g,eye=new V(),target=new V(),motion=new V()
  const pos=new V()
  let index=0,steps=0,pace=0,paused=false,review=false
@@ -9,7 +9,7 @@ export function roam(g,{stops,zone,inside,floor=()=>0,actions,hint='cvFloor',spe
     const commands=actions(index)
     g.panel(stops[index][0],typeof hint==='function'?()=>hint(index):hint,[
        ...commands,['cvShot',picture,'KeyB']
-    ],{stations:stops,station:index,visit,stick:true,continuous})
+    ],{stations:stops,station:index,visit,stick:true,continuous,swim:water?.active(index)})
  }
  function picture(){
     g.pushPhoto(image=>{
@@ -24,7 +24,7 @@ export function roam(g,{stops,zone,inside,floor=()=>0,actions,hint='cvFloor',spe
  function visit(i,silent=false){
     const [,x,z,yaw=0,pitch=0]=stops[i]
     if(!silent){g.cue('hatch');g.flash(.82)}
-    index=i;pos.set(x,floor(x,z),z)
+    index=i;pos.set(x,stops[i][5]??floor(x,z),z)
     motion.setScalar(0);pace=steps=0
     look.home();look.yaw=yaw;look.pitch=pitch
     paused=review=false
@@ -35,9 +35,11 @@ export function roam(g,{stops,zone,inside,floor=()=>0,actions,hint='cvFloor',spe
     if(paused)return
     const f=Math.cos(look.yaw),r=Math.sin(look.yaw)
     const run=look.key('ShiftLeft')||look.key('ShiftRight')
+    const swim=water?.active(index)
     const rate=speed*(run?1.77:1)/Math.max(1,Math.hypot(look.x,look.y))
-    motion.x=damp(motion.x,(f*look.x+r*look.y)*rate,14,dt)
-    motion.z=damp(motion.z,(r*look.x-f*look.y)*rate,14,dt)
+    const forward=look.y*(swim?Math.cos(look.pitch):1)
+    motion.x=damp(motion.x,(f*look.x+r*forward)*rate,swim?5:14,dt)
+    motion.z=damp(motion.z,(r*look.x-f*forward)*rate,swim?5:14,dt)
     const dx=motion.x*dt,dz=motion.z*dt
     const beforeX=pos.x,beforeZ=pos.z
     // Short axis-separated steps slide along oblique obstacles at low FPS.
@@ -46,15 +48,21 @@ export function roam(g,{stops,zone,inside,floor=()=>0,actions,hint='cvFloor',spe
        if(inside(pos.x+dx/n,pos.z))pos.x+=dx/n
        if(inside(pos.x,pos.z+dz/n))pos.z+=dz/n
     }
-    pos.y=floor(pos.x,pos.z)
+    if(swim){
+       const climb=+look.key('Space')-look.key('KeyQ')
+       motion.y=damp(motion.y,rate*(climb||look.y*Math.sin(look.pitch)),5,dt)
+       const [low,high]=water.limits(pos.x,pos.z)
+       pos.y=clamp(pos.y+motion.y*dt,low,high)
+    }else pos.y=floor(pos.x,pos.z)
     const actual=Math.hypot(pos.x-beforeX,pos.z-beforeZ)
     const last=Math.floor(steps)
     steps+=actual/(run?1.46:1.04)
     pace=damp(pace,Math.min(1,actual/Math.max(dt*speed,.001)),11,dt)
-    if(Math.floor(steps)!==last)g.cue('step')
+    if(!swim&&Math.floor(steps)!==last)g.cue('step')
     const next=zone(pos.x,pos.z,index)
     if(next!==index){index=next;labels()}
-    eye.copy(pos);eye.y+=1.664+.024*pace*Math.sin(6.283*steps)
+    eye.copy(pos)
+    if(!swim)eye.y+=1.664+.024*pace*Math.sin(6.283*steps)
     target.set(r,Math.tan(look.pitch),-f).add(eye)
     const fov=65+9*clamp(1.2-g.camera.aspect,0,1)+pace*(run?4:1.4)
     return g.view(eye,target,clamp(fov/look.zoom,20,94))

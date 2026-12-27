@@ -31,7 +31,8 @@ const api={V,up,tau,clamp,lerp,s,damp,seeded,quality,field,luminary,dock,sampleH
  TubeGeometry:T.TubeGeometry,Curve:T.CatmullRomCurve3,LatheGeometry:T.LatheGeometry,
  RingGeometry:T.RingGeometry,CircleGeometry:T.CircleGeometry,
  RepeatWrapping:T.RepeatWrapping,FogExp2:T.FogExp2,
- Plane:T.Plane,Vector4:T.Vector4,WebGLRenderTarget:T.WebGLRenderTarget,mergeGeometries}
+ Plane:T.Plane,Vector4:T.Vector4,WebGLRenderTarget:T.WebGLRenderTarget,
+ IcosahedronGeometry:T.IcosahedronGeometry,SpotLight:T.SpotLight,mergeGeometries}
 
 function place(parent,obj,p=[0,0,0],rot){
  obj.position.copy(vec(p))
@@ -80,6 +81,44 @@ function batch(parent){
     mesh(parent,merged,material,[0,0,0],null,true)
  }
  return parent
+}
+
+// Reflect the actual scene above the oblique waterline. The main view
+// owns shadows. Exclude the sampling surface from its own render target.
+function planar(g,water,waterline,uniforms){
+ const {camera,scene,renderer}=g
+ const mirror=camera.clone(),clip=new g.Vector4(),opposite=new g.Vector4(),plane=new g.Plane()
+ const target=new g.V(),size=new g.Vector2(),up=new g.V(0,1,0)
+ let rt
+ return function reflect(){
+    uniforms.live.value=0
+    if(!renderer||g.quality.modest||camera.position.y>85||camera.getWorldDirection(target).y>.5)return
+    renderer.getDrawingBufferSize(size)
+    const k=Math.min(.46,(g.quality.mobile?394:868)/Math.max(size.x,size.y))
+    const w=Math.max(2,Math.floor(size.x*k)),h=Math.max(2,Math.floor(size.y*k))
+    if(!rt)rt=g.own(new g.WebGLRenderTarget(w,h))
+    if(Math.abs(rt.width/rt.height-camera.aspect)>.035)rt.setSize(w,h)
+    mirror.copy(camera,false)
+    mirror.position.y=2*waterline-camera.position.y
+    mirror.up.set(0,1,0).applyQuaternion(camera.quaternion).reflect(up)
+    mirror.lookAt(target.reflect(up).add(mirror.position))
+    mirror.updateMatrixWorld()
+    const proj=mirror.projectionMatrix,e=proj.elements
+    plane.set(up,-waterline+.067).applyMatrix4(mirror.matrixWorldInverse)
+    clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant)
+    opposite.set(Math.sign(clip.x),Math.sign(clip.y),1,1).applyMatrix4(mirror.projectionMatrixInverse)
+    clip.multiplyScalar(2/Math.max(.0001,clip.dot(opposite)))
+    e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w
+    uniforms.vp.value.multiplyMatrices(proj,mirror.matrixWorldInverse)
+    const old=renderer.getRenderTarget(),auto=renderer.shadowMap.autoUpdate
+    try{
+       water.visible=false;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(rt)
+       renderer.render(scene,mirror)
+    }finally{
+       renderer.setRenderTarget(old);renderer.shadowMap.autoUpdate=auto;water.visible=true
+    }
+    uniforms.reflected.value=rt.texture;uniforms.live.value=1
+ }
 }
 
 export function civilKit({renderer,environment,ship,glass,pilot,camera}){
@@ -219,6 +258,6 @@ export function civilKit({renderer,environment,ship,glass,pilot,camera}){
     for(const o of cache)o.dispose()
     cleanup.length=0;cache.clear()
  }
- return {...api,renderer,...fabrication({mesh,group,box,rod,hoop,paint,batch,mat}),scene,sky,own,release,noise,mat,paint,glint,mark,group,mesh,place,box,hoop,rod,ball,wire,
+ return {...api,renderer,planar,...fabrication({mesh,group,box,rod,hoop,paint,batch,mat}),scene,sky,own,release,noise,mat,paint,glint,mark,group,mesh,place,box,hoop,rod,ball,wire,
     batch,light,sun,rim,direction,kite,earth,terrain,view,orbit,camera,dispose}
 }

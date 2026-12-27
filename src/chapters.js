@@ -7,6 +7,7 @@ export const chapters=[
  ['interstellar','cvStars','cvStarsSub'],
  ['higher','cvHigher','cvHigherSub'],
  ['carrier','cvCarrier','cvCarrierSub'],
- ['skyport','cvHarbor','cvHarborSub']
+ ['skyport','cvHarbor','cvHarborSub'],
+ ['depths','cvDepths','cvDepthsSub']
 ]
 export const chapterIndex=id=>chapters.findIndex(([code])=>code===id)

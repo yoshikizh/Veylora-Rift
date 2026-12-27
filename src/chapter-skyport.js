@@ -3,7 +3,7 @@
 const half=Math.PI/2,tau=Math.PI*2,waterline=-2.45
 const sides=[-1,1]
 function bay(g){
- const {scene,mesh,renderer,camera}=g
+ const {scene,mesh,camera}=g
  g.sky.visible=false
  scene.fog=new g.FogExp2(0xe3bc9a,.00218)
  const uniforms={field:{value:g.noise},sunward:{value:new g.V()},time:{value:0},dark:{value:0},
@@ -92,40 +92,7 @@ function bay(g){
        #include <colorspace_fragment>
     }`
  }),[0,waterline,0],[-half,0,0])
- // Reflect only the real city above the water plane. Never feed the color
- // attachment back to itself. Shadows stay under the main camera's control.
- const mirror=camera.clone(),clip=new g.Vector4(),opposite=new g.Vector4(),plane=new g.Plane()
- const target=new g.V(),size=new g.Vector2(),up=new g.V(0,1,0)
- let rt
- function reflect(){
-    uniforms.live.value=0
-    if(!renderer||g.quality.modest||camera.position.y>85||camera.getWorldDirection(target).y>.5)return
-    renderer.getDrawingBufferSize(size)
-    const k=Math.min(.46,(g.quality.mobile?394:868)/Math.max(size.x,size.y))
-    const w=Math.max(2,Math.floor(size.x*k)),h=Math.max(2,Math.floor(size.y*k))
-    if(!rt)rt=g.own(new g.WebGLRenderTarget(w,h))
-    if(Math.abs(rt.width/rt.height-camera.aspect)>.035)rt.setSize(w,h)
-    mirror.copy(camera,false)
-    mirror.position.y=2*waterline-camera.position.y
-    mirror.up.set(0,1,0).applyQuaternion(camera.quaternion).reflect(up)
-    mirror.lookAt(target.reflect(up).add(mirror.position))
-    mirror.updateMatrixWorld()
-    const proj=mirror.projectionMatrix,e=proj.elements
-    plane.set(up,-waterline+.067).applyMatrix4(mirror.matrixWorldInverse)
-    clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant)
-    opposite.set(Math.sign(clip.x),Math.sign(clip.y),1,1).applyMatrix4(mirror.projectionMatrixInverse)
-    clip.multiplyScalar(2/Math.max(.0001,clip.dot(opposite)))
-    e[2]=clip.x;e[6]=clip.y;e[10]=clip.z+1;e[14]=clip.w
-    uniforms.vp.value.multiplyMatrices(proj,mirror.matrixWorldInverse)
-    const old=renderer.getRenderTarget(),auto=renderer.shadowMap.autoUpdate
-    try{
-       water.visible=false;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(rt)
-       renderer.render(scene,mirror)
-    }finally{
-       renderer.setRenderTarget(old);renderer.shadowMap.autoUpdate=auto;water.visible=true
-    }
-    uniforms.reflected.value=rt.texture;uniforms.live.value=1
- }
+ const reflect=g.planar(g,water,waterline,uniforms)
  const morning=new g.Color(0xe6c2a4),twilight=new g.Color(0x3b4668)
  const dawn=new g.Color(0xffd3a1),night=new g.Color(0x9db9ff)
  const hemi=scene.children.find(o=>o.isHemisphereLight)
@@ -687,7 +654,7 @@ export function build(g){
     arrive:i=>{carX=hubs[i]},
     actions:i=>i===2?[
        ['cvFlightDay',liftoff,'KeyE'],['cvTram',depart,'KeyT'],sunset(),orbit
-    ]:[rideButton(),sunset(),i===0&&g.next]})
+    ]:[rideButton(),sunset(),i===0&&['cvDiveIn',()=>g.start('depths'),'KeyL']]})
  function homeView(i){
     mode='walk';elapsed=0;airborne=false
     walker.visit(i)

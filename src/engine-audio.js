@@ -100,6 +100,10 @@ export class EngineAudio{
      tone(.042,exit?330:91,exit?58:406,1.26,.077)
    }else if(name==='arrival'){
      tone(0,52,31,.91,.23);tone(0,392,392,1.07,.091);tone(.14,493.88,493.88,1.27,.08);tone(.31,739.99,739.99,1.53,.062)
+   }else if(name==='sonar'){
+     tone(0,1170,1080,.366,.145)
+     tone(.29,1080,1042,.513,.064)
+     tone(.68,1042,1013,.81,.031)
    }else if(name==='splash'){
      // Low impact followed by the brighter hiss of falling droplets.
      for(const [delay,from,to,volume] of [[0,560,147,.39],[.058,3450,881,.144]]){
