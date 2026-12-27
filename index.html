@@ -9907,7 +9907,7 @@ function bulkheads(g,f){
 }
 
 // A physical cradle supports the parked fighter. Catapult travel starts only
-// after the two capture arms have folded away from the wing roots.
+// after the capture arms have folded away from the wing roots.
 function hangar(g,f){
  const {group,box,mesh,beam,rod,hoop,glint,mark,mat:m,stamp,pack}=g
  const fixed=group(g.scene),glass=group(g.scene)
@@ -10026,20 +10026,43 @@ function hangar(g,f){
  const trolley=group(g.scene,[2,0,4]),arms=[]
  for(const sign of sides){
     box(trolley,m.dark,[0,.601,sign*2.63],[6.89,.217,.8])
+    for(let i=0;i<9;i++){
+       const x=-3.15+i*.79
+       box(trolley,m.steel,[x,.615,sign*3.035],[.631,.104,.052])
+       box(trolley,i%3?m.black:m.warm,[x,.621,sign*3.067],[.44,.045,.018])
+    }
     for(const x of [-2.12,.98]){
-       const arm=group(trolley,[x,.645,sign*2.63])
-       box(arm,m.orange,[0,.282,0],[.678,.615,.457],null,.067)
-       box(arm,m.black,[0,.611,0],[.795,.179,.538])
+       const arm=group(trolley,[x,.682,sign*2.63])
+       rod(arm,m.black,[-.41,0,0],[.41,0,0],.163,.163,14)
+       for(const s of sides){
+          rod(arm,m.orange,[s*.314,0,0],[s*.43,0,0],.145,.132)
+          rod(arm,m.steel,[s*.43,0,0],[s*.456,0,0],.073,.073,8)
+          const u=s*.229
+          rod(arm,m.orange,[u,.054,0],[u,.377,0],.137,.117)
+          rod(arm,m.black,[u,.31,0],[u,.396,0],.129)
+          rod(arm,m.steel,[u,.393,0],[u,.55,0],.079)
+          beam(arm,m.dark,[s*.327,.178,0],[s*.07,.516,0],.076,.119)
+       }
+       box(arm,m.titanium,[0,.564,0],[.853,.115,.524],null,.033)
+       box(arm,m.black,[0,.642,0],[.742,.082,.486],null,.027)
+       g.batch(arm)
        arms.push({arm,sign})
     }
  }
  g.batch(trolley)
+ // A hull contact patch sits on the raised turntable. The broad floor
+ // shadow is underneath that opaque plate and cannot ground the hull alone.
+ const contact=f.shadow(g.scene,2,4,11.41,11.48)
+ contact.position.y=.23
+ contact.material=contact.material.clone()
  const craft=g.kite(),plume=g.place(g.scene,new g.PointLight(0x5bbdff,0,15),[-4,3.5,4])
  craft.root.rotation.y=-half
  craft.cabin(false)
  return (t,p)=>{
     const lift=g.s(p,.056,.328),run=g.s(p,.302,1),burn=g.s(p,.225,.474)*(1-g.s(p,.84,1))
     for(const {arm,sign} of arms)arm.rotation.x=sign*g.s(p,.091,.263)*1.48
+    contact.material.opacity=.82*(1-.61*lift)*(1-g.s(p,.32,.506))
+    contact.position.x=2+run*159
     trolley.position.x=2+g.s(p,.301,.454)*1.7*(1-g.s(p,.55,.8))
     craft.root.position.set(2+run*159,2.226+lift*(1.695+.11*Math.sin(t*2.51))+run*run*22,4-run*run*36)
     craft.root.rotation.set(.041*lift+.275*run,-half+run*.32,run*.396,'YXZ')
@@ -10531,16 +10554,43 @@ function city(g){
     }
  }
  // A city across the water and an inhabited pair of bowed towers.
- box(built,frames,[-23,-.81,-226],[601,4.6,151])
+ // A continuous stepped sea wall, with the lower storeys set back from it.
+ // Each strip inherits the same evening window lighting as the towers.
+ box(built,frames,[-23,-1.77,-226],[601,5.32,169])
+ box(built,m.gunmetal,[-6,-2.36,-147],[491,4.11,33])
+ const quay=g.seeded(619453)
  for(let j=0;j<42;j++){
-    const x=-238+j*11.33
-    box(built,j%4?edge:shell,[x,3.1,-148],[9.72,5.96+3*rng(),19+rng()*9])
-    if(j%3===0)box(built,m.windows,[x,3.56,-133],[9.95,3.17,.21])
+    const x=-238+j*11.33,cap=3.1+2.98+1.5*rng(),d=19+rng()*9
+    const front=-148+d*.5,height=cap+quay()*3.2
+    box(built,frames,[x,.32,-148],[11.19,1.61,d+.6])
+    const facade=box(built,atlas[j%4],[x,(1+height)*.5,-148],[10.78,height-1,d])
+    const uv=facade.geometry.attributes.uv
+    for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*.58,uv.getY(k)*.175+.127*j)
+    for(const y of [1.32,height*.62,height]){
+       box(built,j%4?edge:shell,[x,y,-148],[11.05,.32,d+.54])
+    }
+    for(const s of sides)box(built,shell,[x+s*4.62,height*.5,front+.06],[.34,height,.46])
+    if(j%3===0)box(built,m.mint,[x,height-.19,front+.29],[9.83,.12,.096])
+    if(j%5===0)box(built,edge,[x,height+.69,-147],[6.73,1.16,5.12])
+ }
+ for(let j=0;j<84;j++){
+    const x=-242+j*5.7
+    box(built,j%5?edge:m.safety,[x,-1.63,-130.322],[.72,3.08,.673])
+    if(j%4===1)box(built,m.warm,[x,-.01,-130.31],[.56,.153,.541])
  }
  for(const side of sides){
     const x=-42+side*36.4
     tower(x,-124,92.5,14.93,side<0?0:1,true)
-    rod(built,shell,[x,-4,-124],[x,2,-124],22.54,21.5,40)
+    rod(built,m.gunmetal,[x,-4,-124],[x,-.66,-124],22.61,22.45,40)
+    rod(built,shell,[x,-.72,-124],[x,-.18,-124],22.55,22.37,40)
+    const lobby=rod(built,atlas[2],[x,-.19,-124],[x,3.49,-124],21.75,19.02,48)
+    const uv=lobby.geometry.attributes.uv
+    for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*5,uv.getY(k)*.12)
+    rod(built,shell,[x,2.56,-124],[x,3.28,-124],21.58,20.84,40)
+    for(let k=0;k<28;k++){
+       const a=tau*k/28
+       rod(built,edge,[x+22.18*Math.cos(a),-.23,-124+22.18*Math.sin(a)],[x+20.09*Math.cos(a),2.69,-124+20.09*Math.sin(a)],.206,.179,7)
+    }
     for(let j=0;j<3;j++)rod(built,frames,[x,3.3+j*1.7,-124],[x,4+j*1.7,-124],19.07-j,18.233-j,36)
     beam(built,shell,[x,5,-124],[-42+side*23.8,32,-122],2.72,1.58)
     beam(built,shell,[-42+side*26,42,-122],[-42+side*15,71,-124],1.55,2.94)
@@ -10558,7 +10608,7 @@ function city(g){
  // A second skyline and floating viaducts remain visible from the train.
  for(let i=0;i<19;i++){
     const x=-160+i*19
-    box(built,edge,[x,-1.787,85],[21.8,5.9,66])
+    box(built,i%3?m.gunmetal:frames,[x,-1.787,85],[18.97,5.9,66])
     tower(x,68+rng()*49,24+rng()*62,6+rng()*7,i%4)
  }
  for(const z of [-100,46]){
@@ -10697,7 +10747,7 @@ function promenade(g){
     for(const side of sides)rod(station,silver,[side*2.283,6,7.51],[side*2.283,9.306,7.51],.051)
     for(const side of sides){
        const bx=x+side*8.26
-       // Omit one bed along the central concourse to keep an open walkway.
+       // The planters frame the open boarding lane on both sides.
        for(const z of [-2.98,4.93]){
           const h=3.456+rng()*1.667
           trunks.push([bx,.44,z,0,.63*i,0,h/4])
@@ -10717,9 +10767,44 @@ function promenade(g){
  box(post,slate,[0,.574,0],[.055,1.148,.071])
  box(post,m.mint,[0,.094,0],[.11,.151,.104])
  stamp(g.scene,post,posts)
- const trunk=new g.Group()
- for(let k=0;k<14;k++){
-    rod(trunk,k%4?oak:slate,[0,k*4/14,0],[0,(k+1)*4/14,0],.19-.004*k,.135-.002*k,10)
+ // Coconut palms have a fibrous bark with old petiole scars. A continuous
+ // taper keeps the crown and roots attached when the trunk curves.
+ const barkRandom=g.seeded(70915)
+ const bark=paint(256,1024,(c,w,h)=>{
+    c.fillStyle='#796651';c.fillRect(0,0,w,h)
+    for(let j=0;j<36;j++){
+       const y=j*h/36
+       const grain=c.createLinearGradient(0,y,0,y+29)
+       grain.addColorStop(0,'#443424');grain.addColorStop(.12,'#c4ac87')
+       grain.addColorStop(.37,'#95836d');grain.addColorStop(1,'#705b45')
+       c.fillStyle=grain;c.fillRect(0,y,w,29)
+       for(let k=0;k<6;k++){
+          c.beginPath()
+          c.strokeStyle=k<3?'#493725c9':'#d9bf9377';c.lineWidth=.8+1.3*barkRandom()
+          for(let i=0;i<=64;i++){
+             const x=i*w/64
+             c.lineTo(x,y+k*.88+3.4*Math.sin(tau*x/w+1.4*j)+.72*barkRandom())
+          }
+          c.stroke()
+       }
+    }
+    for(let j=0;j<11200;j++){
+       c.fillStyle=j%3?'#2e19102e':'#f0dcb745'
+       c.fillRect(w*barkRandom(),h*barkRandom(),.32+barkRandom()*1.4,1+10*barkRandom())
+    }
+ })
+ const trunk=new g.Group(),timber=m.alloy(0xe9dac8,.019,.94,{map:bark,bumpMap:bark,bumpScale:.038})
+ const stem=new g.CylinderGeometry(.131,.226,4,16,40,true),p=stem.attributes.position
+ for(let k=0;k<p.count;k++){
+    const t=p.getY(k)*.25+.5
+    const girth=1+.231*Math.exp(-t*14)+.227*Math.exp(-((t-.934)**2)*811)+.028*Math.sin(t*tau*12)
+    p.setXYZ(k,p.getX(k)*girth+.245*Math.sin(t*Math.PI),4*t,p.getZ(k)*girth+.09*Math.sin(t*tau))
+ }
+ stem.computeVertexNormals()
+ mesh(trunk,stem,timber)
+ for(let j=0;j<10;j++){
+    const a=2.4*j,h=3.79+.129*Math.cos(j*2)
+    rod(trunk,timber,[.05,h-.12,0],[.38*Math.sin(a),h+.416,.38*Math.cos(a)],.101,.034,7)
  }
  stamp(g.scene,trunk,trunks,true)
  // Curved leaf ribbons with a cut-out fan of leaflets, a midrib and a
@@ -10729,20 +10814,25 @@ function promenade(g){
     for(let i=0;i<64;i++){
        const u=i/64,y=512*u,l=13+108*Math.sin(u*Math.PI)**.7
        for(const side of sides){
-          c.fillStyle='hsl('+(85+rng()*40)+',42%,'+(23+30*rng())+'%)'
+          const leafColor=c.createLinearGradient(128,y,128+side*l,y-44)
+          const hue=89+rng()*17,lum=25+12*rng()
+          for(const [offset,shade] of [[0,2],[.16,-6],[.74,5],[1,13]])
+             leafColor.addColorStop(offset,'hsl('+hue+',36%,'+(lum+shade)+'%)')
+          c.fillStyle=leafColor
           c.beginPath();c.moveTo(128,y);c.quadraticCurveTo(128+side*l*.89,y-12,128+side*l,y-44-rng()*19)
           c.quadraticCurveTo(128+side*l*.81,y-4,128,y+12);c.fill()
        }
     }
  })
- const mat=m.alloy(0xcde4a0,.027,.86,{map:fern,side:g.DoubleSide,alphaTest:.42})
+ const mat=m.alloy(0xe1e6b0,.01,.82,{map:fern,side:g.DoubleSide,alphaTest:.37,bumpMap:fern,bumpScale:.014})
  const fan=new g.Group()
  for(let i=0;i<19;i++){
-    const leaf=new g.PlaneGeometry(1.17,1,2,9),a=leaf.attributes.position,b=leaf.attributes.uv
+    const leaf=new g.PlaneGeometry(1.17,1,6,16),a=leaf.attributes.position,b=leaf.attributes.uv
     const r=2.457+rng()*1.38
     for(let n=0;n<a.count;n++){
        const v=b.getY(n)
-       a.setXYZ(n,a.getX(n),v*3.4-(2.27+i*.157)*v*v-.23*Math.abs(a.getX(n)),r*v)
+       const x=a.getX(n),curl=2.27+i*.157
+       a.setXYZ(n,x+.084*v*Math.sin(i+v*5.6),v*3.4-curl*v*v-.46*Math.abs(x)+x*Math.sin(3.3*i+v*6.72)*.27,r*v)
     }
     leaf.computeVertexNormals()
     mesh(fan,leaf,mat,[0,0,0],[0,2.39996*i,0])
@@ -11133,12 +11223,18 @@ function geology(g,state){
           uniform float waterTime,pulseRadius,ocean,flare;
        `+program.fragmentShader.replace('#include <opaque_fragment>',`
           if(ocean>.5){
-             vec2 st=divePos.xz+.42*divePos.y;
-             float q=noise3(vec3(st*.719,waterTime*.371))+.32*noise3(vec3(st*1.71,-waterTime*.36));
-             float line=abs(q-.631);
-             float lit=(1.-smoothstep(.0,.059+fwidth(line),line))*smoothstep(-26.,-6.,divePos.y);
-             outgoingLight*=vec3(.57,.866,1.)*(.932+lit*.81);
-             outgoingLight+=vec3(.022,.134,.17)*lit;
+             vec2 st=divePos.xz+vec2(.445,.33)*divePos.y;
+             float k=waterTime*.271;
+             float swell=noise3(vec3(st*.486,k));
+             vec2 bend=st+vec2(.439*swell,.34*sin(swell*5.+k));
+             float q=noise3(vec3(bend*.927,k))+.279*noise3(vec3(st*2.317,-k));
+             float line=abs(q-.611);
+             float w=clamp(fwidth(line),.001,.067);
+             float ridge=1.-smoothstep(.0,.031+w,line);
+             float film=1.-smoothstep(.0,.103+w,line);
+             float lit=(.78*ridge+.36*film)*smoothstep(-24.,-4.,divePos.y)*(.35+swell);
+             outgoingLight*=vec3(.57,.866,1.)*(.919+lit*.99);
+             outgoingLight+=vec3(.009,.049,.064)*lit;
           }else{
              float rift=smoothstep(19.,37.,-divePos.z);
              float lava=rift*(.106+.47*flare)*exp(-max(0.,divePos.y)*.32);
@@ -11255,13 +11351,26 @@ function marineLife(g,sea,state){
     c.fillStyle='#c2e1de'
     c.beginPath();c.moveTo(0,485);c.quadraticCurveTo(271,337,353,171);c.lineTo(79,373);c.fill()
     c.fillStyle='#9bd4d9a4'
+    // Fine flank spots break up the reflected blue at glancing angles.
     for(let i=0;i<229;i++){
        const x=rng()*512,y=rng()*512,r=.93+rng()*3.34
        c.beginPath();c.arc(x,y,r,0,tau);c.fill()
     }
  })
  const back=m.alloy(0xe6f4fa,.03,.402,{map:skin,side:g.DoubleSide})
- const belly=m.alloy(0xc1e5dd,.04,.57,{side:g.DoubleSide})
+ const bellyMap=g.paint(256,256,c=>{
+    const wash=c.createLinearGradient(0,0,256,0)
+    wash.addColorStop(0,'#91b2b8');wash.addColorStop(.34,'#d5e0d7')
+    wash.addColorStop(.87,'#7f9eaa');wash.addColorStop(1,'#203e52')
+    c.fillStyle=wash;c.fillRect(0,0,256,256)
+    const ink=g.seeded(15436)
+    for(let i=0;i<164;i++){
+       const u=ink()**2
+       c.fillStyle=i%4?'#1839457f':'#f7ffe48a'
+       c.beginPath();c.ellipse(31+213*u,171*ink()+34,1+ink()*2.7,1+ink()*3.6,i,0,tau);c.fill()
+    }
+ })
+ const belly=m.alloy(0xc1e5dd,.04,.57,{map:bellyMap,side:g.DoubleSide})
  const gray=m.alloy(0x294354,.03,.37)
  const animate=mat=>{
     mat.onBeforeCompile=sh=>{
@@ -11304,13 +11413,20 @@ function marineLife(g,sea,state){
     v.addColorStop(0,'#154358');v.addColorStop(.44,'#8edbe2');v.addColorStop(.64,'#d8efe9');v.addColorStop(1,'#6389a2')
     c.fillStyle=v;c.fillRect(0,0,256,128)
     for(let i=0;i<6;i++){c.fillStyle='#0d395b8f';c.fillRect(18+i*38,0,7,71)}
+    const flakes=g.seeded(32658)
+    for(let i=0;i<17;i++)for(let j=0;j<32;j++){
+       c.strokeStyle=i%2?'#e4ffff63':'#15465e47';c.lineWidth=.6+flakes()*.38
+       c.beginPath();c.arc(j*8+i%2*4,i*7+3,4.73,.27,2.87);c.stroke()
+    }
     c.fillStyle='#ffda7b';c.fillRect(0,61,256,6)
  })
  const silver=m.alloy(0xaaebff,.405,.36,{map:scales}),fin=m.alloy(0xf9ba4e,.086,.41)
- const bodyGeo=new g.SphereGeometry(1,10,8)
+ const eyes=m.alloy(0x0c1720,.22,.16)
+ const bodyGeo=new g.SphereGeometry(1,12,8)
  bodyGeo.scale(.087,.176,.412)
  mesh(body,bodyGeo,silver)
  for(const sign of signs){
+    mesh(body,new g.SphereGeometry(.027,7,5),eyes,[.058*sign,.038,-.267])
     rod(body,fin,[0,0,.283],[0,.158*sign,.593],.061,.017,6)
     rod(body,silver,[0,.157*sign,.02],[0,.203*sign,.228],.042,.007,6)
  }
@@ -11354,7 +11470,21 @@ function garden(g,sea,state,geo){
  }
  // Each ribbon bends more towards its tip. Caustic streaks reach the
  // underside as the blade rolls, while the root stays in its socket.
- const green=m.alloy(0x69aa68,.012,.714,{side:g.DoubleSide})
+ const blade=g.paint(128,512,(c,w,h)=>{
+    const v=c.createLinearGradient(0,0,0,h)
+    v.addColorStop(0,'#b8b049');v.addColorStop(.41,'#619044');v.addColorStop(1,'#234a37')
+    c.fillStyle=v;c.fillRect(0,0,w,h)
+    const vein=g.seeded(79819)
+    for(let i=0;i<49;i++)for(const sign of signs){
+       const y=i*11
+       c.beginPath();c.moveTo(w*.5,y)
+       c.quadraticCurveTo(64+23*sign,y-13,64+65*sign,y-41-vein()*53)
+       c.lineWidth=.7+1.6*vein();c.strokeStyle=i%4?'#c1ca7580':'#19392c75';c.stroke()
+    }
+    c.fillStyle='#cedc73aa';c.fillRect(62,0,4,512)
+    c.fillStyle='#203a4180';c.fillRect(66,0,3,512)
+ })
+ const green=m.alloy(0xc3eda1,.012,.621,{map:blade,bumpMap:blade,bumpScale:.014,side:g.DoubleSide})
  green.onBeforeCompile=shader=>{
     shader.uniforms.sway=state.waterTime
     shader.vertexShader='uniform float sway;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -11365,11 +11495,14 @@ function garden(g,sea,state,geo){
  }
  const kelp=new g.Group(),sites=[]
  for(let k=0;k<9;k++){
-    const geo=new g.PlaneGeometry(1,1,2,12),{position:p,uv}=geo.attributes
+    const geo=new g.PlaneGeometry(1,1,g.quality.mobile?2:4,17),{position:p,uv}=geo.attributes
     const d=.779+rng()*.678
     for(let i=0;i<p.count;i++){
        const v=uv.getY(i)
-       p.setXYZ(i,p.getX(i)*.313*Math.sin(Math.PI*v)**.43+.17*Math.sin(v*7+k),v*d*2.31,v*v*.781+.076*Math.cos(v*16))
+       const x=p.getX(i),w=.291*Math.sin(Math.PI*v)**.43
+       const phase=7.6*v+k
+       p.setXYZ(i,x*w*(1+.11*Math.sin(29*v+k))+.17*Math.sin(phase),v*d*2.31,
+          v*v*.781+.076*Math.cos(v*16)+x*w*Math.cos(phase)+.126*x*x)
     }
     geo.computeVertexNormals()
     mesh(kelp,geo,green,[0,0,0],[0,tau*k/9,0])
@@ -11400,7 +11533,9 @@ function waterColumn(g,sea,state){
           vec3 ceiling=mix(vec3(.007,.184,.274),vec3(.43,1.07,1.33),window);
           ceiling*=.63+.92*wave;
           ceiling+=vec3(1.17,1.53,1.4)*pow(max(0.,light),24.)*(.39+.85*wave);
-          ceiling+=vec3(.418,.821,.912)*(1.-smoothstep(.0,.094,abs(wave-.64)));
+          float lobe=abs(wave-.64);
+          ceiling+=vec3(.21,.49,.59)*(1.-smoothstep(.0,.062+fwidth(lobe),lobe))*(.62+wave);
+          ceiling+=vec3(.031,.091,.11)*noise3(vec3(st*4.21,k));
           gl_FragColor=vec4(mix(vec3(.005,.126,.198),ceiling,exp(-.058*d)),1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -11544,7 +11679,7 @@ function crystals(g,hall,state){
           vec4 local=vec4(position,1.);vec3 n=normal;
           #ifdef USE_INSTANCING
              local=instanceMatrix*local;
-             n=mat3(instanceMatrix)*normal;
+             n=mat3(instanceMatrix)*n;
           #endif
           vec4 wp=modelMatrix*local;pos=wp.xyz;
           h=max(.0,position.y);vec4 v=viewMatrix*wp;eyeV=-v.xyz;
@@ -11556,14 +11691,22 @@ function crystals(g,hall,state){
        uniform float glow,waterTime;
        void main(){
           vec3 n=normalize(normalV),v=normalize(eyeV);
-          float fres=pow(1.-abs(dot(n,v)),3.);
+          float fres=pow(1.-clamp(abs(dot(n,v)),.0,1.),3.);
+          vec3 ray=refract(-v,n,.65);
+          vec3 q=pos+ray*(.127+.086*h);
+          float vein=noise3(q*vec3(7.3,1.42,6.9)+.42*noise3(q*3.74));
+          float core=1.-smoothstep(.0,.071,abs(vein-.526));
+          float cleavage=pow(.5+.5*sin(47.*q.y+8.*q.z+4.27*vein),13.);
+          float face=.3+.7*abs(dot(n,normalize(vec3(.521,.456,-.726))));
           float f=noise3(pos*1.71)*.71+noise3(pos*8.61)*.29;
           float r=sin(5.13*pos.y+2.21*f+pos.z*.431-waterTime);
           float spec=pow(max(.0,dot(reflect(-v,n),normalize(vec3(.44,.78,.398)))),28.);
           float phase=.44+.56*smoothstep(-.34,.22,sin(pos.x*.25+.411*pos.z));
           vec3 color=mix(vec3(.403,.051,.921),vec3(.021,.869,1.091),phase);
-          color*=.239+(.29+.98*glow)*(.37+.63*f)*(.53+.324*h+.167*r)*(.83+.632*n.y);
-          color+=(.28+glow)*vec3(.38,.549,.7)*fres+spec;
+          color*=.117+(.264+.708*glow)*(.21+.79*f)*(.57+.217*h+.143*r)*(.84+.358*n.y);
+          color*=.46+.739*face+.256*vein;
+          color+=(.136+glow)*vec3(.174,.329,.454)*(.85*core+.265*cleavage+1.66*fres);
+          color+=spec*vec3(1.92,2.37,2.42);
           gl_FragColor=vec4(mix(color,vec3(.003,.02,.05),smoothstep(15.,55.,length(eyeV))),1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -11572,8 +11715,12 @@ function crystals(g,hall,state){
  for(let j=0;j<11;j++){
     const a=tau*j/11,k=j===0?0:rng()*.714,h=j===0?3.62:.89+2.23*rng(),r=.13+.126*rng()
     const core=group(shards,[k*Math.cos(a),0,k*Math.sin(a)],[.86*k*Math.sin(a),0,-.77*k*Math.cos(a)])
-    mesh(core,new g.CylinderGeometry(r,r*1.06,h,6,1,true),mat,[0,h*.5,0])
-    mesh(core,new g.CylinderGeometry(.002,r,h*.21,6,1,true),mat,[0,h*1.105,0])
+    const stem=new g.CylinderGeometry(r,r*1.06,h,6,1,true).toNonIndexed()
+    stem.computeVertexNormals()
+    mesh(core,stem,mat,[0,h*.5,0])
+    const tip=new g.CylinderGeometry(.002,r,h*.21,6,1,true).toNonIndexed()
+    tip.computeVertexNormals()
+    mesh(core,tip,mat,[0,h*1.105,0])
  }
  const samples=[]
  for(const side of signs){
@@ -11624,29 +11771,43 @@ function lakes(g,hall,state){
        }`
  }),[0,-.77,1.6],[-half,0,0])
  const reflect=g.planar(g,pool,-.77,u)
+ // Break the fall into rivulets. Carry a separate seed down each sheet
+ // so that overlapping streams do not pulse in phase.
  const silk=new g.ShaderMaterial({uniforms:state,transparent:true,depthWrite:false,side:g.DoubleSide,
-    vertexShader:`varying vec2 v;
+    vertexShader:`varying vec2 v;varying float seed;
+       uniform float waterTime;
        void main(){
           v=uv;vec3 p=position;
-          p.z+=1.87*pow(1.-v.y,1.7);
+          seed=modelMatrix[3].x*4.19;
+          float drop=1.-v.y;
+          float arc=sqrt(drop);
+          float twist=sin(6.11*v.x+seed+2.*arc);
+          p.z+=1.82*arc+(.162+.217*drop)*twist;
+          p.x+=drop*(.26*sin(seed*2.03+drop*4.)+.077*sin(13.*arc-2.6*waterTime+seed));
           gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
        }`,
     fragmentShader:g.field+`
-       varying vec2 v;uniform float waterTime;
+       varying vec2 v;varying float seed;uniform float waterTime;
        void main(){
-          float s=waterTime*2.23;
-          float y=sqrt(max(.0,1.04-v.y));
-          vec3 a=vec3(21.*v.x,11.*y-s,1.);
-          float n=noise3(a)+.418*noise3(a*vec3(4.,1.7,1.));
-          float w=smoothstep(.034,.31,min(v.x,1.-v.x));
-          vec3 c=mix(vec3(.027,.205,.308),vec3(.738,1.111,1.24),n);
-          gl_FragColor=vec4(c,w*smoothstep(.23,.821,n));
+          float y=sqrt(max(.0,1.01-v.y));
+          float t=waterTime*3.3;
+          float base=noise3(vec3(v.x*13.+seed,.77*y,.17*waterTime));
+          vec3 a=vec3(25.*v.x+seed+base*.73,9.*y-t,seed);
+          float n=noise3(a)*.68+.32*noise3(a*vec3(3.,2.1,1.));
+          float w=smoothstep(.022,.197,min(v.x,1.-v.x));
+          float spray=smoothstep(.76,1.,y);
+          float foam=smoothstep(.32,.85,n+.106*spray);
+          vec3 c=mix(vec3(.015,.117,.171),vec3(.642,.963,1.17),foam);
+          float opacity=w*(.28+.53*foam)*smoothstep(.12,.74,base+.13*spray);
+          gl_FragColor=vec4(c,opacity);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
        }`})
- for(let j=0;j<4;j++)
-    mesh(hall,new g.PlaneGeometry(2.72+.78*(j%2),16.31,3,26),silk,[-10.28+j*1.47,7.34,-10.31+.214*j],[0,.26-.172*j,0])
- particles(g,hall,state,3,527,[-8,-.766,-8.15],[3.39,1.159,1.65])
+ for(let j=0;j<5;j++){
+    const x=-10.58+j*1.23
+    mesh(hall,new g.PlaneGeometry(1.88+.43*(j%2),17.87,17,32),silk,[x,8.03,-10.58+.173*j],[0,.27-.132*j,0])
+ }
+ particles(g,hall,state,3,703,[-8,-.766,-8.15],[3.39,1.354,1.65])
  particles(g,hall,state,2,701,[0,-.32,3],[14.36,9.216,18])
  g.place(hall,new g.PointLight(0x74efff,276,26),[-8.12,5.16,-7.36])
  return ()=>{

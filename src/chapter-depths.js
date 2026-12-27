@@ -55,12 +55,18 @@ function geology(g,state){
           uniform float waterTime,pulseRadius,ocean,flare;
        `+program.fragmentShader.replace('#include <opaque_fragment>',`
           if(ocean>.5){
-             vec2 st=divePos.xz+.42*divePos.y;
-             float q=noise3(vec3(st*.719,waterTime*.371))+.32*noise3(vec3(st*1.71,-waterTime*.36));
-             float line=abs(q-.631);
-             float lit=(1.-smoothstep(.0,.059+fwidth(line),line))*smoothstep(-26.,-6.,divePos.y);
-             outgoingLight*=vec3(.57,.866,1.)*(.932+lit*.81);
-             outgoingLight+=vec3(.022,.134,.17)*lit;
+             vec2 st=divePos.xz+vec2(.445,.33)*divePos.y;
+             float k=waterTime*.271;
+             float swell=noise3(vec3(st*.486,k));
+             vec2 bend=st+vec2(.439*swell,.34*sin(swell*5.+k));
+             float q=noise3(vec3(bend*.927,k))+.279*noise3(vec3(st*2.317,-k));
+             float line=abs(q-.611);
+             float w=clamp(fwidth(line),.001,.067);
+             float ridge=1.-smoothstep(.0,.031+w,line);
+             float film=1.-smoothstep(.0,.103+w,line);
+             float lit=(.78*ridge+.36*film)*smoothstep(-24.,-4.,divePos.y)*(.35+swell);
+             outgoingLight*=vec3(.57,.866,1.)*(.919+lit*.99);
+             outgoingLight+=vec3(.009,.049,.064)*lit;
           }else{
              float rift=smoothstep(19.,37.,-divePos.z);
              float lava=rift*(.106+.47*flare)*exp(-max(0.,divePos.y)*.32);
@@ -177,13 +183,26 @@ function marineLife(g,sea,state){
     c.fillStyle='#c2e1de'
     c.beginPath();c.moveTo(0,485);c.quadraticCurveTo(271,337,353,171);c.lineTo(79,373);c.fill()
     c.fillStyle='#9bd4d9a4'
+    // Fine flank spots break up the reflected blue at glancing angles.
     for(let i=0;i<229;i++){
        const x=rng()*512,y=rng()*512,r=.93+rng()*3.34
        c.beginPath();c.arc(x,y,r,0,tau);c.fill()
     }
  })
  const back=m.alloy(0xe6f4fa,.03,.402,{map:skin,side:g.DoubleSide})
- const belly=m.alloy(0xc1e5dd,.04,.57,{side:g.DoubleSide})
+ const bellyMap=g.paint(256,256,c=>{
+    const wash=c.createLinearGradient(0,0,256,0)
+    wash.addColorStop(0,'#91b2b8');wash.addColorStop(.34,'#d5e0d7')
+    wash.addColorStop(.87,'#7f9eaa');wash.addColorStop(1,'#203e52')
+    c.fillStyle=wash;c.fillRect(0,0,256,256)
+    const ink=g.seeded(15436)
+    for(let i=0;i<164;i++){
+       const u=ink()**2
+       c.fillStyle=i%4?'#1839457f':'#f7ffe48a'
+       c.beginPath();c.ellipse(31+213*u,171*ink()+34,1+ink()*2.7,1+ink()*3.6,i,0,tau);c.fill()
+    }
+ })
+ const belly=m.alloy(0xc1e5dd,.04,.57,{map:bellyMap,side:g.DoubleSide})
  const gray=m.alloy(0x294354,.03,.37)
  const animate=mat=>{
     mat.onBeforeCompile=sh=>{
@@ -226,13 +245,20 @@ function marineLife(g,sea,state){
     v.addColorStop(0,'#154358');v.addColorStop(.44,'#8edbe2');v.addColorStop(.64,'#d8efe9');v.addColorStop(1,'#6389a2')
     c.fillStyle=v;c.fillRect(0,0,256,128)
     for(let i=0;i<6;i++){c.fillStyle='#0d395b8f';c.fillRect(18+i*38,0,7,71)}
+    const flakes=g.seeded(32658)
+    for(let i=0;i<17;i++)for(let j=0;j<32;j++){
+       c.strokeStyle=i%2?'#e4ffff63':'#15465e47';c.lineWidth=.6+flakes()*.38
+       c.beginPath();c.arc(j*8+i%2*4,i*7+3,4.73,.27,2.87);c.stroke()
+    }
     c.fillStyle='#ffda7b';c.fillRect(0,61,256,6)
  })
  const silver=m.alloy(0xaaebff,.405,.36,{map:scales}),fin=m.alloy(0xf9ba4e,.086,.41)
- const bodyGeo=new g.SphereGeometry(1,10,8)
+ const eyes=m.alloy(0x0c1720,.22,.16)
+ const bodyGeo=new g.SphereGeometry(1,12,8)
  bodyGeo.scale(.087,.176,.412)
  mesh(body,bodyGeo,silver)
  for(const sign of signs){
+    mesh(body,new g.SphereGeometry(.027,7,5),eyes,[.058*sign,.038,-.267])
     rod(body,fin,[0,0,.283],[0,.158*sign,.593],.061,.017,6)
     rod(body,silver,[0,.157*sign,.02],[0,.203*sign,.228],.042,.007,6)
  }
@@ -276,7 +302,21 @@ function garden(g,sea,state,geo){
  }
  // Each ribbon bends more towards its tip. Caustic streaks reach the
  // underside as the blade rolls, while the root stays in its socket.
- const green=m.alloy(0x69aa68,.012,.714,{side:g.DoubleSide})
+ const blade=g.paint(128,512,(c,w,h)=>{
+    const v=c.createLinearGradient(0,0,0,h)
+    v.addColorStop(0,'#b8b049');v.addColorStop(.41,'#619044');v.addColorStop(1,'#234a37')
+    c.fillStyle=v;c.fillRect(0,0,w,h)
+    const vein=g.seeded(79819)
+    for(let i=0;i<49;i++)for(const sign of signs){
+       const y=i*11
+       c.beginPath();c.moveTo(w*.5,y)
+       c.quadraticCurveTo(64+23*sign,y-13,64+65*sign,y-41-vein()*53)
+       c.lineWidth=.7+1.6*vein();c.strokeStyle=i%4?'#c1ca7580':'#19392c75';c.stroke()
+    }
+    c.fillStyle='#cedc73aa';c.fillRect(62,0,4,512)
+    c.fillStyle='#203a4180';c.fillRect(66,0,3,512)
+ })
+ const green=m.alloy(0xc3eda1,.012,.621,{map:blade,bumpMap:blade,bumpScale:.014,side:g.DoubleSide})
  green.onBeforeCompile=shader=>{
     shader.uniforms.sway=state.waterTime
     shader.vertexShader='uniform float sway;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -287,11 +327,14 @@ function garden(g,sea,state,geo){
  }
  const kelp=new g.Group(),sites=[]
  for(let k=0;k<9;k++){
-    const geo=new g.PlaneGeometry(1,1,2,12),{position:p,uv}=geo.attributes
+    const geo=new g.PlaneGeometry(1,1,g.quality.mobile?2:4,17),{position:p,uv}=geo.attributes
     const d=.779+rng()*.678
     for(let i=0;i<p.count;i++){
        const v=uv.getY(i)
-       p.setXYZ(i,p.getX(i)*.313*Math.sin(Math.PI*v)**.43+.17*Math.sin(v*7+k),v*d*2.31,v*v*.781+.076*Math.cos(v*16))
+       const x=p.getX(i),w=.291*Math.sin(Math.PI*v)**.43
+       const phase=7.6*v+k
+       p.setXYZ(i,x*w*(1+.11*Math.sin(29*v+k))+.17*Math.sin(phase),v*d*2.31,
+          v*v*.781+.076*Math.cos(v*16)+x*w*Math.cos(phase)+.126*x*x)
     }
     geo.computeVertexNormals()
     mesh(kelp,geo,green,[0,0,0],[0,tau*k/9,0])
@@ -322,7 +365,9 @@ function waterColumn(g,sea,state){
           vec3 ceiling=mix(vec3(.007,.184,.274),vec3(.43,1.07,1.33),window);
           ceiling*=.63+.92*wave;
           ceiling+=vec3(1.17,1.53,1.4)*pow(max(0.,light),24.)*(.39+.85*wave);
-          ceiling+=vec3(.418,.821,.912)*(1.-smoothstep(.0,.094,abs(wave-.64)));
+          float lobe=abs(wave-.64);
+          ceiling+=vec3(.21,.49,.59)*(1.-smoothstep(.0,.062+fwidth(lobe),lobe))*(.62+wave);
+          ceiling+=vec3(.031,.091,.11)*noise3(vec3(st*4.21,k));
           gl_FragColor=vec4(mix(vec3(.005,.126,.198),ceiling,exp(-.058*d)),1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -466,7 +511,7 @@ function crystals(g,hall,state){
           vec4 local=vec4(position,1.);vec3 n=normal;
           #ifdef USE_INSTANCING
              local=instanceMatrix*local;
-             n=mat3(instanceMatrix)*normal;
+             n=mat3(instanceMatrix)*n;
           #endif
           vec4 wp=modelMatrix*local;pos=wp.xyz;
           h=max(.0,position.y);vec4 v=viewMatrix*wp;eyeV=-v.xyz;
@@ -478,14 +523,22 @@ function crystals(g,hall,state){
        uniform float glow,waterTime;
        void main(){
           vec3 n=normalize(normalV),v=normalize(eyeV);
-          float fres=pow(1.-abs(dot(n,v)),3.);
+          float fres=pow(1.-clamp(abs(dot(n,v)),.0,1.),3.);
+          vec3 ray=refract(-v,n,.65);
+          vec3 q=pos+ray*(.127+.086*h);
+          float vein=noise3(q*vec3(7.3,1.42,6.9)+.42*noise3(q*3.74));
+          float core=1.-smoothstep(.0,.071,abs(vein-.526));
+          float cleavage=pow(.5+.5*sin(47.*q.y+8.*q.z+4.27*vein),13.);
+          float face=.3+.7*abs(dot(n,normalize(vec3(.521,.456,-.726))));
           float f=noise3(pos*1.71)*.71+noise3(pos*8.61)*.29;
           float r=sin(5.13*pos.y+2.21*f+pos.z*.431-waterTime);
           float spec=pow(max(.0,dot(reflect(-v,n),normalize(vec3(.44,.78,.398)))),28.);
           float phase=.44+.56*smoothstep(-.34,.22,sin(pos.x*.25+.411*pos.z));
           vec3 color=mix(vec3(.403,.051,.921),vec3(.021,.869,1.091),phase);
-          color*=.239+(.29+.98*glow)*(.37+.63*f)*(.53+.324*h+.167*r)*(.83+.632*n.y);
-          color+=(.28+glow)*vec3(.38,.549,.7)*fres+spec;
+          color*=.117+(.264+.708*glow)*(.21+.79*f)*(.57+.217*h+.143*r)*(.84+.358*n.y);
+          color*=.46+.739*face+.256*vein;
+          color+=(.136+glow)*vec3(.174,.329,.454)*(.85*core+.265*cleavage+1.66*fres);
+          color+=spec*vec3(1.92,2.37,2.42);
           gl_FragColor=vec4(mix(color,vec3(.003,.02,.05),smoothstep(15.,55.,length(eyeV))),1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -494,8 +547,12 @@ function crystals(g,hall,state){
  for(let j=0;j<11;j++){
     const a=tau*j/11,k=j===0?0:rng()*.714,h=j===0?3.62:.89+2.23*rng(),r=.13+.126*rng()
     const core=group(shards,[k*Math.cos(a),0,k*Math.sin(a)],[.86*k*Math.sin(a),0,-.77*k*Math.cos(a)])
-    mesh(core,new g.CylinderGeometry(r,r*1.06,h,6,1,true),mat,[0,h*.5,0])
-    mesh(core,new g.CylinderGeometry(.002,r,h*.21,6,1,true),mat,[0,h*1.105,0])
+    const stem=new g.CylinderGeometry(r,r*1.06,h,6,1,true).toNonIndexed()
+    stem.computeVertexNormals()
+    mesh(core,stem,mat,[0,h*.5,0])
+    const tip=new g.CylinderGeometry(.002,r,h*.21,6,1,true).toNonIndexed()
+    tip.computeVertexNormals()
+    mesh(core,tip,mat,[0,h*1.105,0])
  }
  const samples=[]
  for(const side of signs){
@@ -546,29 +603,43 @@ function lakes(g,hall,state){
        }`
  }),[0,-.77,1.6],[-half,0,0])
  const reflect=g.planar(g,pool,-.77,u)
+ // Break the fall into rivulets. Carry a separate seed down each sheet
+ // so that overlapping streams do not pulse in phase.
  const silk=new g.ShaderMaterial({uniforms:state,transparent:true,depthWrite:false,side:g.DoubleSide,
-    vertexShader:`varying vec2 v;
+    vertexShader:`varying vec2 v;varying float seed;
+       uniform float waterTime;
        void main(){
           v=uv;vec3 p=position;
-          p.z+=1.87*pow(1.-v.y,1.7);
+          seed=modelMatrix[3].x*4.19;
+          float drop=1.-v.y;
+          float arc=sqrt(drop);
+          float twist=sin(6.11*v.x+seed+2.*arc);
+          p.z+=1.82*arc+(.162+.217*drop)*twist;
+          p.x+=drop*(.26*sin(seed*2.03+drop*4.)+.077*sin(13.*arc-2.6*waterTime+seed));
           gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
        }`,
     fragmentShader:g.field+`
-       varying vec2 v;uniform float waterTime;
+       varying vec2 v;varying float seed;uniform float waterTime;
        void main(){
-          float s=waterTime*2.23;
-          float y=sqrt(max(.0,1.04-v.y));
-          vec3 a=vec3(21.*v.x,11.*y-s,1.);
-          float n=noise3(a)+.418*noise3(a*vec3(4.,1.7,1.));
-          float w=smoothstep(.034,.31,min(v.x,1.-v.x));
-          vec3 c=mix(vec3(.027,.205,.308),vec3(.738,1.111,1.24),n);
-          gl_FragColor=vec4(c,w*smoothstep(.23,.821,n));
+          float y=sqrt(max(.0,1.01-v.y));
+          float t=waterTime*3.3;
+          float base=noise3(vec3(v.x*13.+seed,.77*y,.17*waterTime));
+          vec3 a=vec3(25.*v.x+seed+base*.73,9.*y-t,seed);
+          float n=noise3(a)*.68+.32*noise3(a*vec3(3.,2.1,1.));
+          float w=smoothstep(.022,.197,min(v.x,1.-v.x));
+          float spray=smoothstep(.76,1.,y);
+          float foam=smoothstep(.32,.85,n+.106*spray);
+          vec3 c=mix(vec3(.015,.117,.171),vec3(.642,.963,1.17),foam);
+          float opacity=w*(.28+.53*foam)*smoothstep(.12,.74,base+.13*spray);
+          gl_FragColor=vec4(c,opacity);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
        }`})
- for(let j=0;j<4;j++)
-    mesh(hall,new g.PlaneGeometry(2.72+.78*(j%2),16.31,3,26),silk,[-10.28+j*1.47,7.34,-10.31+.214*j],[0,.26-.172*j,0])
- particles(g,hall,state,3,527,[-8,-.766,-8.15],[3.39,1.159,1.65])
+ for(let j=0;j<5;j++){
+    const x=-10.58+j*1.23
+    mesh(hall,new g.PlaneGeometry(1.88+.43*(j%2),17.87,17,32),silk,[x,8.03,-10.58+.173*j],[0,.27-.132*j,0])
+ }
+ particles(g,hall,state,3,703,[-8,-.766,-8.15],[3.39,1.354,1.65])
  particles(g,hall,state,2,701,[0,-.32,3],[14.36,9.216,18])
  g.place(hall,new g.PointLight(0x74efff,276,26),[-8.12,5.16,-7.36])
  return ()=>{

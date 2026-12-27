@@ -209,16 +209,43 @@ function city(g){
     }
  }
  // A city across the water and an inhabited pair of bowed towers.
- box(built,frames,[-23,-.81,-226],[601,4.6,151])
+ // A continuous stepped sea wall, with the lower storeys set back from it.
+ // Each strip inherits the same evening window lighting as the towers.
+ box(built,frames,[-23,-1.77,-226],[601,5.32,169])
+ box(built,m.gunmetal,[-6,-2.36,-147],[491,4.11,33])
+ const quay=g.seeded(619453)
  for(let j=0;j<42;j++){
-    const x=-238+j*11.33
-    box(built,j%4?edge:shell,[x,3.1,-148],[9.72,5.96+3*rng(),19+rng()*9])
-    if(j%3===0)box(built,m.windows,[x,3.56,-133],[9.95,3.17,.21])
+    const x=-238+j*11.33,cap=3.1+2.98+1.5*rng(),d=19+rng()*9
+    const front=-148+d*.5,height=cap+quay()*3.2
+    box(built,frames,[x,.32,-148],[11.19,1.61,d+.6])
+    const facade=box(built,atlas[j%4],[x,(1+height)*.5,-148],[10.78,height-1,d])
+    const uv=facade.geometry.attributes.uv
+    for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*.58,uv.getY(k)*.175+.127*j)
+    for(const y of [1.32,height*.62,height]){
+       box(built,j%4?edge:shell,[x,y,-148],[11.05,.32,d+.54])
+    }
+    for(const s of sides)box(built,shell,[x+s*4.62,height*.5,front+.06],[.34,height,.46])
+    if(j%3===0)box(built,m.mint,[x,height-.19,front+.29],[9.83,.12,.096])
+    if(j%5===0)box(built,edge,[x,height+.69,-147],[6.73,1.16,5.12])
+ }
+ for(let j=0;j<84;j++){
+    const x=-242+j*5.7
+    box(built,j%5?edge:m.safety,[x,-1.63,-130.322],[.72,3.08,.673])
+    if(j%4===1)box(built,m.warm,[x,-.01,-130.31],[.56,.153,.541])
  }
  for(const side of sides){
     const x=-42+side*36.4
     tower(x,-124,92.5,14.93,side<0?0:1,true)
-    rod(built,shell,[x,-4,-124],[x,2,-124],22.54,21.5,40)
+    rod(built,m.gunmetal,[x,-4,-124],[x,-.66,-124],22.61,22.45,40)
+    rod(built,shell,[x,-.72,-124],[x,-.18,-124],22.55,22.37,40)
+    const lobby=rod(built,atlas[2],[x,-.19,-124],[x,3.49,-124],21.75,19.02,48)
+    const uv=lobby.geometry.attributes.uv
+    for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*5,uv.getY(k)*.12)
+    rod(built,shell,[x,2.56,-124],[x,3.28,-124],21.58,20.84,40)
+    for(let k=0;k<28;k++){
+       const a=tau*k/28
+       rod(built,edge,[x+22.18*Math.cos(a),-.23,-124+22.18*Math.sin(a)],[x+20.09*Math.cos(a),2.69,-124+20.09*Math.sin(a)],.206,.179,7)
+    }
     for(let j=0;j<3;j++)rod(built,frames,[x,3.3+j*1.7,-124],[x,4+j*1.7,-124],19.07-j,18.233-j,36)
     beam(built,shell,[x,5,-124],[-42+side*23.8,32,-122],2.72,1.58)
     beam(built,shell,[-42+side*26,42,-122],[-42+side*15,71,-124],1.55,2.94)
@@ -236,7 +263,7 @@ function city(g){
  // A second skyline and floating viaducts remain visible from the train.
  for(let i=0;i<19;i++){
     const x=-160+i*19
-    box(built,edge,[x,-1.787,85],[21.8,5.9,66])
+    box(built,i%3?m.gunmetal:frames,[x,-1.787,85],[18.97,5.9,66])
     tower(x,68+rng()*49,24+rng()*62,6+rng()*7,i%4)
  }
  for(const z of [-100,46]){
@@ -375,7 +402,7 @@ function promenade(g){
     for(const side of sides)rod(station,silver,[side*2.283,6,7.51],[side*2.283,9.306,7.51],.051)
     for(const side of sides){
        const bx=x+side*8.26
-       // Omit one bed along the central concourse to keep an open walkway.
+       // The planters frame the open boarding lane on both sides.
        for(const z of [-2.98,4.93]){
           const h=3.456+rng()*1.667
           trunks.push([bx,.44,z,0,.63*i,0,h/4])
@@ -395,9 +422,44 @@ function promenade(g){
  box(post,slate,[0,.574,0],[.055,1.148,.071])
  box(post,m.mint,[0,.094,0],[.11,.151,.104])
  stamp(g.scene,post,posts)
- const trunk=new g.Group()
- for(let k=0;k<14;k++){
-    rod(trunk,k%4?oak:slate,[0,k*4/14,0],[0,(k+1)*4/14,0],.19-.004*k,.135-.002*k,10)
+ // Coconut palms have a fibrous bark with old petiole scars. A continuous
+ // taper keeps the crown and roots attached when the trunk curves.
+ const barkRandom=g.seeded(70915)
+ const bark=paint(256,1024,(c,w,h)=>{
+    c.fillStyle='#796651';c.fillRect(0,0,w,h)
+    for(let j=0;j<36;j++){
+       const y=j*h/36
+       const grain=c.createLinearGradient(0,y,0,y+29)
+       grain.addColorStop(0,'#443424');grain.addColorStop(.12,'#c4ac87')
+       grain.addColorStop(.37,'#95836d');grain.addColorStop(1,'#705b45')
+       c.fillStyle=grain;c.fillRect(0,y,w,29)
+       for(let k=0;k<6;k++){
+          c.beginPath()
+          c.strokeStyle=k<3?'#493725c9':'#d9bf9377';c.lineWidth=.8+1.3*barkRandom()
+          for(let i=0;i<=64;i++){
+             const x=i*w/64
+             c.lineTo(x,y+k*.88+3.4*Math.sin(tau*x/w+1.4*j)+.72*barkRandom())
+          }
+          c.stroke()
+       }
+    }
+    for(let j=0;j<11200;j++){
+       c.fillStyle=j%3?'#2e19102e':'#f0dcb745'
+       c.fillRect(w*barkRandom(),h*barkRandom(),.32+barkRandom()*1.4,1+10*barkRandom())
+    }
+ })
+ const trunk=new g.Group(),timber=m.alloy(0xe9dac8,.019,.94,{map:bark,bumpMap:bark,bumpScale:.038})
+ const stem=new g.CylinderGeometry(.131,.226,4,16,40,true),p=stem.attributes.position
+ for(let k=0;k<p.count;k++){
+    const t=p.getY(k)*.25+.5
+    const girth=1+.231*Math.exp(-t*14)+.227*Math.exp(-((t-.934)**2)*811)+.028*Math.sin(t*tau*12)
+    p.setXYZ(k,p.getX(k)*girth+.245*Math.sin(t*Math.PI),4*t,p.getZ(k)*girth+.09*Math.sin(t*tau))
+ }
+ stem.computeVertexNormals()
+ mesh(trunk,stem,timber)
+ for(let j=0;j<10;j++){
+    const a=2.4*j,h=3.79+.129*Math.cos(j*2)
+    rod(trunk,timber,[.05,h-.12,0],[.38*Math.sin(a),h+.416,.38*Math.cos(a)],.101,.034,7)
  }
  stamp(g.scene,trunk,trunks,true)
  // Curved leaf ribbons with a cut-out fan of leaflets, a midrib and a
@@ -407,20 +469,25 @@ function promenade(g){
     for(let i=0;i<64;i++){
        const u=i/64,y=512*u,l=13+108*Math.sin(u*Math.PI)**.7
        for(const side of sides){
-          c.fillStyle='hsl('+(85+rng()*40)+',42%,'+(23+30*rng())+'%)'
+          const leafColor=c.createLinearGradient(128,y,128+side*l,y-44)
+          const hue=89+rng()*17,lum=25+12*rng()
+          for(const [offset,shade] of [[0,2],[.16,-6],[.74,5],[1,13]])
+             leafColor.addColorStop(offset,'hsl('+hue+',36%,'+(lum+shade)+'%)')
+          c.fillStyle=leafColor
           c.beginPath();c.moveTo(128,y);c.quadraticCurveTo(128+side*l*.89,y-12,128+side*l,y-44-rng()*19)
           c.quadraticCurveTo(128+side*l*.81,y-4,128,y+12);c.fill()
        }
     }
  })
- const mat=m.alloy(0xcde4a0,.027,.86,{map:fern,side:g.DoubleSide,alphaTest:.42})
+ const mat=m.alloy(0xe1e6b0,.01,.82,{map:fern,side:g.DoubleSide,alphaTest:.37,bumpMap:fern,bumpScale:.014})
  const fan=new g.Group()
  for(let i=0;i<19;i++){
-    const leaf=new g.PlaneGeometry(1.17,1,2,9),a=leaf.attributes.position,b=leaf.attributes.uv
+    const leaf=new g.PlaneGeometry(1.17,1,6,16),a=leaf.attributes.position,b=leaf.attributes.uv
     const r=2.457+rng()*1.38
     for(let n=0;n<a.count;n++){
        const v=b.getY(n)
-       a.setXYZ(n,a.getX(n),v*3.4-(2.27+i*.157)*v*v-.23*Math.abs(a.getX(n)),r*v)
+       const x=a.getX(n),curl=2.27+i*.157
+       a.setXYZ(n,x+.084*v*Math.sin(i+v*5.6),v*3.4-curl*v*v-.46*Math.abs(x)+x*Math.sin(3.3*i+v*6.72)*.27,r*v)
     }
     leaf.computeVertexNormals()
     mesh(fan,leaf,mat,[0,0,0],[0,2.39996*i,0])

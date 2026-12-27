@@ -140,7 +140,7 @@ function bulkheads(g,f){
 }
 
 // A physical cradle supports the parked fighter. Catapult travel starts only
-// after the two capture arms have folded away from the wing roots.
+// after the capture arms have folded away from the wing roots.
 function hangar(g,f){
  const {group,box,mesh,beam,rod,hoop,glint,mark,mat:m,stamp,pack}=g
  const fixed=group(g.scene),glass=group(g.scene)
@@ -259,20 +259,43 @@ function hangar(g,f){
  const trolley=group(g.scene,[2,0,4]),arms=[]
  for(const sign of sides){
     box(trolley,m.dark,[0,.601,sign*2.63],[6.89,.217,.8])
+    for(let i=0;i<9;i++){
+       const x=-3.15+i*.79
+       box(trolley,m.steel,[x,.615,sign*3.035],[.631,.104,.052])
+       box(trolley,i%3?m.black:m.warm,[x,.621,sign*3.067],[.44,.045,.018])
+    }
     for(const x of [-2.12,.98]){
-       const arm=group(trolley,[x,.645,sign*2.63])
-       box(arm,m.orange,[0,.282,0],[.678,.615,.457],null,.067)
-       box(arm,m.black,[0,.611,0],[.795,.179,.538])
+       const arm=group(trolley,[x,.682,sign*2.63])
+       rod(arm,m.black,[-.41,0,0],[.41,0,0],.163,.163,14)
+       for(const s of sides){
+          rod(arm,m.orange,[s*.314,0,0],[s*.43,0,0],.145,.132)
+          rod(arm,m.steel,[s*.43,0,0],[s*.456,0,0],.073,.073,8)
+          const u=s*.229
+          rod(arm,m.orange,[u,.054,0],[u,.377,0],.137,.117)
+          rod(arm,m.black,[u,.31,0],[u,.396,0],.129)
+          rod(arm,m.steel,[u,.393,0],[u,.55,0],.079)
+          beam(arm,m.dark,[s*.327,.178,0],[s*.07,.516,0],.076,.119)
+       }
+       box(arm,m.titanium,[0,.564,0],[.853,.115,.524],null,.033)
+       box(arm,m.black,[0,.642,0],[.742,.082,.486],null,.027)
+       g.batch(arm)
        arms.push({arm,sign})
     }
  }
  g.batch(trolley)
+ // A hull contact patch sits on the raised turntable. The broad floor
+ // shadow is underneath that opaque plate and cannot ground the hull alone.
+ const contact=f.shadow(g.scene,2,4,11.41,11.48)
+ contact.position.y=.23
+ contact.material=contact.material.clone()
  const craft=g.kite(),plume=g.place(g.scene,new g.PointLight(0x5bbdff,0,15),[-4,3.5,4])
  craft.root.rotation.y=-half
  craft.cabin(false)
  return (t,p)=>{
     const lift=g.s(p,.056,.328),run=g.s(p,.302,1),burn=g.s(p,.225,.474)*(1-g.s(p,.84,1))
     for(const {arm,sign} of arms)arm.rotation.x=sign*g.s(p,.091,.263)*1.48
+    contact.material.opacity=.82*(1-.61*lift)*(1-g.s(p,.32,.506))
+    contact.position.x=2+run*159
     trolley.position.x=2+g.s(p,.301,.454)*1.7*(1-g.s(p,.55,.8))
     craft.root.position.set(2+run*159,2.226+lift*(1.695+.11*Math.sin(t*2.51))+run*run*22,4-run*run*36)
     craft.root.rotation.set(.041*lift+.275*run,-half+run*.32,run*.396,'YXZ')
