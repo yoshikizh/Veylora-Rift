@@ -674,7 +674,7 @@ function caverns(g,hall,state,geo){
        uv.setXY(k,uv.getX(k),uv.getY(k)*1.83)
     }
     geo.computeVertexNormals()
-    g.mesh(teeth,basalt,[x,h*.5,z])
+    g.mesh(teeth,geo,basalt,[x,h*.5,z])
  }
  for(let i=0;i<(g.quality.mobile?96:178);i++){
     const x=(rng()-.5)*32,z=22-rng()*81
