@@ -529,7 +529,7 @@ export function build(g){
        hot=!hot;g.cue(hot?'align':'release');walker.labels()
     },'KeyE']]:[[delta?'cvFormB':'cvFormA',()=>{
        delta=!delta;g.cue('gate');walker.labels()
-    },'KeyE'],['cvFleetView',()=>g.start('interstellar'),'KeyC'],g.next]})
+    },'KeyE'],['cvFleetView',()=>g.start('interstellar'),'KeyC'],['cvHarbor',()=>g.start('skyport')]]})
  walker.visit(0,true)
  return {tick(dt,t){
     walker.tick(dt)

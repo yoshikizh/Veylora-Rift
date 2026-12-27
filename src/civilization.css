@@ -133,3 +133,7 @@ html:not(.handheld) #cv-stick {display:none}
  #civilization.roaming #cv-n {display:none}
  #civilization.roaming #cv-readout {display:none}
 }
+.cv-grid .w-skyport{--hue:#a2ffce}
+.w-skyport i {background:linear-gradient(164deg,#1d4169,#fb9659 58%,#6de8dd 59%,#043346);box-shadow:0 0 18px #f0956540}
+.w-skyport i:before {content:"";position:absolute;inset:-11% 0 16%;background:linear-gradient(65deg,#103853,#41a9b6,#eeffef);clip-path:polygon(3% 100%,4% 72%,18% 68%,25% 35%,39% 69%,51% 0,65% 71%,80% 33%,81% 74%,96% 82%,100% 100%)}
+.w-skyport i:after {content:"";position:absolute;inset:44% -38% 17%;border-radius:50%;border:2px solid #e7fff6;transform:rotate(-16deg);border-top-color:transparent}

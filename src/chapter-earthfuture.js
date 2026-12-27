@@ -665,7 +665,7 @@ export function build(g){
     if(mode==='core')panel('cvPlant','cvScale',[['cvEra2',()=>select(2,true)],['cvShore',()=>select(1,true)],ride])
     if(mode==='tower')panel('cvPlatform','cvDrag',[ride,coast,reset])
     if(mode==='lift')panel('cvLift','cvScale',[[glass?'cvOutside':'cvGlass',hand,'KeyC'],['cvSkip',()=>start('port')],coast])
-    if(mode==='port')panel('cvPort','cvDrag',[grid,['cvRideAgain',()=>start('lift')],coast,g.next])
+    if(mode==='port')panel('cvPort','cvDrag',[grid,['cvHarbor',()=>g.start('skyport','pad'),'KeyE'],['cvRideAgain',()=>start('lift')],coast,g.next])
     if(mode==='grid')panel('cvNetwork','cvDrag',[
        [live?'cvOffline':'cvOnline',()=>{live=!live;cue('align');labels()}],
        ['cvPort',()=>start('port')],coast,reset,g.next])
@@ -700,7 +700,8 @@ export function build(g){
           clamp(r/look.zoom,14.6,lerp(76,18.24,high)),lerp(53,77,high))
     }
  }
- select(0)
+ if(g.entry==='port')start('port')
+ else select(0)
  return {get mode(){return mode},tick(dt,t){
     age+=dt
     const lift=mode==='lift'

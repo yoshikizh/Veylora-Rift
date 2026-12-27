@@ -30,7 +30,8 @@ const api={V,up,tau,clamp,lerp,s,damp,seeded,quality,field,luminary,dock,sampleH
  BoxGeometry:T.BoxGeometry,Shape:T.Shape,ExtrudeGeometry:T.ExtrudeGeometry,
  TubeGeometry:T.TubeGeometry,Curve:T.CatmullRomCurve3,LatheGeometry:T.LatheGeometry,
  RingGeometry:T.RingGeometry,CircleGeometry:T.CircleGeometry,
- RepeatWrapping:T.RepeatWrapping,mergeGeometries}
+ RepeatWrapping:T.RepeatWrapping,FogExp2:T.FogExp2,
+ Plane:T.Plane,Vector4:T.Vector4,WebGLRenderTarget:T.WebGLRenderTarget,mergeGeometries}
 
 function place(parent,obj,p=[0,0,0],rot){
  obj.position.copy(vec(p))
@@ -218,6 +219,6 @@ export function civilKit({renderer,environment,ship,glass,pilot,camera}){
     for(const o of cache)o.dispose()
     cleanup.length=0;cache.clear()
  }
- return {...api,...fabrication({mesh,group,box,rod,hoop,paint,batch,mat}),scene,sky,own,release,noise,mat,paint,glint,mark,group,mesh,place,box,hoop,rod,ball,wire,
+ return {...api,renderer,...fabrication({mesh,group,box,rod,hoop,paint,batch,mat}),scene,sky,own,release,noise,mat,paint,glint,mark,group,mesh,place,box,hoop,rod,ball,wire,
     batch,light,sun,rim,direction,kite,earth,terrain,view,orbit,camera,dispose}
 }

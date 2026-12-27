@@ -1,5 +1,17 @@
 // Same language order as i18n.js. Only interface text, never baked artwork.
 export const chapterText={
+ cvHarbor: ["Future Earth & spaceport","未来の地球と宇宙港","未来地球与太空港","未來地球與太空港","Tierra futura y espaciopuerto","Terre future et spatioport","Zukunftserde und Raumhafen","Terra futura e espaçoporto","미래 지구와 우주항","Земля будущего и космопорт"],
+ cvHarborSub: ["Hainan · Bay maglev","海南島・湾岸リニア","海南 · 海湾磁轨","海南 · 海灣磁軌","Hainan · Maglev costero","Hainan · Maglev de la baie","Hainan · Küstenbahn","Hainan · Maglev da baía","하이난 · 해안 자기부상열차","Хайнань · Маглев у залива"],
+ cvQuay: ["Sea gardens","海上庭園","海上花园","海上花園","Jardines del mar","Jardins marins","Meeresgärten","Jardins do mar","해상 정원","Морские сады"],
+ cvPier: ["Central station","中央駅","中央车站","中央車站","Estación central","Gare centrale","Hauptbahnhof","Estação central","중앙역","Центральная"],
+ cvSpaceport: ["Spaceport","宇宙港","太空港","太空港","Espaciopuerto","Spatioport","Raumhafen","Espaçoporto","우주항","Космопорт"],
+ cvTram: ["Ride maglev","リニアに乗る","乘磁轨列车","搭磁浮列車","Subir al maglev","Prendre le maglev","Bahn fahren","Pegar o maglev","자기부상열차 탑승","Сесть на маглев"],
+ cvSunset: ["Blue hour","日没後","入夜","入夜","Anochecer","Heure bleue","Blaue Stunde","Anoitecer","땅거미","Сумерки"],
+ cvSunrise: ["Sunrise","日の出","日出","日出","Amanecer","Lever du soleil","Sonnenaufgang","Amanhecer","일출","Рассвет"],
+ cvFlightDay: ["Launch orbiter","軌道船を打ち上げる","发射轨道船","發射軌道船","Lanzar nave","Lancer le vaisseau","Orbiter starten","Lançar orbitador","궤도선 발사","Запуск корабля"],
+ cvLiftoff: ["Hainan · Ascent","海南島・上昇中","海南 · 升空","海南 · 升空","Hainan · Ascenso","Hainan · Ascension","Hainan · Aufstieg","Hainan · Subida","하이난 · 상승","Хайнань · Взлёт"],
+ cvGroundCam: ["Ground camera","地上カメラ","地面镜头","地面鏡頭","Cámara terrestre","Caméra au sol","Bodenkamera","Câmera em terra","지상 카메라","Камера на земле"],
+ cvRideTo: ["Maglev to {0}","{0} 行きリニア","磁轨列车 · 前往{0}","磁浮列車 · 前往{0}","Maglev a {0}","Maglev vers {0}","Magnetbahn nach {0}","Maglev para {0}","{0}행 열차","Маглев до станции «{0}»"],
  cvCarrier: ["Inside the flagship","星間母艦の内部","星际母舰内部漫游","星際母艦內部漫遊","Dentro de la nave nodriza","À bord du vaisseau mère","Im Mutterschiff","Dentro da nave-mãe","성간 모함 내부","Внутри флагмана"],
  cvCarrierSub: ["Meridian 01 · Three decks","メリディアン01・3区画","子午线 01 · 三舱连通","子午線 01 · 三艙相通","Meridian 01 · Tres zonas","Méridien 01 · Trois zones","Meridian 01 · Drei Bereiche","Meridian 01 · Três setores","메리디언 01 · 세 구역","Меридиан 01 · Три отсека"],
  cvEmbark: ["Board flagship","母艦に乗る","登上母舰","登上母艦","Subir a bordo","Monter à bord","An Bord","Embarcar","모함 탑승","На борт"],
