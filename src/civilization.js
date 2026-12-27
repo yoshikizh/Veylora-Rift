@@ -194,7 +194,7 @@ export function civilization({renderer,environment,ship,pilot,glass,audio,toggle
     document.body.classList.add('cv-live')
     camera.near=.036;camera.far=24000
     clock=0;fade=1;ambience();input.look.home()
-    $('veil').style.opacity=.8
+    $('veil').style.background='';$('veil').style.opacity=.8
     panel('cvWait','')
     bindUI(dialog);mute();$('heading').focus()
     try{
@@ -202,7 +202,7 @@ export function civilization({renderer,environment,ship,pilot,glass,audio,toggle
        if(token!==session)return
        kit=civilKit({renderer,environment,ship,pilot,glass,camera})
        show=file.build({...kit,entry,look:input.look,readFrame,transmit,saveImage,panel,tr,
-          cue:name=>audio.cue(name),flash:(v=.72)=>{fade=v},ambience,close,start,go,pushPhoto,
+          cue:name=>audio.cue(name),flash:(v=.72,tint='')=>{fade=v;$('veil').style.background=tint},ambience,close,start,go,pushPhoto,
           next:next?['cvContinue',()=>start(next[0])]:null,
           replay:['cvAgain',()=>start(id)],exit:['cvClose',close],
           meter(text){const out=$('readout');if(out.textContent!==text)out.textContent=text},

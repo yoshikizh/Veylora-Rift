@@ -11,6 +11,9 @@
 #cv-film figcaption {position:absolute;bottom:5px;background:#051425cb;color:#d0f5ff;border-radius:13px;padding:3px 9px;font-size:12px}
 #cv-film figure:only-child figcaption {display:none}
 #cv-film figure img {max-height:100%}
+.w-earthfuture i {background:linear-gradient(103deg,#86f5ff,#1a6a94 40%,#122349 41%,#0e182b);box-shadow:0 0 15px #6cb4ea87}
+.w-earthfuture i::before {content:"";position:absolute;inset:28% -27%;border:2px solid #b2efff;border-radius:50%;transform:rotate(-20deg)}
+.w-earthfuture i::after {content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 70% 60%,#ffcf83 2%,transparent 7%),radial-gradient(circle at 61% 41%,#ffcf83 2%,transparent 6%)}
 .cv-live #flight {visibility:hidden}
 #flight #cv-quick {position:absolute;right:var(--gutter);top:calc(var(--gap) + 134px);background:#0b263ad9;border:1px solid #78def98a;color:#aff5ff;font-size:13px;max-width:47vw;padding:5px 13px;white-space:normal;z-index:4}
 #cv-quick::before {content:"◌";font-size:18px;color:#77f5e8}
