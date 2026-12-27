@@ -1,5 +1,9 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {surfaces} from './civil-finishes.js'
+import {drives} from './particles.js'
+import {fabrication} from './civil-fabrication.js'
+import {finish} from './avionics.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {seeded,FlightDynamics} from './dynamics.js'
 import {Jump} from './passage.js'
@@ -19,7 +23,7 @@ const api={V,up,tau,clamp,lerp,s,damp,seeded,quality,field,luminary,dock,sampleH
  Color:T.Color,Matrix:T.Matrix4,Quat:T.Quaternion,Group:T.Group,Mesh:T.Mesh,
  MeshBasicMaterial:T.MeshBasicMaterial,MeshStandardMaterial:T.MeshStandardMaterial,
  ShaderMaterial:T.ShaderMaterial,BufferGeometry:T.BufferGeometry,Attribute:T.Float32BufferAttribute,
- Vector2:T.Vector2,PointLight:T.PointLight,Points:T.Points,LineSegments:T.LineSegments,
+ Vector2:T.Vector2,PointLight:T.PointLight,HemisphereLight:T.HemisphereLight,Points:T.Points,LineSegments:T.LineSegments,
  DoubleSide:T.DoubleSide,BackSide:T.BackSide,AdditiveBlending:T.AdditiveBlending,
  InstancedMesh:T.InstancedMesh,Object3D:T.Object3D,SphereGeometry:T.SphereGeometry,
  TorusGeometry:T.TorusGeometry,CylinderGeometry:T.CylinderGeometry,PlaneGeometry:T.PlaneGeometry,
@@ -27,54 +31,6 @@ const api={V,up,tau,clamp,lerp,s,damp,seeded,quality,field,luminary,dock,sampleH
  TubeGeometry:T.TubeGeometry,Curve:T.CatmullRomCurve3,LatheGeometry:T.LatheGeometry,
  RingGeometry:T.RingGeometry,mergeGeometries}
 
-// Compact, generated albedo maps. A separate height sample breaks up the
-// specular response of folded multi-layer insulation and brushed aluminium.
-function surfaces(paint,own){
- const rng=seeded(2189)
- const plates=paint(512,512,(c,w,h)=>{
-    c.fillStyle='#a1aea9';c.fillRect(0,0,w,h)
-    for(let y=0;y<4;y++)for(let x=0;x<4;x++){
-       const i=x*128,j=y*128
-       c.fillStyle='hsl(209 12% '+(87+11*rng())+'%)';c.fillRect(i+1,j+1,126,126)
-       c.fillStyle='#73868d'
-       for(const ax of [6,121])for(const ay of [6,121])c.fillRect(i+ax,j+ay,2,2)
-    }
-    for(let n=0;n<1400;n++){
-       c.fillStyle='rgba(19,28,29,'+(.025+rng()*.055)+')'
-       c.fillRect(512*rng(),512*rng(),rng()*205,1)
-    }
- })
- const cells=paint(768,512,c=>{
-    c.fillStyle='#7d8c9e';c.fillRect(0,0,768,512)
-    for(let i=0;i<12;i++)for(let j=0;j<8;j++){
-       const x=i*64,y=j*64
-       c.fillStyle='hsl('+(211+rng()*21)+' 62% '+(15+rng()*14)+'%)'
-       c.beginPath();c.roundRect(x+1,y+1,62,62,6);c.fill()
-       c.fillStyle='#87ccff3b';for(let a=4;a<63;a+=4)c.fillRect(x+a,y+3,1,58)
-       c.fillStyle='#a9bdd3aa';for(const a of [17,47])c.fillRect(x+1,y+a,62,1)
-       if(i%3===0){c.fillStyle='#d8be94';c.fillRect(x,y,2,64)}
-    }
- })
- const foil=paint(384,384,c=>{
-    c.fillStyle='#b4ac98';c.fillRect(0,0,384,384)
-    for(let n=0;n<1000;n++){
-       const x=rng()*384,y=rng()*384,r=rng()*59
-       const g=c.createLinearGradient(x,y,x+8,y+13)
-       g.addColorStop(0,'#66574160');g.addColorStop(.51,'#fffff880');g.addColorStop(1,'#9d928540')
-       c.fillStyle=g;c.beginPath();c.moveTo(x,y);c.lineTo(x+r,y-27*rng());c.lineTo(x-r,y+38*rng());c.fill()
-    }
- })
- const alloy=(color,metalness=.63,roughness=.39,props={})=>own(new T.MeshStandardMaterial({color,metalness,roughness,...props}))
- const flat=(color,opt={})=>own(new T.MeshBasicMaterial({color,toneMapped:false,...opt}))
- const coat={map:plates,bumpMap:plates,bumpScale:.013}
- return {alloy,flat,plates,cells,foil,
-   white:alloy(0xf5f4ed,.34,.46,coat),steel:alloy(0x9caebf,.76,.32,coat),
-   dark:alloy(0x253341,.58,.49,coat),orange:alloy(0xff6021,.31,.39,coat),
-   blue:alloy(0xb2cfff,.48,.23,{map:cells,side:T.DoubleSide}),
-   gold:alloy(0xffbd62,.72,.39,{map:foil,bumpMap:foil,bumpScale:.031}),
-   black:alloy(0x0d1421,.21,.6),lens:alloy(0x1b4171,.58,.12,{envMapIntensity:2.9}),
-   mint:flat(0x85fffa),warm:flat(0xffbd67),ice:flat(0xeefbff)}
-}
 function place(parent,obj,p=[0,0,0],rot){
  obj.position.copy(vec(p))
  if(rot?.isQuaternion)obj.quaternion.copy(rot)
@@ -83,7 +39,8 @@ function place(parent,obj,p=[0,0,0],rot){
  return obj
 }
 const group=(parent,p,r)=>place(parent,new T.Group(),p,r)
-function mesh(parent,geometry,material,p,r){
+function mesh(parent,geometry,material,p,r,batched=false){
+ if(!batched&&material.userData.deck!=null&&geometry.attributes.uv)finish(geometry,material.userData.deck)
  const part=place(parent,new T.Mesh(geometry,material),p,r)
  part.castShadow=part.receiveShadow=!!material.isMeshStandardMaterial&&!material.transparent
  return part
@@ -118,7 +75,7 @@ function batch(parent){
     })
     const merged=mergeGeometries(geo)
     for(const o of parts){o.removeFromParent();o.geometry.dispose()}
-    mesh(parent,merged,material)
+    mesh(parent,merged,material,[0,0,0],null,true)
  }
  return parent
 }
@@ -136,9 +93,15 @@ export function civilKit({renderer,environment,ship,glass,pilot,camera}){
  Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.1,far:105})
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.008;sun.shadow.bias=-.00016
  const direction=new V(-.77,.56,.29).normalize()
- function light(point=[0,0,0],dir=direction){
+ function light(point=[0,0,0],dir=direction,radius=9){
+    const shadow=sun.shadow
+    if(shadow.camera.right!==radius){
+       Object.assign(shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:Math.max(105,radius*5)})
+       shadow.camera.updateProjectionMatrix()
+       shadow.normalBias=radius*.00087
+    }
     direction.copy(vec(dir)).normalize();sun.target.position.copy(vec(point))
-    sun.position.copy(sun.target.position).addScaledVector(direction,47)
+    sun.position.copy(sun.target.position).addScaledVector(direction,Math.max(47,2.6*radius))
  }
  light()
  const sky=starDome(noise,false)
@@ -189,7 +152,7 @@ export function civilKit({renderer,environment,ship,glass,pilot,camera}){
     const root=group(parent),model=group(root,[0,0,0],[0,Math.PI,0])
     let canopy
     function copy(obj,into){
-       if(obj===pilot||obj.isLight||obj.isSprite||obj.isPoints||obj.isSkinnedMesh||!obj.visible&&obj!==glass)return
+       if(obj===pilot||obj.material?.isShaderMaterial||obj.isLight||obj.isSprite||obj.isPoints||obj.isSkinnedMesh||!obj.visible&&obj!==glass)return
        const item=obj.isMesh?new T.Mesh(obj.geometry,obj.material):new T.Group()
        if(obj===glass)canopy=item
        item.userData.borrowed=true;item.name=obj.name
@@ -200,8 +163,15 @@ export function civilKit({renderer,environment,ship,glass,pilot,camera}){
     }
     if(ship)copy(ship,model)
     const lamp=place(root,new T.PointLight(0xfff0cf,.23,2),[0,1.21,-1.52])
-    const glow=[-2.53,0,2.53].map(x=>glint(root,[x,.28,x?5.42:5.56],0x319dff,x?3.2:2.5))
-    return {root,power(v){for(const f of glow)f.power.value=v},cabin(on){
+    const glow=[-2.53,0,2.53].map(x=>glint(root,[x,x?-.046:-.086,x?5.93:5.84],0x319dff,x?3.93:2.96))
+    let exhaust
+    return {root,power(v,t){
+       for(const f of glow)f.power.value=v
+       if(ship&&t!=null){
+          exhaust??=drives(model)
+          exhaust(t,clamp(v*.52,0,1.31))
+       }
+    },cabin(on){
        if(canopy)canopy.visible=!on
        lamp.intensity=on?.22:0
     }}
@@ -247,6 +217,6 @@ export function civilKit({renderer,environment,ship,glass,pilot,camera}){
     for(const o of cache)o.dispose()
     cleanup.length=0;cache.clear()
  }
- return {...api,scene,sky,own,release,noise,mat,paint,glint,mark,group,mesh,place,box,hoop,rod,ball,wire,
+ return {...api,...fabrication({mesh,group,box,rod,hoop,paint,batch,mat}),scene,sky,own,release,noise,mat,paint,glint,mark,group,mesh,place,box,hoop,rod,ball,wire,
     batch,light,sun,rim,direction,kite,earth,terrain,view,orbit,camera,dispose}
 }

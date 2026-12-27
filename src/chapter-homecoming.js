@@ -1,7 +1,7 @@
 // Dawn's outboard service arm. Its centre stays off the navigable axis.
 function berth(g){
  const {scene,group,box,rod,mark,hoop,wire,batch,mat:m}=g
- const {port,spokes}=g.dock()
+ const {port,spokes}=g.dock(m)
  port.scale.setScalar(.16);port.position.set(-36.48,-6.25,-.65);scene.add(port)
  const base=group(scene),clamps=[]
  rod(base,m.dark,[0,-5.1,0],[0,-1.16,0],1.43,.91,24)
@@ -35,6 +35,15 @@ function berth(g){
  box(base,m.white,[0,-1.358,1.284],[2.14,.64,.147],null,.03)
  mark(base,'DAWN  08',[0,-1.34,1.359],1.99,.48)
  for(let i=-6;i<=6;i++)box(base,i%3?m.mint:m.orange,[i*.275,-1.02,1.32],[.21,.069,.023])
+ for(const d of [-1,1]){
+    box(base,m.titanium,[d*1.182,-2.98,1.234],[.246,2.79,.32],null,.034)
+    for(let i=0;i<3;i++){
+       const x=d*(.58+i*.12)
+       wire(base,i===0?m.orange:m.black,[[x,-1.236,1.109],[x,-1.866,1.397],[d*1.062,-2.36,1.369],[d*1.194,-3.913,1.151]],.033)
+    }
+    for(let j=0;j<9;j++)g.beam(base,m.steel,[d*.48,-2.01-j*.302,1.05],[d*1.413,-2.377-j*.302,1.041],.084,.078)
+ }
+ g.consolePanel(base,[0,-2.433,1.131],.881,.424,[-.126,0,0],'UMB  /  JJ–01')
  batch(base)
  return (t,f)=>{
     spokes.rotation.z=.009*t
@@ -46,7 +55,7 @@ function satellite(g){
  const pod=group(scene),wings=[]
  pod.name='Jiajing 01 • Earth observation'
  const core=group(pod)
- box(core,m.gold,[0,0,0],[1.43,1.38,1.72],null,.13)
+ g.loft(core,m.gold,[[-.92,.608,.577],[-.753,.755,.715],[.686,.749,.714],[.836,.661,.637]])
  for(const side of [-1,1]){
     box(core,m.white,[0,side*.687,0],[1.48,.118,1.81],null,.035)
     for(const x of [-.64,.64]){
@@ -91,18 +100,44 @@ function satellite(g){
     }
  }
  // Baffled optical payload. A dark annular recess protects the front glass.
- box(core,m.white,[0,0,.891],[1.297,1.295,.123],null,.081)
+ box(core,m.armor,[0,0,.891],[1.297,1.295,.123],null,.069)
  rod(core,m.black,[0,0,.946],[0,0,1.32],.478,.376,48)
  for(let i=0;i<7;i++)hoop(core,i===2?m.orange:i%2?m.dark:m.steel,[0,0,.97+i*.057],.48-.0168*i,.021)
- ball(core,m.lens,[0,0,1.316],.338,[1,1,.22])
+ ball(core,m.optic,[0,0,1.316],.338,[1,1,.22])
  hoop(core,m.dark,[0,0,1.34],.355,.048)
  mark(core,'JJ • 01',[0,-.555,.955],.596,.123)
  for(const i of [-1,1])for(const j of [-1,1]){
     const p=[i*.549,j*.545,.961]
     ball(core,m.dark,p,.043);ball(core,j<0?m.warm:m.mint,[p[0],p[1],.996],.026)
  }
- const glimmer=glint(pod,[.14,.139,1.397],0x96caff,.58)
- batch(core)
+ // Kinematic payload bench and recessed optical train. Keep the slip
+ // rings on the bus so the wing yokes can swivel without pulling wires.
+ g.turned(core,m.gunmetal,[[.492,.954],[.504,1.056],[.413,1.342],[.439,1.415],[.359,1.417],[.291,1.267]],undefined,48)
+ for(let i=0;i<16;i++){
+    const a=i*g.tau/16,x=Math.sin(a),y=Math.cos(a)
+    g.beam(core,i%4?m.steel:m.copper,[x*.493,y*.493,1.067],[x*.402,y*.402,1.358],.023,.034)
+    rod(core,m.steel,[x*.392,y*.392,1.41],[x*.392,y*.392,1.431],.009,.008,6)
+ }
+ for(const side of [-1,1]){
+    const k=side*.561
+    box(core,m.dark,[k,.169,.982],[.169,.512,.085],null,.024)
+    for(let n=0;n<8;n++)box(core,n===2?m.copper:m.steel,[k,.02+.047*n,1.027],[.145,.019,.04],[.15,0,0])
+    for(const y of [-.457,.457]){
+       const mount=group(core,[k,y,-.846],[0,Math.PI,0])
+       g.turned(mount,m.steel,[[.142,0],[.107,.107],[.113,.17],[.166,.27],[.145,.277],[.091,.177]],undefined,20)
+       rod(mount,m.black,[0,0,.154],[0,0,.178],.108,.11)
+       hoop(mount,m.copper,[0,0,.11],.106,.019)
+    }
+    for(const x of [.671,.609])wire(core,x<.65?m.black:m.copper,[[x*side,-.526,1.02],[x*side,-.329,1.079],[side*.36,-.346,1.021],[side*.23,-.293,1.12]],.012)
+    for(let n=0;n<3;n++)hoop(core,n===1?m.steel:m.black,[side*(.782+n*.063),0,0],.185,.021,[0,Math.PI/2,0])
+    box(core,m.gunmetal,[side*.556,.855,-.516],[.186,.182,.405],null,.024)
+    rod(core,m.black,[side*.556,.861,-.301],[side*.556,.861,-.115],.101,.127,16)
+    rod(core,m.optic,[side*.556,.861,-.115],[side*.556,.861,-.108],.092,.091,24)
+ }
+ rod(core,m.dark,[0,.749,-.67],[0,1.021,-.821],.074,.055)
+ g.dish(core,[0,1.111,-.872],.312,[-.68,-.568,0,'YXZ'])
+ const glimmer=glint(pod,[.14,.139,1.407],0x96caff,.58)
+ g.pack(core)
  return {pod,move(t,u){
     for(const {hinge,i,dir,trunnion} of wings){
        const v=s(u,.021+i*.138,.537+i*.126),j=Math.max(0,u-.538-i*.126)
@@ -288,7 +323,7 @@ export function build(g){
     }else{
        delta=g.damp(delta,0,2.1,dt);slip=g.damp(slip,0,2.1,dt)
     }
-    const a=.32+.31*u-.09*stowed-.17*settle+look.yaw+slip
+    const a=.32+.31*u-.44*stowed-.17*settle+look.yaw+slip
     const pitch=clamp(.12+.163*u+look.pitch,-.39,1.17)
     const distance=(7.9+deploy*3.47+delta+u*41)*wide
     focus.copy(here);focus.y-=u*.79

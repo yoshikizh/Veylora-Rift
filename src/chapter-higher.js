@@ -124,7 +124,7 @@ function palace(g){
  const dark=m.alloy(0xcfd5da,.62,.263,{map:glyph,bumpMap:glyph,bumpScale:.017})
  const basalt=m.alloy(0x353846,.57,.361,{map:m.plates,bumpMap:glyph,bumpScale:.021})
  const brass=m.alloy(0xedbb7c,.71,.31,{map:m.foil})
- const ivory=m.alloy(0xe8d7ce,.374,.441,{map:m.plates})
+ const ivory=m.plate(0xe8d7ce,.48,.85)
  const ruin=group(scene),pillars=group(ruin),bridges=[]
  const time={value:0}
  const star=g.luminary({name:'Sirius',r:44,centre:new g.V(-148,58,-262),cool:true},g.noise,g.field,time)
@@ -220,9 +220,18 @@ export const requires=['earthfuture']
 function gardens(g,land){
  const {group,box,ball,rod,hoop,wire,batch,mesh,tau,mat:m}=g
  const root=group(land.layer),rng=g.seeded(7752)
- const leaves=[0x397d58,0x5aa665,0x94af62,0x3a9b86].map(color=>m.alloy(color,.04,.67,{map:m.plates}))
+ const leaf=g.paint(256,128,c=>{
+    c.fillStyle='#adc398';c.fillRect(0,0,256,128)
+    for(let i=-2;i<19;i++){
+       c.strokeStyle='#edf2c666';c.lineWidth=1.56
+       c.beginPath()
+       c.moveTo(i*16-14,0);c.lineTo(i*16,63);c.lineTo(i*16-14,128);c.stroke()
+    }
+    c.fillStyle='#dde2bc';c.fillRect(0,63,256,2)
+ })
+ const leaves=[0x397d58,0x5aa665,0x94af62,0x3a9b86].map(color=>m.alloy(color,.04,.67,{map:leaf}))
  const glass=m.alloy(0x2bb7c3,.34,.184,{transparent:true,opacity:.32,depthWrite:false})
- const hull=m.alloy(0xeee5ca,.28,.36,{map:m.plates})
+ const hull=m.plate(0xeee5ca,.36,.958)
  const rings=[]
  for(let i=0;i<7;i++){
     const x=(i-3)*14.1,z=-63-14*Math.cos(i*3.1),scale=.68+rng()*.53
@@ -237,6 +246,10 @@ function gardens(g,land){
        const a=tau*j/9
        hoop(bower,hull,[0,0,0],4.113,.081,[0,a,0],Math.PI,36)
     }
+    for(let j=1;j<4;j++){
+       const a=j*.382
+       hoop(bower,m.steel,[0,4.112*Math.sin(a),0],4.113*Math.cos(a),.043,[Math.PI/2,0,0])
+    }
     for(let j=0;j<7;j++){
        const a=tau*j/7,k=rng(),x=Math.sin(a)*4.91,z=Math.cos(a)*4.91,h=1.97+k*2.09
        rod(garden,m.dark,[x,1.31,z],[x*.93,h,z*.92],.187,.095)
@@ -250,11 +263,17 @@ function gardens(g,land){
     rod(garden,m.steel,[0,1.51,0],[0,5.85,0],.235,.174)
     for(let j=0;j<6;j++){
        const a=tau*j/6
-       const vane=ball(crown,j%2?hull:m.blue,[2.685*Math.cos(a),.42,2.685*Math.sin(a)],1,[2.819,.121,.732])
-       vane.rotation.set(.21,-a,.136,'YXZ')
+       const vane=group(crown,[0,.155,0],[.016,Math.PI/2-a,-.115,'YXZ'])
+       g.loft(vane,hull,[[.416,.201,.114],[2.998,.873,.139],[4.739,.532,.096],[5.42,.051,.047]])
+       g.loft(vane,m.blue,[[.849,.223,.048,.146],[2.977,.784,.068,.146],[4.591,.486,.035,.112],[5.139,.048,.017,.086]])
+       g.beam(vane,m.steel,[0,-.119,.541],[0,-.531,3.089],.097)
+       g.beam(vane,m.steel,[0,-.531,3.089],[0,-.077,4.56],.085)
+       for(let i=0;i<3;i++)box(vane,m.titanium,[0,.208,2.145+i*.989],[i===1?1.577:1.119,.051,.073])
     }
-    ball(crown,m.gold,[0,.16,0],.709,[1,.49,1])
-    batch(crown);batch(garden);batch(bower)
+    rod(crown,m.gunmetal,[0,-.187,0],[0,.477,0],.643,.77,20)
+    hoop(crown,m.copper,[0,.437,0],.706,.086,[Math.PI/2,0,0])
+    rod(crown,m.armor,[0,.47,0],[0,.739,0],.784,.383)
+    g.pack(crown);batch(garden);batch(bower)
     rings.push(crown)
     if(i)for(const dy of [0,.5])wire(root,dy?m.warm:m.dark,[[x-14,1.04+dy,-63-14*Math.cos((i-1)*3.1)],[x-7,2.14+dy,-63],[x,1.04+dy,z]],dy?.074:.334)
  }

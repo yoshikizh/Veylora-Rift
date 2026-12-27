@@ -10,14 +10,19 @@ function panel(width,height){
 }
 // Six finishes share the same set of three baked textures. Remap geometry
 // before batching, so neither draw count nor GPU texture memory is multiplied.
-let finishes
+let finishes,warmDeck
+// Chapter hardware shares these maps. The cockpit owns their lifetime.
+export function deckMaps(warm=false){
+ if(warm)warmDeck?.()
+ return finishes
+}
 export function loadCabin(images){
  const set=surfaceMaps(images,(tex,i)=>{
    tex.colorSpace=i===0?T.SRGBColorSpace:T.NoColorSpace
    tex.anisotropy=8
    tex.name='Deck / '+['color','normal','occlusion-roughness-metal'][i]
  })
- finishes=set.maps
+ finishes=set.maps;warmDeck=set.load
  return set.load
 }
 export function cockpitMaterials(mats){

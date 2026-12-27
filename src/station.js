@@ -3,28 +3,20 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {sampleHeight,stationXZ} from './survey.js'
 import {receiver} from './downlink.js'
+import {deckMaps,finish as projectFinish} from './avionics.js'
 
 const C=T.Color,V=T.Vector3,tau=Math.PI*2
 const dark=0x162230,grey=0x48586a,aluminium=0xaeb6b1,white=0xe9e9dc,orange=0xd8420d,black=0x0b1119,solar=0x10396c
 const up=new V(0,1,0)
 export function observatory(scene,w,solids){
  const [x,z]=w.beacon||stationXZ,h=sampleHeight(w,x,z)
- if(w.satellite){
-   // One portable survey probe, no buildings or permanent installation.
-   const probe=new T.Group()
-   const alloy=new T.MeshStandardMaterial({color:0xb5c4c8,metalness:.68,roughness:.34})
-   const lens=new T.MeshBasicMaterial({color:0x72eeff})
-   for(const [radius,height,y,material] of [[.23,.18,.1,alloy],[.046,1.12,.67,alloy],[.12,.28,1.28,lens],[.142,.04,1.44,alloy]]){
-     const part=new T.Mesh(new T.CylinderGeometry(radius,radius,height,16),material)
-     part.position.y=y;part.castShadow=true;probe.add(part)
-   }
-   probe.position.set(x,h,z);scene.add(probe)
-   return (clock,done)=>lens.color.set(done?0x83ff92:0x49dbff).multiplyScalar(1+.6*Math.sin(clock*4))
- }
+ const maps=deckMaps(true)
+ const skin=maps?{map:maps[0],normalMap:maps[1],roughnessMap:maps[2],metalnessMap:maps[2],
+   aoMap:maps[2],normalScale:new T.Vector2(.66,.66)}:{}
  const base=new T.Group(),radar=new T.Group()
  base.name='Field station • '+w.site;base.position.set(x,h,z);scene.add(base)
  radar.name='Tracking antenna';radar.position.set(0,2.97,0);base.add(radar)
- const body=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,metalness:.36,roughness:.47})
+ const body=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,metalness:maps?.93:.36,roughness:maps?1:.47,...skin})
  const lamp=new T.MeshBasicMaterial({color:0x81ffff,toneMapped:false})
  const gold=new T.MeshBasicMaterial({color:0xff873b,toneMapped:false})
  // Group the parts of the survey instrument into static and tracking subassemblies.
@@ -34,10 +26,15 @@ export function observatory(scene,w,solids){
     else if(rotation)g.applyQuaternion(new T.Quaternion().setFromEuler(new T.Euler(...rotation)))
     g.translate(...p)
     if(g.index)g=g.toNonIndexed()
-    g.deleteAttribute('uv')
     const mat=c.isMaterial?c:body
     if(mat===body){
        const rgb=new Float32Array(g.attributes.position.count*3),col=new C(c)
+       if(maps){
+          const finish=c===white?5:c===dark||c===grey?1:c===orange?3:c===black?0:2
+          projectFinish(g,finish)
+          if(finish===2&&c!==aluminium)col.multiplyScalar(1.64)
+          else col.set(c===dark?0x939fa9:c===black?0x95a1a8:c===orange?0xecc9b8:0xf4f7f7)
+       }
        for(let i=0;i<rgb.length;i+=3)col.toArray(rgb,i)
        g.setAttribute('color',new T.BufferAttribute(rgb,3))
     }
@@ -66,6 +63,35 @@ export function observatory(scene,w,solids){
     fit(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(a=>new V(...a))),24,r,6,false),c,[0,0,0])
  }
  const local=(a,b)=>sampleHeight(w,x+a,z+b)-h
+ if(w.satellite){
+    // A folding, three-legged field spectrometer. The optical head sweeps
+    // without changing the probe's position or sampling interaction.
+    for(let i=0;i<3;i++){
+       const a=i*tau/3,u=.283*Math.sin(a),v=.283*Math.cos(a),level=local(u,v)
+       axle(black,[u,level+.019,v],.061,.046,.052)
+       rod(aluminium,[u,level+.02,v],[0,.397,0],.026,.042)
+       rod(grey,[u*.673,level+.15,v*.673],[0,.095,0],.017)
+       const x=.119*Math.sin(a),z=.119*Math.cos(a)
+       rod(orange,[x,.401,z],[x,.632,z],.015)
+    }
+    axle(grey,[0,.51,0],.117,.377,.096)
+    for(const h of [.364,.647,.823,1.04])axle(h<.73?white:aluminium,[0,h,0],h<.73?.142:.078,.052)
+    axle(dark,[0,.966,0],.052,.638)
+    wire(black,[[.101,.52,.08],[.141,.63,.085],[.069,.88,.056],[.078,1.173,.06]],.012)
+    axle(grey,[0,1.196,0],.099,.17)
+    finish(base);radar.position.y=1.27
+    box(white,[0,.101,0],[.398,.233,.242],null,.037)
+    for(const d of [-1,1]){
+       rod(dark,[.093*d,.114,.12],[.093*d,.114,.224],.081,.071)
+       rod(lamp,[.093*d,.114,.221],[.093*d,.114,.225],.053)
+       box(grey,[.178*d,.238,0],[.037,.044,.258])
+    }
+    axle(orange,[0,.227,0],.101,.036);finish(radar)
+    return (clock,done)=>{
+       radar.rotation.y=.96*Math.sin(.57*clock)
+       lamp.color.set(done?0x83ff92:0x49dbff).multiplyScalar(.9+.12*Math.sin(clock*4))
+    }
+ }
  if(w.azure){
     // Paired sample cells and a pivoting spectrometer behind the strand.
     const aqua=0x427b91,brass=0xbd9779
@@ -106,13 +132,18 @@ export function observatory(scene,w,solids){
  if(w.solarIndex===2){
     // Tripod tide logger, intake hose, solar cells and a spinning cup rotor.
     base.name='Jiajing / tide logger'
-    // The photo plane stays outside the merged, UV-less metal subassembly.
+    // The photo plane stays outside the metal parts and keeps its own UVs.
     rod(aluminium,[0,1.09,0],[-.35,1.09,0],.023)
     box(grey,[-.353,1.11,0],[.553,.344,.067],null,.018)
     box(black,[-.353,1.11,.037],[.534,.323,.023],null,.012)
     box(lamp,[-.121,.96,.05],[.025,.006,.004])
     box(orange,[-.624,1.11,0],[.019,.279,.079],null,.007)
     receiver(base)
+    for(const d of [-1,1]){
+       for(let k=0;k<4;k++)box(aluminium,[-.593+k*.162,1.11+d*.161,.051],[.018,.011,.01])
+       wire(black,[[d*.036,1.06,-.054],[-.14,1.22,-.083],[-.42,1.25,-.091],[-.513,1.137,-.033]],.007)
+    }
+    for(let k=0;k<6;k++)box(dark,[.14,.616+k*.022,.046],[.066,.01,.076])
     for(let i=0;i<3;i++){
        const a=2.0944*i+.32,u=Math.sin(a),v=Math.cos(a),y=local(.39*u,.39*v)
        const foot=[.39*u,y+.04,.39*v]

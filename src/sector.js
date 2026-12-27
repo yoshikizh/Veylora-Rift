@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {deckMaps,finish} from './avionics.js'
 import {stormSky} from './storm-sky.js'
 import {quality} from './quality.js'
 import {chixiaRing,ringsOf} from './rings.js'
@@ -395,51 +396,111 @@ function debris(world,asteroids,starPosition){
  }
  return {rock,shapes,shape:rockShape}
 }
-export function dock(){
- const port=new T.Group();port.position.set(...station)
- const fixed=new Map(),spokes=new T.Group();port.add(spokes)
- const mats=[0xc5d3df,0x34475b,0xff5e1d,0x172a40,0x1c3a64].map(color=>new T.MeshStandardMaterial({color,roughness:.39,metalness:.55}))
- for(let color of [0x67edff,0xff873c,0xfff6cd])mats.push(new T.MeshBasicMaterial({color,toneMapped:false}))
- function put(g,i,obj=port){
-    const key=i+(obj===port?0:10)
-    if(!fixed.has(key))fixed.set(key,[])
-    fixed.get(key).push(g)
+// Dawn's free-flight ring and JJ-01's release platform share a model.
+// Only an eighth of the circumference is built. The habitat runs between
+// fixed concentric bearings, clear of the service arms and the fly-through.
+export function dock(skin){
+ const port=new T.Group(),spokes=new T.Group()
+ port.name='Dawn / orbital dock';port.position.set(...station);port.add(spokes)
+ const maps=deckMaps()
+ function trim(color,i){
+    const finish=maps?{map:maps[0],normalMap:maps[1],aoMap:maps[2],roughnessMap:maps[2],
+       metalnessMap:maps[2],metalness:.93,roughness:.94}:{metalness:.59,roughness:.43}
+    const mat=new T.MeshStandardMaterial({color:maps?0xe8edf3:color,...finish})
+    if(maps)mat.userData.deck=i
+    return mat
  }
- function box(a,r,z,dx,dy,dz,i,obj){
-   put(new T.BoxGeometry(dx,dy,dz).translate(r,0,z).rotateZ(a),i,obj)
+ const m=skin||{
+    armor:trim(0xc5d3df,5),gunmetal:trim(0x34475b,1),safety:trim(0xb8532a,3),
+    steel:trim(0x778997,2),black:trim(0x172a40,0),
+    blue:new T.MeshStandardMaterial({color:0x1c385a,metalness:.65,roughness:.33}),
+    windows:new T.MeshBasicMaterial({color:0x698699}),warm:new T.MeshBasicMaterial({color:0xff9761}),
+    ice:new T.MeshBasicMaterial({color:0xb3def5})
  }
- function hoop(r,t,z,m,obj){
-    put(new T.TorusGeometry(r,t,12,128).translate(0,0,z),m,obj)
+ const rings=new Map(),wheel=new Map(),arms=new Map()
+ function put(set,mat,geo){
+    if(mat.userData.deck!=null)finish(geo,mat.userData.deck)
+    if(!set.has(mat))set.set(mat,[])
+    set.get(mat).push(geo)
  }
- hoop(134,7,0,1);hoop(154,10,0,0)
- for(let s of [-1,1]){
-   hoop(134,1.5,s*10,5);hoop(162,2,s*12,3);hoop(168,1.05,s*13,6)
+ function box(set,mat,a,r,y,z,w,h,d,taper=false){
+    const geo=new T.BoxGeometry(w,h,d,1,1,taper?3:1)
+    if(taper){
+       const p=geo.attributes.position
+       for(let i=0;i<p.count;i++)if(Math.abs(p.getZ(i))>.43*d){
+          p.setXY(i,p.getX(i)*.81,p.getY(i)*.83)
+       }
+       geo.computeVertexNormals()
+    }
+    put(set,mat,geo.translate(r,y,z).rotateZ(a))
  }
- for(let i=0;i<64;i++){
-   const a=i*tau/64
-   box(a,148,0,26,13,24,i%4===0?2:1,spokes)
-   for(let s of [-1,1]){
-     box(a,150,13*s,19,12,5,i%4===0?2:0,spokes)
-     box(a,148,16*s,9,6,2,3,spokes)
-     box(a,148,17.2*s,7,1.5,.6,i%4===0?6:7,spokes)
-   }
-   if(i%8)continue
-   box(a,199,0,82,15,18,1)
-   box(a,183,0,23,23,23,0)
-   box(a,228,0,19,26,26,2)
-   box(a,204,0,7,98,7,3)
-   for(let d of [-1,1]){
-      box(a,204,12*d,56,4,2,5)
-      for(let l=0;l<8;l++){
-        put(new T.BoxGeometry(46,4.5,2).translate(204,d*(13+5*l),0).rotateZ(a),4)
-        for(let x of [-22,0,22])put(new T.BoxGeometry(1,4.5,3).translate(204+x,d*(13+5*l),0).rotateZ(a),0)
-      }
-      box(a,228,14*d,10,13,3,7)
-   }
+ function bearing(r,t,z,mat){
+    const geo=new T.TorusGeometry(r,t,8,144)
+    if(skin&&mat.userData.deck==null){
+       const uv=geo.attributes.uv
+       for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*36)
+    }
+    put(rings,mat,geo.translate(0,0,z))
  }
- for(const [k,gs] of fixed){
-   const mesh=new T.Mesh(mergeGeometries(gs),mats[k%10]);(k>=10?spokes:port).add(mesh)
-   gs.forEach(g=>g.dispose())
+ bearing(130,4.8,0,m.gunmetal);bearing(166,4.4,0,m.gunmetal)
+ for(const side of [-1,1]){
+    bearing(130.4,1.17,5.42*side,m.steel);bearing(166.9,1.18,5.24*side,m.steel)
+    bearing(163.2,.56,4.37*side,m.safety)
+ }
+ for(let i=0;i<8;i++){
+    const a=i*tau/64
+    box(wheel,m.gunmetal,a,148,0,0,26,13.48,21.7,true)
+    for(const side of [-1,1]){
+       box(wheel,m.armor,a,148,0,10.94*side,23.6,12.32,7.9,true)
+       box(wheel,m.black,a,148,0,14.89*side,16.8,8.86,1.56,true)
+       box(wheel,m.windows,a,148,0,15.71*side,15.6,5.01,.16)
+       for(const d of [-1,1]){
+          box(wheel,i===0||i===6?m.safety:m.steel,a,148+d*9.73,0,12.17*side,1.87,11.73,4.36,true)
+          box(wheel,m.gunmetal,a,148,d*3.517,15.89*side,16.71,.857,.855)
+          box(wheel,(i+d)%3?m.ice:m.warm,a,148+d*5.81,4.216,15.83*side,2.084,.332,.373)
+       }
+       for(let k=-2;k<=2;k++)box(wheel,m.steel,a,148+k*3.5,0,15.994*side,.221,6.4,.426)
+    }
+    box(arms,m.steel,a,129.36,0,0,7.53,3.67,12.98,true)
+    box(arms,m.black,a,165.42,0,0,6.55,2.75,11.41)
+ }
+ // The end collar stays at R=228, aligned with the release cradle.
+ box(arms,m.gunmetal,0,202,0,0,74,10.6,9.72,true)
+ box(arms,m.armor,0,181,0,0,24,22.4,21.332,true)
+ box(arms,m.gunmetal,0,228,0,0,21.72,24.98,23.79,true)
+ for(const d of [-1,1]){
+    for(const s of [-1,1]){
+       box(arms,m.steel,0,204,d*5.41,s*6.51,61,.9,1.12)
+       box(arms,m.safety,0,228+d*7.84,0,s*8.44,2.85,23.75,6.45,true)
+       for(let k=0;k<5;k++){
+          const beam=new T.BoxGeometry(7.52,.84,.879).rotateZ(k%2?.72:-.72)
+          put(arms,m.steel,beam.translate(193+k*5.65,d*3.07,s*5.914))
+       }
+       box(arms,m.steel,0,204,27*d,1.25*s,1.61,42,.89)
+    }
+    box(arms,m.armor,0,228,0,12.05*d,13.2,17.91,4.52,true)
+    box(arms,m.black,0,228,0,14.37*d,10.67,12.01,.69)
+    for(let k=0;k<10;k++)box(arms,m.steel,0,228,k*1.09-4.93,14.79*d,9.29,.37,.74)
+    box(arms,m.windows,0,181,0,d*10.73,16.33,8.51,.166)
+    for(const side of [-1,1])box(arms,m.warm,0,228,side*8.731,d*12.57,3.41,.493,1.331)
+    box(arms,m.steel,0,204,27*d,0,3.62,48,3)
+    for(let k=0;k<4;k++){
+       const y=d*(14+9.77*k)
+       box(arms,m.blue,0,204,y,0,45.2,9.34,1.06)
+       for(const x of [-22,0,22])box(arms,m.steel,0,204+x,y,0,.785,9.83,1.59)
+       box(arms,m.gunmetal,0,204,y+4.67*d,0,45.42,.531,1.77)
+    }
+ }
+ const matrix=new T.Matrix4()
+ for(const [set,owner] of [[rings,port],[wheel,spokes],[arms,port]]){
+    for(const [mat,parts] of set){
+       const geo=mergeGeometries(parts)
+       const piece=set===rings?new T.Mesh(geo,mat):new T.InstancedMesh(geo,mat,8)
+       if(piece.isInstancedMesh)for(let i=0;i<8;i++)piece.setMatrixAt(i,matrix.makeRotationZ(i*tau/8))
+       piece.receiveShadow=!!skin&&!!mat.isMeshStandardMaterial
+       owner.add(piece)
+       parts.forEach(g=>g.dispose())
+    }
  }
  return {port,spokes}
 }
@@ -580,6 +641,7 @@ export function sector(scene,asteroids,renderer,cam){
  }
  const drawRings=ringField(scene,skyPass,renderer,fragments,starPosition,proxies)
  const {port,spokes}=dock();world.add(port)
+ let stationReady=false
  const gates=course.slice(0,-1).map(([x,y,z,r])=>{
     const o=marker(r);o.position.set(x,y,z);world.add(o);return o
  })
@@ -658,7 +720,10 @@ export function sector(scene,asteroids,renderer,cam){
    const destination=transit?windows[jump.exit.slot].texture:null
    through(throat?jump.u:-1,cam,destination,transit?windows[jump.mouth.slot].texture:null,jump?.origin===0)
    streaks(jump?.light,destination,jump?.origin===0,renderer)
-   spokes.rotation.z+=dt*.063
+   if(index===0&&!stationReady&&sim.pos.distanceToSquared(port.position)<1800**2){
+      deckMaps(true);stationReady=true
+   }
+   spokes.rotation.z+=dt*.016
    gates.forEach((g,i)=>{g.visible=inFlight&&!index&&!jump&&i===sim.checkpoint;g.rotation.z+=dt*.065})
    lines.visible=inFlight&&!transit&&(!dive||dive.approaching)
    lines.material.uniforms.pos.value.copy(sim.pos)

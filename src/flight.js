@@ -80,7 +80,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     release:()=>{orbit.copy(sim.renderQ);frame.quaternion.copy(sim.renderQ);ui.show(state)}
  })
  const priorCamera=new T.PerspectiveCamera()
- const voyage=civilization({renderer,environment:showcase.environment,ship,pilot,glass:cockpit.glass,audio,toggleSound,
+ const voyage=civilization({renderer,deck,environment:showcase.environment,ship,pilot,glass:cockpit.glass,audio,toggleSound,
     resume(){clear();sound()},travel(id){visit(id);if(id!=='blackhole')show.hide()},
     renderSpace({sim:guest,jump,shutter},layer,camera,dt){
        // Borrow the existing lens and its large render targets for this

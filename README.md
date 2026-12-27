@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.57** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.58** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
@@ -67,13 +67,13 @@ Choose a chapter in **Cosmic wonders**. Drag to look, scroll or pinch to zoom. P
 
 **01 · Looking back at Earth** (`?experience=homecoming`). Release the satellite from Dawn Station, unfold its solar arrays and switch to the camera. Pick the horizon, Hainan coast or reef. Press **B** and confirm your shot. Land on Jiajing and open the tide station with **O** to see the same image and watch the satellite at dusk. **O** near Dawn also opens the berth. Photos stay in the browser. Save a copy if storage is unavailable. Route links never include photos.
 
-**02 · Earth from the Moon** (`?experience=moonbase`). Walk or jump outside the Hadley laboratory, look through the pressure window and aim the telescope. Send a lunar frame to compare with your last orbital image at Jiajing. **O** at the Moon landing site also opens the observatory.
+**02 · Earth from the Moon** (`?experience=moonbase`). Walk or jump outside the Hadley laboratory and look through the pressure window. From the wide view, press **C** to examine the telescope mount and optics, then **T** to aim. Send a lunar frame to compare with your last orbital image at Jiajing. **O** at the Moon landing site also opens the observatory.
 
-**03 · Planetary civilization** (`?experience=earthfuture`). Use **1–3** to compare the same coast today, in the fusion era and at Type I. Ignite the offshore reactor, ride the elevator to the port, change cameras with **C** and trace power transfers across Earth's night side. Future engineering, route layouts and distances are fictionalized.
+**03 · Planetary civilization** (`?experience=earthfuture`). Use **1–3** to compare the same coast today, in the fusion era and at Type I. Ignite the offshore reactor. At Type I, open **Launch platform** and ride the elevator. Watch the gangway retract and the counterweight pass, or press **C** to look out from the cabin. At the orbital port, trace power transfers across Earth's night side. Future engineering, route layouts and distances are fictionalized.
 
 **04 · Dyson swarm** (`?experience=dyson`). Deploy D–07, service its radiator and pull back to see construction in three stages. Pilot the maintenance lane with **W/S** for speed, **A/D** to steer, **Q/E** for height, **C** for cockpit and **X** to hold. Touch uses the stick. Visit the solar telescope at the tide station to see the collectors cross the Sun. These orbits and power systems are speculative.
 
-**05 · Interstellar civilization** (`?experience=interstellar`). Switch the fleet formation with **G**, align the artificial rings, stabilize the gateway and lead the crossing to Sirius. Fly freely or visit Nadir's polar collectors. The speculative particle beams react to a power connection. Return through the gate, or join the black hole flight.
+**05 · Interstellar civilization** (`?experience=interstellar`). Four capital ships and 32 escorts assemble above Earth. Press **C** to fly past the flagship's engines and hangar in KITE-07. The flagship is about 33 times the length of your ship. Press **C** again for the wide view. Use **G** to change formation. After departure, align the rings and stabilize the gateway for the crossing to Sirius. Fly freely or visit Nadir's polar collectors. The speculative particle beams react to a power connection. Return through the gate, or join the black hole flight.
 
 **06 · Beyond three dimensions** (`?experience=higher`). View a rotating tesseract as a projected wireframe or a 3D cross-section. Vary **W** with **Q/E** or the slider. Match each gate to open a path through the ruins. Walk manually or let the guide cross. Compare three alternative Earths at the same shoreline. The finale uses a confirmed photo if you have one. The civilizations and timelines are science fiction.
 

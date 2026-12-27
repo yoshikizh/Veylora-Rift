@@ -74,7 +74,7 @@ function controller(dialog){
 
 // The flight loop lends its renderer. A chapter has its own camera, clock
 // and controls, with no changes to the main course or planetary ephemeris.
-export function civilization({renderer,environment,ship,pilot,glass,audio,toggleSound,resume,travel,renderSpace}){
+export function civilization({renderer,deck,environment,ship,pilot,glass,audio,toggleSound,resume,travel,renderSpace}){
  const dialog=document.createElement('dialog')
  dialog.id='civilization'
  dialog.setAttribute('aria-labelledby','cv-title')
@@ -199,7 +199,7 @@ export function civilization({renderer,environment,ship,pilot,glass,audio,toggle
     bindUI(dialog);mute();$('heading').focus()
     try{
        const chapter=code=>recipeLoader({id:'civ'+code})
-       const file=await chapter(id)
+       const [file]=await Promise.all([chapter(id),deck?.()])
        if(token!==session)return
        // Share model builders, not meshes. Fetch dependencies only for
        // chapters that use them, including a direct link to the finale.

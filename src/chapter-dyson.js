@@ -44,7 +44,11 @@ function swarm(g){
     box(model,m.mint,[side*9.492,0,0],[.118,2.41,.573])
     box(model,m.warm,[0,side*4.96,0],[1.691,.133,1.911])
  }
- for(let j=0;j<8;j++)box(model,m.orange,[0,2.66-j*.75,.947],[1.164,.201,.34])
+ for(let j=0;j<8;j++)box(model,j===2?m.orange:m.titanium,[0,2.66-j*.75,.947],[1.164,.201,.34])
+ for(const d of [-1,1]){
+    g.beam(model,m.steel,[d*.86,-3.81,-.617],[d*9.33,3.94,-.391],.134)
+    g.beam(model,m.copper,[d*1.24,-3.91,.427],[d*1.24,3.89,.427],.166,.211)
+ }
  batch(model)
  const lane=group(scene),total=52
  for(const part of model.children){
@@ -91,7 +95,7 @@ function swarm(g){
 function mirror(g){
  const {group,scene,box,rod,hoop,wire,ball,mat:m,mark,batch}=g
  const hub=group(scene,[-19,1.5,220.1],[0,-.086,0]),frame=group(hub),wings=[]
- box(frame,m.gold,[0,0,0],[1.86,3.73,1.98],null,.224)
+ g.loft(frame,m.gold,[[-1.041,.739,1.594],[-.816,.887,1.939],[.753,1.019,1.881],[.941,.904,1.642]])
  for(const x of [-1,1]){
     rod(frame,m.steel,[x*.831,-2.06,.95],[x*.831,2.06,.95],.088)
     rod(frame,m.dark,[x*.816,0,0],[x*1.778,0,0],.39)
@@ -112,6 +116,12 @@ function mirror(g){
        rod(panel,m.orange,[-1.843,-.479,0],[-1.843,.479,0],.178)
        rod(panel,m.steel,[-1.834,-2.71,0],[-1.834,2.71,0],.106)
        box(panel,m.mint,[0,2.778,.121],[1.185,.056,.155])
+       for(const d of [-1,1]){
+          for(let k=0;k<4;k++)box(panel,k===1?m.orange:m.dark,[d*1.781,-2.348+1.504*k,.261],[.197,.352,.23])
+          g.beam(panel,m.copper,[d*1.722,-2.701,-.419],[d*1.722,2.73,-.419],.056,.134)
+          for(const y of [-2.67,2.67])g.beam(panel,m.steel,[d*1.713,y,-.381],[0,0,-.62],.05,.115)
+       }
+       wire(panel,m.dark,[[-1.83,.144,.19],[-1.26,.506,.612],[-.23,.18,.673],[0,.01,.611]],.031)
        batch(panel);wings.push([panel,x,i])
     }
     wire(frame,m.black,[[x*.39,.617,.952],[x*.737,.839,1.21],[x*1.379,.43,1.14],[x*1.628,0,.336]],.064)
@@ -125,8 +135,20 @@ function mirror(g){
  mark(frame,'D – 07',[0,-1.56,1.027],1.42,.366)
  hoop(frame,m.orange,[0,2.01,0],.813,.104,[Math.PI/2,0,0])
  rod(frame,m.steel,[0,1.911,0],[0,3.275,0],.153)
- rod(frame,m.white,[0,3.275,0],[0,3.56,0],.191,.924,24)
- batch(frame)
+ // Split heat pipes return along the radiator. Overhung fan fins sit
+ // inside a rectangular guard rather than floating off the bus.
+ for(const sign of [-1,1]){
+    g.beam(frame,m.armor,[sign*.786,-1.342,1.291],[sign*.786,1.539,1.291],.134,.444)
+    for(let k=0;k<3;k++){
+       const x=sign*(.926+.091*k)
+       wire(frame,k===1?m.copper:m.dark,[[sign*.681,1.69,1.215],[x,1.53,1.34],[x,.887,1.17],[x,-.723,1.03],[x,-1.771,.772],[sign*.623,-1.95,.21]],.042)
+    }
+    for(let i=0;i<9;i++)box(frame,i===2?m.orange:m.gunmetal,[sign*.801,-1.128+i*.307,1.524],[.096,.183,.097])
+    g.beam(frame,m.titanium,[sign*.649,-1.73,-.84],[sign*.38,-2.399,-.548],.125)
+    rod(frame,m.dark,[sign*.421,-2.194,-.613],[sign*.421,-2.52,-.613],.219,.273,16)
+ }
+ g.dish(frame,[0,3.297,.013],.924,[-.83,.36,0,'YXZ'])
+ g.pack(frame)
  const skiff=group(hub)
  rod(skiff,m.white,[0,-.31,0],[0,.319,0],.472,.357,8)
  rod(skiff,m.dark,[0,.165,0],[0,.232,0],.463,.456)
@@ -136,7 +158,21 @@ function mirror(g){
     rod(skiff,m.steel,[x*.577,.135,.68],[x*.293,-.09,1.138],.037)
     ball(skiff,m.mint,[x*.291,-.09,1.141],.071)
  }
- batch(skiff)
+ for(let i=0;i<3;i++){
+    const a=i*g.tau/3
+    const x=.396*Math.cos(a),z=.396*Math.sin(a)
+    rod(skiff,m.steel,[x,-.214,z],[x,-.461,z],.096,.147,12)
+    rod(skiff,m.mint,[x,-.462,z],[x,-.494,z],.105,.086,12)
+ }
+ for(const d of [-1,1]){
+    for(const z of [.14,.68])rod(skiff,m.gunmetal,[d*.397,.12,z],[d*.658,.12,z],.087,.088,12)
+    wire(skiff,m.black,[[d*.553,.108,.134],[d*.652,.222,.376],[d*.577,.212,.682],[d*.333,-.021,1.065]],.021)
+    rod(skiff,m.black,[d*.138,.062,.319],[d*.138,.062,.479],.083,.098,16)
+    rod(skiff,m.optic,[d*.138,.062,.475],[d*.138,.062,.501],.083,.071,16)
+    g.beam(skiff,m.steel,[d*.338,-.14,1.07],[d*.251,-.21,1.236],.049)
+ }
+ hoop(skiff,m.steel,[0,.319,0],.321,.037,[Math.PI/2,0,0])
+ g.pack(skiff)
  const lamp=g.glint(hub,[.36,-.28,1.738],0x8aeaff,1.25)
  const task=g.place(hub,new g.PointLight(0x81edff,0,3.53),[.046,0,2.247])
  return {hub,move(t,u,repair,fix){
@@ -168,11 +204,21 @@ function solarScope(g){
  rod(pier,m.orange,[0,1.02,0],[0,1.24,0],.176)
  rod(barrel,m.white,[0,0,-.69],[0,0,.297],.171,.145,24)
  rod(barrel,m.black,[0,0,.284],[0,0,.47],.148,.071)
- rod(barrel,m.lens,[0,0,.46],[0,0,.493],.061,.056)
+ rod(barrel,m.optic,[0,0,.46],[0,0,.493],.061,.056)
  for(const z of [-.683,-.56,.23,.38])hoop(barrel,z<0?m.orange:m.dark,[0,0,z],z<0?.181:.14,.017)
  box(pier,m.dark,[-.431,.957,.034],[.611,.356,.061],null,.024)
- mark(pier,'SOL  /  II',[-.431,.957,.068],.536,.138,null,'#7cf7ff','#102b3a')
- batch(barrel);batch(pier)
+ g.consolePanel(pier,[-.436,.967,.106],.534,.247,[-.32,.17,0,'YXZ'],'SOLAR / II')
+ for(const d of [-1,1]){
+    rod(pier,m.dark,[d*.226,1.026,0],[d*.231,1.271,0],.071,.05)
+    rod(pier,m.steel,[d*.142,1.281,0],[d*.288,1.281,0],.073,.063)
+    g.wire(pier,m.black,[[d*.117,1.121,0],[d*.309,1.101,-.117],[d*.231,.821,-.23],[d*.093,.491,-.135]],.014)
+    rod(barrel,m.steel,[d*.164,.012,-.569],[d*.162,.012,.418],.016)
+ }
+ for(let j=0;j<9;j++)hoop(barrel,m.gunmetal,[0,0,-.154+j*.043],.174,.011)
+ g.turned(barrel,m.titanium,[[.127,.334],[.112,.468],[.113,.51],[.132,.539],[.099,.544],[.075,.45]])
+ hoop(barrel,m.black,[0,0,.52],.114,.021)
+ rod(barrel,m.steel,[0,.171,-.513],[0,.17,-.113],.047,.043)
+ g.pack(barrel);g.pack(pier)
  return (t,dt,age)=>{
     g.orbit([x,y+1.26,z],-.412+.571*(1-g.s(age,0,4)),.186,3.65-2.31*g.s(age,0,4),47)
     return land.draw(t,dt,[x,y,z])
