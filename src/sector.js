@@ -604,7 +604,7 @@ export function sector(scene,asteroids,renderer,cam){
  }))
  lines.frustumCulled=false;scene.add(lines)
  let storm
- return (sim,dt,inFlight,jump=null,heat=0,dive=null)=>{
+ return (sim,dt,inFlight,jump=null,heat=0,dive=null,foreground=scene,shutter=false)=>{
    time.value+=dt
    const index=sim.system,transit=jump?.inTransit
    if(!transit){
@@ -649,7 +649,7 @@ export function sector(scene,asteroids,renderer,cam){
    active.star.rotation.y=time.value*.012
    active.world.position.copy(sim.pos).negate()
    for(const o of active.bodies)o.userData.sync(time.value)
-   active.holes.forEach((hole,j)=>{hole.visible=!transit||(jump.u<.26&&systems[index].gates[j]===jump.mouth)})
+   active.holes.forEach((hole,j)=>{hole.visible=!shutter&&(!transit||(jump.u<.26&&systems[index].gates[j]===jump.mouth))})
    // When looking back across Nadir the return gate is itself lensed.
    // From the exit side it remains a foreground object.
    if(index===1)active.holes[0].renderOrder=sim.pos.distanceTo(nadir.centre)<sim.pos.distanceTo(systems[1].gate.centre)?2:5
@@ -679,6 +679,6 @@ export function sector(scene,asteroids,renderer,cam){
    }
    renderer.clearDepth()
    renderer.autoClear=false
-   try{renderer.render(scene,cam)}finally{renderer.autoClear=true}
+   try{renderer.render(foreground,cam)}finally{renderer.autoClear=true}
  }
 }

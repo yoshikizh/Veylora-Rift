@@ -79,8 +79,18 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     },
     release:()=>{orbit.copy(sim.renderQ);frame.quaternion.copy(sim.renderQ);ui.show(state)}
  })
+ const priorCamera=new T.PerspectiveCamera()
  const voyage=civilization({renderer,environment:showcase.environment,ship,pilot,glass:cockpit.glass,audio,toggleSound,
-    resume(){clear();sound()},travel:id=>{visit(id);show.hide()}})
+    resume(){clear();sound()},travel(id){visit(id);if(id!=='blackhole')show.hide()},
+    renderSpace({sim:guest,jump,shutter},layer,camera,dt){
+       // Borrow the existing lens and its large render targets for this
+       // frame only. Never replace the active flight or its landing camera.
+       priorCamera.copy(cam,false)
+       try{
+          cam.copy(camera,false)
+          background(guest,dt,false,jump,0,null,layer,shutter)
+       }finally{cam.copy(priorCamera,false)}
+    }})
  function chapterHint(){
     if(paused||nav.open||trip||dive||survey.choosing||sim.wrecked||state!=='flight')return ''
     if(survey.active)return survey.receiver
@@ -296,11 +306,12 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     cockpit.glass.visible=true
     const ring=ringRoutes.find(r=>r.id===id),storm=stormRoutes.indexOf(id)
     // A direct link starts in its destination system. J always travels to the other one.
-    if(['solar','sirius','landing','aurora','blackhole','tour','ember','azure'].includes(id)
+    if(['solar','sirius','landing','aurora','blackhole','tour','ember','azure','free-sirius'].includes(id)
        ||storm>=4||ring?.body.star===systems[1].star){
        sim.system=1;sim.solids=solids[1]
        sim.pos.copy(exitPoint(systems[1]))
     }
+    if(id==='free-sirius'){audio.prepareDive();ui.toast('siriusArrival',2);return}
     if(id==='star'||id==='sirius')seekSun()
     else if(ring)seekRing(ring)
     else if(id==='wormhole'||id==='solar')bridge()

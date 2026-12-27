@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.54** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.55** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
@@ -72,6 +72,8 @@ Choose a chapter in **Cosmic wonders**. Drag to look, scroll or pinch to zoom. P
 **03 · Planetary civilization** (`?experience=earthfuture`). Use **1–3** to compare the same coast today, in the fusion era and at Type I. Ignite the offshore reactor, ride the elevator to the port, change cameras with **C** and trace power transfers across Earth's night side. Future engineering, route layouts and distances are fictionalized.
 
 **04 · Dyson swarm** (`?experience=dyson`). Deploy D–07, service its radiator and pull back to see construction in three stages. Pilot the maintenance lane with **W/S** for speed, **A/D** to steer, **Q/E** for height, **C** for cockpit and **X** to hold. Touch uses the stick. Visit the solar telescope at the tide station to see the collectors cross the Sun. These orbits and power systems are speculative.
+
+**05 · Interstellar civilization** (`?experience=interstellar`). Switch the fleet formation with **G**, align the artificial rings, stabilize the gateway and lead the crossing to Sirius. Fly freely or visit Nadir's polar collectors. The speculative particle beams react to a power connection. Return through the gate, or join the black hole flight.
 
 ## Start in the Solar System
 

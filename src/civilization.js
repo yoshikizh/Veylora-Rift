@@ -74,7 +74,7 @@ function controller(dialog){
 
 // The flight loop lends its renderer. A chapter has its own camera, clock
 // and controls, with no changes to the main course or planetary ephemeris.
-export function civilization({renderer,environment,ship,pilot,glass,audio,toggleSound,resume,travel}){
+export function civilization({renderer,environment,ship,pilot,glass,audio,toggleSound,resume,travel,renderSpace}){
  const dialog=document.createElement('dialog')
  dialog.id='civilization'
  dialog.setAttribute('aria-labelledby','cv-title')
@@ -218,7 +218,9 @@ export function civilization({renderer,environment,ship,pilot,glass,audio,toggle
        const scene=show.tick(dt,clock)
        if(!current||!show)return
        audio.level(true,engine,0,false,quiet,0,gain,shore)
-       renderer.render(scene||kit.scene,camera)
+       const space=show.space
+       if(space)renderSpace(space,kit.scene,camera,dt)
+       else renderer.render(scene||kit.scene,camera)
        if(pending){
           const callback=pending;pending=null
           // Read immediately after rendering and before presentation. The
