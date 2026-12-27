@@ -14,7 +14,7 @@ import {jetStream} from './particles.js'
 import {landingGear} from './landing-gear.js'
 const {smoothstep:s,clamp,lerp}=T.MathUtils,V=T.Vector3,PI=Math.PI
 const smoothAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t
-export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,prepare,release,blocked,completeTour,hideGuide}){
+export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,prepare,release,blocked,completeTour,hideGuide,openEras}){
  const cache=new Map(),logs=new Map()
  // Keep a bounded cache even when a tour spans six primary sites.
  const cacheLimit=handheld.matches?2:4
@@ -52,7 +52,7 @@ export function expedition({renderer,space,frame,ship,cam,pilot,mixer,clips,cock
  jets.visible=false
  let m='',choosing=false,site,level,pass,walker,t=0,span=0,force=0,boost=0,wind=0
  const climate=climateControl({renderer,cam,audio,clear,blocked,prepare(){stop();hideGuide()}})
- const atlas=earthTravel({renderer,cam,on,clear,audio,blocked,notify:ui.toast,
+ const atlas=earthTravel({renderer,cam,on,clear,audio,blocked,openEras,notify:ui.toast,
     prepare(){stop();hideGuide();climate.stop()},suspend(){level.shore?.release()}})
  const walkTilt=.077
  let parkTilt=.224,parkAngle=-2.39

@@ -71,7 +71,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
        sim.throttle=sim.boost=0;ui.toast('manualOn',1.4)
     }
  })
- const survey=expedition({hideGuide:show.hide,completeTour:()=>show.finish(tourId(sim)),renderer,space:world,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,
+ const survey=expedition({openEras:()=>voyage.start('eras','present'),hideGuide:show.hide,completeTour:()=>show.finish(tourId(sim)),renderer,space:world,frame,ship,cam,pilot,mixer,clips,cockpit,sim,audio,ui,clear,on,
     blocked:()=>paused||state!=='flight'||sim.wrecked||well.locked||!!trip||!!dive,
     prepare:()=>{
        leaveWell();excursion=null;assisted=first=boosting=false;zoom=lookX=lookY=0;clear()

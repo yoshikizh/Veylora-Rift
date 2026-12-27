@@ -12,27 +12,71 @@ function materials(g){
  }
  const wood=scan('timber',0xb98a61),iron=scan('steel',0x894431,.85,.43)
  const stone=scan('slab',0xb6b1a2),moss=scan('lichen',0xb1b58b)
- const leaf=m.alloy(0xb8ce8b,.02,.91,{side:g.DoubleSide,map:g.atlas?.get('bough')?.[0]||null,alphaTest:.44})
+ const leaf=m.alloy(0x3b632e,0,.91,{side:g.DoubleSide,map:g.atlas?.get('bough')?.[0]||null,
+    alphaTest:.374,alphaToCoverage:!g.quality.modest,envMapIntensity:.38})
+ leaf.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+       #include <normal_fragment_begin>
+       normal*=faceDirection;
+    `)
+ }
  const green=m.alloy(0x70913a,.026,.67,{side:g.DoubleSide})
- const reed=m.alloy(0xdeb66b,.019,.86,{map:wood.map,normalMap:wood.normalMap,side:g.DoubleSide})
+ const reed=m.alloy(0xae9c47,.019,.86,{map:wood.map,normalMap:wood.normalMap,side:g.DoubleSide})
  const beam=scan('timber',0x71543a)
  return {wood,iron,stone,moss,leaf,green,reed,beam}
+}
+// The atlas stores grayscale sprays for tinting. Use a bent crown and
+// two-sided light so the sun cannot light up a whole card as a white sheet.
+function canopy(g){
+ const geo=new g.PlaneGeometry(1.74,1.79,5,5)
+ const {position:p,normal:n}=geo.attributes
+ for(let j=0;j<p.count;j++){
+    const x=p.getX(j),y=p.getY(j)
+    p.setZ(j,.291*(1-x*x-.67*y*y)+.074*Math.sin(8*x+y*3))
+    const tilt=new g.V(.79*x,1.14*y+.53,.69).normalize()
+    n.setXYZ(j,tilt.x,tilt.y,tilt.z)
+ }
+ return geo
+}
+function fernLeaves(g){
+ const leaf=g.paint(256,512,(c,w,h)=>{
+    c.fillStyle='#6d8739';c.fillRect(122,0,12,h)
+    const rand=g.seeded(31760)
+    for(let j=0;j<31;j++)for(const d of sides){
+       const x=w*.5,y=h-27-j*15.23+rand()*4
+       const dx=d*(81+39*rand()),rise=31+26*rand()
+       const gradient=c.createLinearGradient(x,y,x+dx,y-rise)
+       gradient.addColorStop(0,'#394a20');gradient.addColorStop(.49,j%3?'#799348':'#55762d')
+       gradient.addColorStop(1,'#a2b965')
+       c.fillStyle=gradient
+       c.beginPath();c.moveTo(x,y-4)
+       c.quadraticCurveTo(x+.52*dx,y-.276*rise-22,x+dx,y-rise)
+       c.quadraticCurveTo(x+.61*dx,y-.18*rise+1,x,y+7)
+       c.fill()
+       c.strokeStyle='#c7dd7975';c.lineWidth=1
+       c.beginPath();c.moveTo(x,y)
+       c.quadraticCurveTo(x+.53*dx,y-.221*rise-11,x+dx,y-rise);c.stroke()
+    }
+ })
+ return g.mat.alloy(0xebf8cd,.014,.91,{side:g.DoubleSide,map:leaf,alphaTest:.43,
+    bumpMap:leaf,bumpScale:.015,alphaToCoverage:!g.quality.modest})
 }
 // A crown of fern fronds and a separate spray of smaller canopy leaves.
 // The same plants take root in the cracked terraces of the last era.
 function forest(g,parent,land,mat,sites,seed){
+ const fern=fernLeaves(g)
  const rng=g.seeded(seed),frond=new g.Group(),spray=new g.Group(),trunk=new g.Group()
  for(let j=0;j<16;j++){
     const a=j*2.39996,len=1.15+1.25*rng()
     const geo=new g.PlaneGeometry(1,1,4,16),{position:p,uv}=geo.attributes
     for(let k=0;k<p.count;k++){
        const u=uv.getX(k)-.5,v=uv.getY(k)
-       const cut=.77+.22*Math.cos(v*8*tau+j*.37)
+       const cut=.956+.037*Math.sin(v*4*tau+j*.37)
        const w=.536*Math.sin(Math.PI*v)**.69
        p.setXYZ(k,w*u*cut,len*v*(1.384-v*(.79+.053*j))-.35*Math.abs(u)*v+.026*Math.sin(18*v),len*v)
     }
     geo.computeVertexNormals()
-    g.mesh(frond,geo,mat.green,[0,0,0],[0,a,0])
+    g.mesh(frond,geo,fern,[0,0,0],[0,a,0])
     const rib=Array.from({length:6},(_,i)=>{
        const t=i/6;return new g.V(len*t*Math.sin(a),len*t*(1.384-t*(.79+.053*j)),len*t*Math.cos(a))
     })
@@ -42,7 +86,7 @@ function forest(g,parent,land,mat,sites,seed){
     const a=i*2.4,d=.613+rng()*.688,y=1.33+rng()*1.75
     const x=Math.sin(a)*d,z=Math.cos(a)*d
     g.rod(trunk,mat.beam,[0,y*.57,0],[x,y,z],.068,.019,6)
-    for(let j=0;j<2;j++)g.mesh(spray,new g.PlaneGeometry(2.12,1.96),mat.leaf,[x,y,z],[j?-.73:.11,a+j*1.17,rng()-.5])
+    for(let j=0;j<2;j++)g.mesh(spray,canopy(g),mat.leaf,[x,y,z],[j?-.73:.11,a+j*1.17,rng()-.5])
  }
  g.rod(trunk,mat.wood,[0,-.39,0],[0,2.77,0],.167,.061,9)
  const ferns=[],trees=[]
@@ -138,7 +182,7 @@ function primeval(g,parent,land,mat,obstacles){
  const rng=g.seeded(85202),sites=[]
  for(let i=0;i<(g.quality.mobile?39:77);i++){
     const x=(i%2?1:-1)*(7.3+19*rng()),z=-28+53*rng()
-    sites.push([x,z,1.07+2.23*rng(),true])
+    sites.push([x,z,1.07+(Math.abs(x)<11?1.2:2.23)*rng(),true])
  }
  for(let i=0;i<42;i++)sites.push([(i%2?1:-1)*(4.42+10*rng()),-25+16*rng(),.47+.91*rng(),false])
  for(const [x,z,k,tree] of sites)if(tree)obstacles.push([x,z,.167*k+.38])
@@ -669,11 +713,11 @@ export function build(g){
     else track([5,11.64,-65.1],.099+.5*Math.sin(t*.083),.141,54,53)
  }
  walker.visit(g.entry==='present'?2:g.entry==='harbor'?3:0,true)
- return {tick(dt){
+ return {tick(dt,clock,wall=dt){
     if(!walker.reviewing){
-       elapsed+=dt;age+=dt
+       elapsed+=wall;age+=wall
        if(cinema&&(look.x||look.y)){cycling=false;lens(false);walker.labels()}
-       if(cycling&&(remaining-=dt)<=0){
+       if(cycling&&(remaining-=wall)<=0){
           automatic=true;walker.visit((index+1)%stops.length);automatic=false
           look.home()
        }

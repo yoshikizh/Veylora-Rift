@@ -562,7 +562,7 @@ export function build(g){
     },
     frame(i,u,t,at,dt,prev){
        view=scene
-       if(prev>=0&&prev<at&&at-prev<.51){
+       if(prev>=0&&prev<at){
           for(const [beat,key] of [[21,'gate'],[45,'align'],[66,'sonar'],[85.87,'thunder'],[106,'arrival'],[111,'sonar'],[114.33,'align']])
              if(prev<beat&&at>=beat)g.cue(key)
        }
@@ -583,5 +583,5 @@ export function build(g){
        return routines[i](u,t,dt,state)
     }
  })
- return {key:show.key,tick(dt){show.tick(dt);return view}}
+ return {key:show.key,tick(dt,clock,elapsed){show.tick(dt,clock,elapsed);return view}}
 }

@@ -84,6 +84,12 @@
 #ea-tabs button{padding:0 6px;flex:1;border-radius:9px;font-size:13px;height:36px;gap:7px;letter-spacing:.015em;color:#abc2d9}
 #ea-tabs small{opacity:.8;font:600 11px Consolas,monospace}
 #ea-tabs [aria-pressed=true]{background:#204466;color:#f0fcff;box-shadow:inset 0 1px #94d8ff42}
+#earth-directory #ea-eras{display:flex;gap:10px;flex:0 0 auto;margin-top:7px;min-height:35px;height:auto;padding:6px 10px;line-height:1.15;white-space:normal;font-size:13px;border:1px solid #6edfc980;border-radius:12px;background:linear-gradient(100deg,#153a40,#24224a);color:#baffea}
+#earth-directory #ea-eras[hidden]{display:none}
+#earth-directory #ea-eras:hover{background:#185058}
+#ea-eras:before{content:"↻";font-size:19px}
+#ea-eras kbd{font:12px monospace;border:1px solid #9ae4ef85;padding:2px 4px;border-radius:4px}
+.handheld #ea-eras kbd{display:none}
 #ea-list{
   overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;
   scrollbar-color:#38607c #061526;scroll-padding:5px;touch-action:pan-y

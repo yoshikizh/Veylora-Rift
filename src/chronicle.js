@@ -27,7 +27,8 @@ export function chronicle(g,shots,{frame,select,done}={}){
     if(ending){paused=false;seek(0);return}
     paused=!paused;labels()
  }
- function seek(value){
+ function seek(value,playing=false){
+    if(!playing)previous=-1
     at=clamp(value,0,total)
     const last=ending
     ending=at>=total
@@ -73,8 +74,8 @@ export function chronicle(g,shots,{frame,select,done}={}){
        if(key==='Home')visit(0)
        if(key==='KeyC')look.home()
     },
-    tick(dt){
-       if(!paused&&!photo)seek(at+dt*rates[rate])
+    tick(dt,clockTime,elapsed=dt){
+       if(!paused&&!photo)seek(at+elapsed*rates[rate],true)
        const t=at-starts[index],duration=current().length
        const measure=frame(index,t/duration,t,at,photo?0:dt,previous)
        previous=at

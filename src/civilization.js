@@ -119,8 +119,9 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
  // touchscreens, while dragging continues to steer the view.
  let tap=null
  const clean=value=>{
+    const wasClean=dialog.classList.contains('clean')
     dialog.classList.toggle('clean',!!value)
-    if(value)$('heading').focus()
+    if(dialog.open&&(value||wasClean))(value?dialog:$('heading')).focus()
     tap=null
  }
  $('clear').onclick=()=>clean(true)
@@ -140,6 +141,8 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
  }
  const camera=new PerspectiveCamera(48,1,.036,24000)
  const row=$('row'),film=$('film'),track=$('track'),slider=track.lastElementChild,stops=$('stops')
+ let lastFrame=null
+ document.addEventListener('visibilitychange',()=>{lastFrame=null})
  let current=null,kit,show,clock=0,pending,actions=[],context='',session,caption,fade=0
  let gain=.6,shore=0,engine=.14,quiet=false
  const label=v=>!v?'':typeof v==='function'?v():tr(v)
@@ -257,7 +260,7 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
     if(!dialog.open)dialog.showModal()
     document.body.classList.add('cv-live')
     camera.near=.036;camera.far=24000
-    clock=0;fade=1;ambience();input.look.home()
+    lastFrame=null;clock=0;fade=1;ambience();input.look.home()
     $('veil').style.background='';$('veil').style.opacity=.8
     panel('cvWait','')
     bindUI(dialog);mute();$('heading').focus()
@@ -294,10 +297,18 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
  function tick(dt){
     if(!show)return
     if(document.hidden){audio.level(false);return}
+    // Flight integration caps its step. A film, unlike a walker, must
+    // track elapsed presentation time even on a slow GPU. Ignore background
+    // gaps and long compilation stalls on first entry into a new scene.
+    const now=performance.now()
+    const wall=lastFrame==null?0:(now-lastFrame)*.001
+    lastFrame=now
+    const paced=caption?.sequence||caption?.eras
+    const elapsed=paced&&wall>0&&wall<=2.25?wall:dt
     input.tick(dt);clock+=dt;camera.aspect=innerWidth/innerHeight
-    fade=Math.max(0,fade-dt*1.85);$('veil').style.opacity=fade
+    fade=Math.max(0,fade-elapsed*1.85);$('veil').style.opacity=fade
     try{
-       const scene=show.tick(dt,clock)
+       const scene=show.tick(dt,clock,elapsed)
        if(!current||!show)return
        audio.level(true,engine,0,false,quiet,0,gain,shore)
        const space=show.space

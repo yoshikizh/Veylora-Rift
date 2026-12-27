@@ -40,7 +40,7 @@ const door=icon('<path d="M3 21h18M6 21V9a6 6 0 0112 0v12M9 21V10h6v11M12.7 16h.
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 const labels=['placeFiles','placeBuild','placeDetails','placeLight','placeReady']
 
-export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked,notify}){
+export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked,notify,openEras}){
  const flight=$('flight'),dialog=document.createElement('dialog')
  dialog.id='earth-directory';dialog.setAttribute('aria-labelledby','earth-title')
  dialog.innerHTML=`
@@ -57,6 +57,7 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
   <section class="ea-picker">
    <div id="ea-tabs"><button data-list="heritage"></button><button data-list="nature"></button></div>
    <div id="ea-list"></div>
+   <button id="ea-eras" hidden data-tip="cvEras"><span data-t="cvErasSub"></span><kbd>T</kbd></button>
   </section>
   <div class="ea-detail">
     <div class="ea-caption"><small id="ea-coords"></small><h3 id="ea-name"></h3><span id="ea-region"></span></div>
@@ -146,6 +147,7 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
     $('ea-region').textContent=nameOf(selected.region)
     $('ea-note').textContent=nameOf(selected.note)
     $('ea-home').hidden=!active
+    $('ea-eras').hidden=!!active||!openEras
     const here=active?.site===selected
     $('ea-direct').hidden=selected.category!=='heritage'
     $('ea-direct').querySelector('span').textContent=tr(here&&active.indoor?'placeOut':'placeEnter')
@@ -320,9 +322,18 @@ export function earthTravel({renderer,cam,on,clear,audio,prepare,suspend,blocked
  $('ea-direct').onclick=()=>travel(!(active?.site===selected&&active.indoor))
  $('ea-door').onclick=enter
  $('ea-home').onclick=returnHome
+ // The shortcut is local to the open atlas. On the actual ground T
+ // remains the take-off key and closing the chapter restores the landing.
+ $('ea-eras').onclick=()=>{
+    if(loading||active||!enabled||blocked()||!openEras)return
+    close();clear();openEras()
+ }
  $('ea-close').onclick=$('ea-cancel').onclick=close
  dialog.oncancel=e=>{e.preventDefault();close()}
  dialog.onkeydown=e=>{
+    if(e.code==='KeyT'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.tagName!=='SELECT'&&!$('ea-eras').hidden){
+       e.preventDefault();e.stopPropagation();$('ea-eras').click();return
+    }
     if(e.code==='KeyV'&&!e.repeat){e.preventDefault();e.stopPropagation();close()}
  }
  bindUI(dialog);bindUI(hud);bindUI($('earth-open'))

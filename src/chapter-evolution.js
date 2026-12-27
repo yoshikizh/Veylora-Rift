@@ -86,11 +86,12 @@ function nursery(g,root){
     void main(){
        vec3 ray=normalize(vec3((coord*2.-1.)*lens,-1.)*mat3(viewMatrix));
        vec3 result=vec3(0.);float trans=1.;
+       vec3 front=vec3(0.),wick=vec3(0.);float crisp=0.;
        float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
        float stepSize=58./float(STEPS);
        vec3 start=cameraPosition+.31*vec3(sin(tm*.03),.0,cos(tm*.05));
        for(int i=0;i<STEPS;i++){
-          float s=(float(i)+.35+.37*jitter)*stepSize;
+          float s=(float(i)+.478+.044*jitter)*stepSize;
           vec3 p=start+ray*s;
           float r=length(p);
           vec3 q=p*.173;
@@ -100,24 +101,50 @@ function nursery(g,root){
              +.156*noise3(q.zxy*5.92+flow*2.);
           float fold=p.y+.57*p.x+6.12*sin(.153*p.z+.164*p.x+1.74*flow)-1.;
           float bulk=exp(-.091*abs(fold));
-          float density=smoothstep(.28,.71,f+.144*bulk-.136);
+          // Cavities around two unequal sources cut into the dust ribbon.
+          // Bright edges follow the gas density instead of the screen.
+          float density=smoothstep(.352,.733,f+.172*bulk-.147);
           float nearStar=smoothstep(.6,4.77+key*6.,r);
-          float column=density*density*(.063+.648*bulk)*nearStar;
-          float shell=1.-smoothstep(.0,.096,abs(f-.528));
-          float shade=smoothstep(.38,.72,flow+.13*bulk);
-          vec3 gas=mix(vec3(.008,.125,.271),vec3(.43,.034,.119),shade);
-          vec3 hot=mix(vec3(.045,.69,.93),vec3(1.9,.391,.079),shade);
-          vec3 ink=gas*(.17+.69*bulk)+hot*(.071+.517*shell)*(.18+bulk)*(.28+key);
-          ink*=.48+77./(17.+r*r);
-          ink*=1.-.936*smoothstep(.557,.741,f);
+          float column=density*density*(.044+.534*bulk)*nearStar;
+          vec3 blue=p-vec3(-6.72,2.8,7.59),amber=p-vec3(6.09,-2.63,1.53);
+          float cool=31./(4.1+dot(blue,blue)),warm=27./(4.2+dot(amber,amber));
+          float shade=smoothstep(-.81,.82,.093*p.x-.047*p.y+1.33*(flow-.5)+.14*(warm-cool));
+          float shell=1.-smoothstep(.0,.068,abs(f-.45-.119*flow));
+          float knots=pow(shell,3.)*bulk;
+          vec3 gas=mix(vec3(.021,.133,.426),vec3(.587,.075,.031),shade);
+          vec3 hot=mix(vec3(.102,.927,1.72),vec3(2.32,.847,.214),shade);
+          vec3 light=vec3(.234,.922,1.81)*cool+vec3(1.93,.472,.166)*warm;
+          vec3 ink=gas*(.061+.51*bulk)+hot*(.05+.831*knots)*(.23+.5*key);
+          ink*=.34+81./(19.+r*r);
+          ink+=light*(.083+.295*shell);
+          ink*=1.-.974*smoothstep(.564,.721,f);
           float absorb=1.-exp(-column*stepSize);
+          float weight=trans*absorb*(.36+.641*shell);
+          front+=p*weight;crisp+=weight;wick+=ink*weight;
           result+=ink*(trans*absorb);
           trans*=1.-absorb;
           if(trans<.026)break;
        }
+       // Resolve the filament structure only once at the emission-weighted depth.
+       // No extra full-resolution raymarch or per-frame random grain.
+       vec3 q=front*(.57/max(.087,crisp));
+       float twist=noise3(q*1.14+tm*.008);
+       float fibrils=fbm(q.zxy*vec3(.87,2.06,1.31)+twist*1.43);
+       float vein=1.-smoothstep(.018,.133,abs(fibrils+.31*twist-.617));
+       result*=.56+.46*vein+.211*smoothstep(.43,.76,fibrils);
+       result+=wick*crisp*vein*.397;
        gl_FragColor=vec4(result+trans*vec3(.002,.004,.021),1.);
     }`,{defines:{STEPS:mobile?20:34}})
  g.own(sample.geometry);g.own(sample.material)
+ const lamps=[[-6.72,2.8,7.59,0x99dfff],[6.09,-2.63,1.53,0xffb25f]].map(([x,y,z,c],i)=>{
+    const o=g.group(root,[x,y,z])
+    const rng=g.seeded(3341+35*i)
+    const sparks=grains(g,o,307,87+i,r=>{
+       const a=r()*tau,d=r()**2*5
+       return [d*Math.cos(a),d*Math.sin(a),d*(rng()-.5),i?1.33:.51,i?.74:.89,i?.376:1.3,17+74*r()**7]
+    })
+    return {lamp:g.glint(o,[0,0,0],c,5.41),sparks}
+ })
  const opacity={value:1}
  sheet(g,root,{dust:{value:target.texture},opacity},`
     uniform sampler2D dust;uniform float opacity;
@@ -132,7 +159,11 @@ function nursery(g,root){
  return (t,alpha,key)=>{
     if(alpha<.001||!g.renderer?.render)return
     const {camera,renderer}=g
-    const resolution=mobile?415:675
+    for(const {lamp,sparks} of lamps){
+       lamp.power.value=alpha*.64
+       sparks.set(t,alpha*.61)
+    }
+    const resolution=mobile?414:638
     const h=Math.round(resolution/Math.max(1,Math.sqrt(camera.aspect)))
     const w=Math.round(h*camera.aspect)
     if(target.width!==w||target.height!==h)target.setSize(w,h)
@@ -195,7 +226,7 @@ function bipolar(g,root,color,height,base,wide){
 function evolution(g,root){
  const {s,lerp,group,V,mesh,clamp}=g
  const cloud=group(root),dust=nursery(g,cloud)
- const star=emitter(g,root),sun=star.o
+ const star=emitter(g,root)
  const halo=g.glint(root,[0,0,0],0xffa355,30)
  const spin=group(root,[0,0,0],[.16,.15,.23])
  const jet=group(spin),plumes=bipolar(g,jet,0x7ed8ff,13,.073,.88)
@@ -231,18 +262,19 @@ function evolution(g,root){
        }`})
  mesh(spin,new g.PlaneGeometry(17,17),discMat,[0,0,0],[-Math.PI/2,0,0])
  const companion=group(root)
- const hot={value:0},planetMat=new g.ShaderMaterial({uniforms:{field:{value:g.noise},heat:hot},
+ const toStar={value:new V()},hot={value:0}
+ const planetMat=new g.ShaderMaterial({uniforms:{field:{value:g.noise},heat:hot,toStar},
     vertexShader:`varying vec3 p,n;
        void main(){p=normal;n=mat3(modelMatrix)*normal;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:g.field+`
-       uniform float heat;varying vec3 p,n;
+       uniform float heat;uniform vec3 toStar;varying vec3 p,n;
        void main(){
           vec3 P=normalize(p);vec3 N=normalize(n);
           float q=fbm(P*3.5+8.);
           float f=fbm(P*23.+q*4.);
           float rock=smoothstep(.442,.53,q+.132*(f-.5));
-          float solar=dot(N,normalize(vec3(-.89,.24,-.41)));
+          float solar=dot(N,toStar);
           vec3 surface=mix(vec3(.012,.066,.113),vec3(.35,.239,.132),rock)*(.42+f);
           surface*=.075+1.3*max(.0,solar);
           float vein=1.-smoothstep(.007,.042,abs(f+.17*q-.55));
@@ -278,6 +310,7 @@ function evolution(g,root){
     const a=1.71-old*.094
     const orbit=lerp(6.81,2.91,s(old,5,22))
     companion.position.set(Math.cos(a)*orbit,-.63+.32*Math.cos(age*.2),Math.sin(a)*orbit)
+    toStar.value.copy(companion.position).normalize().negate()
     companion.visible=old> -2&&radius<orbit+.67
     companion.scale.setScalar(Math.max(.001,s(old,-2,1)))
     companion.children[0].rotation.y=t*.091
@@ -717,7 +750,7 @@ export function build(g){
        const edge=stops[i].length-t
        grade.value=show.paused?0:Math.max([3,5,6,7].includes(i)?.99*(1-s(t,.0,.83)):0,
           [2,4,5,6].includes(i)?.99*(1-s(edge,.0,.79)):0)
-       if(prev>=0&&at>prev&&at-prev<.49){
+       if(prev>=0&&at>prev){
           for(const [beat,sound] of [[34.57,'ignition'],[57,'gate'],[75.14,'thunder'],[90,'sonar'],[125.58,'thunder'],[153,'align']])
              if(prev<beat&&at>=beat)g.cue(sound)
        }
