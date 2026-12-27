@@ -4,6 +4,7 @@ import {recipeLoader} from './earth-travel.js'
 import {chapters,chapterIndex} from './chapters.js'
 import {civilKit} from './civil-kit.js'
 import {roam} from './roaming.js'
+import {chronicle} from './chronicle.js'
 import {sitePaint} from './earth-paint.js'
 import {readFrame,transmit,photograph,saveImage} from './downlink.js'
 
@@ -39,7 +40,7 @@ function controller(dialog){
     x=dx/l;y=-dy/l;thumb.style.transform='translate('+x*31+'%,'+(-y*31)+'%)'
  }
  dialog.addEventListener('pointerdown',e=>{
-    if(e.target.closest('button,input,select,.languages,#cv-controls')||e.button!==0)return
+    if(e.target.closest('button,input,select,.languages,#cv-controls,#cv-stops')||e.button!==0)return
     if(knob.contains(e.target)){
        if(stick!=null)return
        stick=e.pointerId;moveStick(e)
@@ -66,7 +67,7 @@ function controller(dialog){
     if(stick===e.pointerId)release()
  })
  dialog.addEventListener('wheel',e=>{
-    if(!e.target.closest('#cv-controls,select')){zoom(Math.exp(-e.deltaY*.0012));e.preventDefault()}
+    if(!e.target.closest('#cv-controls,#cv-stops,select')){zoom(Math.exp(-e.deltaY*.0012));e.preventDefault()}
  },{passive:false})
  window.addEventListener('blur',flush)
  window.addEventListener('resize',flush)
@@ -87,6 +88,9 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
         <div class="languages"></div>
         <button id="cv-mute" data-label="cvAudio" data-tip="cvAudio" data-shortcut="M">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="cv-waves" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg>
+        </button>
+        <button id="cv-clear" hidden data-tip="cvClear" data-label="cvClear" data-shortcut="H">
+           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5M8 12h8"/></svg>
         </button>
         <button id="cv-out" data-label="cvClose" data-tip="cvClose" data-shortcut="Esc">×</button>
       </div>
@@ -111,6 +115,22 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
  quick.innerHTML='<span></span><kbd>O</kbd>'
  document.getElementById('flight').append(quick)
  const input=controller(dialog)
+ // A clean moving shot uses the actual canvas. A tap restores controls on
+ // touchscreens, while dragging continues to steer the view.
+ let tap=null
+ const clean=value=>{
+    dialog.classList.toggle('clean',!!value)
+    if(value)$('heading').focus()
+    tap=null
+ }
+ $('clear').onclick=()=>clean(true)
+ dialog.addEventListener('pointerdown',e=>{
+    if(dialog.classList.contains('clean'))tap=e.isPrimary?[e.clientX,e.clientY]:null
+ })
+ dialog.addEventListener('pointerup',e=>{
+    if(tap&&e.isPrimary&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<6)clean(false)
+    tap=null
+ })
  for(const b of $('depth').children){
     const key=b.dataset.key
     b.onpointerdown=e=>{
@@ -139,7 +159,9 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
     $('note').textContent=label(caption.hint)
     if(caption.range)track.firstElementChild.textContent=label(caption.range[0])
     for(const [i,button] of [...stops.children].entries()){
-       button.lastElementChild.textContent=label(caption.stations[i][0])
+       const text=label(caption.stations[i][0])
+       button.lastElementChild.textContent=text
+       if(caption.sequence||caption.eras)button.title=text
     }
     for(const [i,button] of [...row.children].entries()){
        button.firstElementChild.textContent=label(actions[i][0])
@@ -172,7 +194,12 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
     $('depth').hidden=!options.swim
     stops.hidden=!stations.length
     stops.replaceChildren()
-    dialog.classList.toggle('roaming',!!stations.length)
+    const rail=!!(options.sequence||options.eras)
+    if(!rail)clean(false)
+    $('clear').hidden=!rail
+    dialog.classList.toggle('chapters-rail',rail)
+    dialog.classList.toggle('sequence',!!options.sequence)
+    dialog.classList.toggle('roaming',!!stations.length&&!options.sequence)
     for(let i=0;i<stations.length;i++){
        const btn=document.createElement('button'),key=document.createElement('kbd')
        key.textContent=i+1
@@ -197,8 +224,13 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
     // Walking through a doorway can change the action without releasing W or the stick.
     if(!options.continuous)input.flush()
     recolor()
+    if(rail){
+       const active=stops.children[station]
+       if(active)stops.scrollLeft=active.offsetLeft-(stops.clientWidth-active.clientWidth)/2
+    }
  }
  function stop(){
+    clean(false)
     current=null;session=null;show=null;pending=null;caption=null;actions=[]
     input.flush();film.replaceChildren();stops.replaceChildren();row.replaceChildren();slider.oninput=null
     kit?.dispose();kit=null
@@ -251,7 +283,7 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
           await atlas.load(new Set(file.finishes))
           if(token!==session)return
        }
-       show=file.build({...kit,library,entry,roam,atlas,look:input.look,readFrame,transmit,saveImage,panel,tr,
+       show=file.build({...kit,library,entry,roam,chronicle,atlas,look:input.look,readFrame,transmit,saveImage,panel,tr,
           cue:name=>audio.cue(name),flash:(v=.72,tint='')=>{fade=v;$('veil').style.background=tint},ambience,close,start,go,pushPhoto,
           next:next?['cvContinue',()=>start(next[0])]:null,
           replay:['cvAgain',()=>start(id)],exit:['cvClose',close],
@@ -287,6 +319,10 @@ export function civilization({renderer,deck,environment,ship,pilot,glass,audio,t
  dialog.onkeydown=e=>{
     e.stopPropagation()
     if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName==='SELECT')return
+    const locked=dialog.classList.contains('clean')
+    if(!e.repeat&&(e.code==='KeyH'&&!$('clear').hidden||locked&&e.code==='Escape')){
+       e.preventDefault();clean(!locked);return
+    }
     if(e.code==='Escape'){e.preventDefault();close();return}
     if(e.target===slider&&e.code.startsWith('Arrow'))return
     if(e.code==='Tab'||e.target.tagName==='BUTTON'&&['Space','Enter'].includes(e.code))return

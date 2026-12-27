@@ -152,3 +152,66 @@ html:not(.handheld) #cv-stick {display:none}
  .handheld #cv-depth {top:31%;gap:4px}
  #cv-depth button {width:42px;height:42px}
 }
+.cv-grid .w-evolution{--hue:#ffb474}
+.w-evolution i{background:radial-gradient(circle at 47% 51%,#fff 0 5%,#fff4b6 7%,#ff994b 19%,#b3424a40 47%,transparent 69%);box-shadow:0 0 24px #ef765938}
+.w-evolution i:before,.w-evolution i:after{content:"";position:absolute;inset:31% -25%;border:2px solid #ffc590;border-radius:50%;box-shadow:0 0 9px #ff593d,inset 0 0 9px #eb3f36;transform:rotate(-29deg)}
+.w-evolution i:after{inset:-13% 44%;border-color:#b1f6ff72;box-shadow:0 0 12px #56bbff;transform:rotate(-28deg)}
+#civilization.clean{background:transparent;cursor:none}
+#civilization.clean > *{visibility:hidden;pointer-events:none!important}
+#civilization.clean *{pointer-events:none!important}
+#civilization.chapters-rail #cv-stops{
+   position:relative;top:auto;left:auto;transform:none;align-self:center;max-width:94vw;flex-shrink:0;
+   margin:8px auto auto;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;padding:3px;
+}
+#civilization.chapters-rail #cv-stops button{min-width:max-content;flex:0 0 auto;min-height:34px;white-space:nowrap;font-size:12px;padding-inline:12px}
+#civilization.chapters-rail #cv-heading{max-width:61vw}
+#civilization.chapters-rail #cv-title{font-size:clamp(17px,1.55vw,23px)}
+#civilization.chapters-rail #cv-n{font-size:11px}
+#civilization.chapters-rail #cv-readout{display:block;letter-spacing:.042em;font-variant-numeric:tabular-nums}
+#civilization.chapters-rail #cv-readout:empty{display:none}
+#civilization.sequence #cv-footer{gap:7px}
+#civilization.sequence #cv-controls{gap:8px}
+#civilization.sequence #cv-track input{width:min(47vw,500px)}
+#civilization.sequence #cv-track{padding-block:2px;font-variant-numeric:tabular-nums}
+#civilization.sequence #cv-topic{font-size:clamp(16px,1.3vw,20px)}
+#civilization.sequence #cv-note{text-wrap:balance;font-size:clamp(12px,1.02vw,15px)}
+#civilization.sequence #cv-caption{gap:2px}
+@media(max-width:900px),(max-height:540px){
+ #civilization.chapters-rail #cv-stops{max-width:96vw;width:auto}
+ #civilization.chapters-rail #cv-stops button{font-size:12px;min-width:32px;min-height:34px;padding:5px 8px}
+ #civilization.chapters-rail #cv-stops button:not([aria-current]) span{
+   clip-path:inset(50%);width:1px;height:1px;position:absolute;overflow:hidden;white-space:nowrap
+ }
+ #civilization.chapters-rail #cv-stops kbd{display:block}
+ #civilization.chapters-rail #cv-stops button[aria-current] kbd{display:none}
+ #civilization.chapters-rail #cv-heading{max-width:49vw}
+ #civilization.chapters-rail #cv-title{font-size:15px}
+ #civilization.chapters-rail #cv-row button{min-height:36px;padding:6px 10px;font-size:12px}
+ #civilization.chapters-rail #cv-n{font-size:10px;letter-spacing:.01em}
+ #civilization.chapters-rail #cv-footer{gap:5px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ #civilization.sequence #cv-controls{gap:5px}
+ #civilization.sequence #cv-topic{display:none}
+ #civilization.sequence #cv-note{font-size:12px}
+ #civilization.sequence #cv-readout{font-size:11px}
+ #civilization.sequence #cv-track{font-size:11px}
+}
+@media(max-width:480px){
+ #civilization.chapters-rail #cv-stops button{min-width:29px;min-height:33px;padding-inline:7px}
+ #civilization.chapters-rail #cv-n{display:none}
+ #civilization.chapters-rail #cv-header{align-items:center;gap:3px}
+ #civilization.chapters-rail #cv-tools button{width:31px;height:35px}
+ #civilization.chapters-rail #cv-tools .languages{min-width:0}
+ #civilization.chapters-rail #cv-track input{width:53vw}
+}
+@media(max-height:490px){
+ #civilization.chapters-rail #cv-header{padding-top:5px}
+ #civilization.chapters-rail #cv-n,#civilization.chapters-rail #cv-title{display:none}
+ #civilization.chapters-rail #cv-stops{position:absolute;top:5px;left:10px;max-width:calc(98vw - 193px);margin:0}
+ #civilization.chapters-rail #cv-readout{position:static;font-size:10px;line-height:1;padding:3px 9px}
+ #civilization.chapters-rail #cv-footer{gap:3px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+ #civilization.chapters-rail #cv-row button{min-height:29px;padding:3px 8px;font-size:11px}
+ #civilization.chapters-rail #cv-row kbd{display:none}
+ #civilization.sequence #cv-controls{display:flex;flex-flow:column;gap:4px}
+ #civilization.sequence #cv-track input{height:19px}
+ #civilization.sequence #cv-note{font-size:11px}
+}

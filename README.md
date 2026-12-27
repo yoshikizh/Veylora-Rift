@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.62** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.63** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 
@@ -94,6 +94,10 @@ Choose a chapter in **Cosmic wonders**. Drag to look, scroll or pinch to zoom. P
 **08 · Future Earth & spaceport** (`?experience=skyport`). Walk the waterfront or press **1–3** for the sea gardens, central station and spaceport. Take the maglev with **E** at the first two stops or **T** at the port. **C** switches between the carriage and an exterior view. Change the time of day with **H**. At the spaceport press **E** to launch the orbiter, **C** to change cameras, **R** to return to the pad or **O** to go straight to the orbital port in chapter 03.
 
 **09 · Ocean & underworld** (`?experience=depths`). From the sea gardens press **L** to dive, or jump to any of four stops with **1–4**. Swim in the direction you look. Hold **Space** to rise or **Q** to descend, or use the touch arrows. **F** switches the lamp and **R** sends a sonar pulse. Press **E** to follow the trench, then **E** again at the vents to cross the flooded cave. Take over with **C**. On foot, follow the lights on the causeway. **E** changes the crystal glow at the lake or triggers a lava surge in the tube. The dive depths, passage and caverns are fictional.
+
+**10 · Stellar evolution** (`?experience=evolution`). This 3 min 16 s film is playable. Fly through the nebula with **WASD** or the stick, then drag to orbit, scroll or pinch to zoom. Choose shots **1–8** or scrub the timeline, press **Space** to pause, **T** for 0.25× to 4× playback, **E** to advance and **B** to take a photo. Hide the controls with **H** or the frame icon. Tap or press **H** to restore them. In shot 6, **F** toggles the gravitational wave overlay.
+
+The clocks follow separate subjects. A traces the rise of a sunlike star over billions of years, B follows a massive star through core collapse into a pulsar and C shows a separate black hole pair. The pullback from Earth to the cosmic web uses compressed distances and enlarged markers. The colours, wave amplitude and time scales are illustrative. Background reading includes [NASA on stars](https://science.nasa.gov/universe/stars/), [LIGO on gravitational waves](https://www.ligo.caltech.edu/page/what-are-gw) and [NASA on the cosmic web](https://science.nasa.gov/universe/galaxies/large-scale-structures/).
 
 ## Start in the Solar System
 
