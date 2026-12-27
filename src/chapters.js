@@ -4,6 +4,7 @@ export const chapters=[
  ['moonbase','cvMoon','cvMoonSub'],
  ['earthfuture','cvPlanet','cvPlanetSub'],
  ['dyson','cvDyson','cvDysonSub'],
- ['interstellar','cvStars','cvStarsSub']
+ ['interstellar','cvStars','cvStarsSub'],
+ ['higher','cvHigher','cvHigherSub']
 ]
 export const chapterIndex=id=>chapters.findIndex(([code])=>code===id)

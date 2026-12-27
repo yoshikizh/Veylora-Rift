@@ -20,6 +20,9 @@
 .w-interstellar i {background:radial-gradient(circle at 50% 50%,#030818,#130f40 36%,#a2dbff 51%,#3aa2bb 58%,#120b33 69%);box-shadow:0 0 12px 3px #8a9efa94}
 .w-interstellar i::before {content:"";position:absolute;inset:-10%;border-radius:50%;border:3px dashed #9fbbe8}
 .w-interstellar i::after {content:"";position:absolute;left:-74%;top:70%;width:75%;height:25%;background:#fff6d4;transform:rotate(-25deg);clip-path:polygon(0% 10%,100% 49%,0 100%,30% 50%)}
+.w-higher i {background:transparent;box-shadow:0 0 14px #a783ff5e;border:2px solid #b8f7ff;border-radius:3px;transform:skew(-12deg) rotate(-15deg)}
+.w-higher i::before {content:"";position:absolute;inset:18%;border:1px solid #fac572;transform:rotate(45deg)}
+.w-higher i::after {content:"";position:absolute;inset:4% 17%;border:1px solid #bc98ff;transform:rotate(66deg)}
 .cv-live #flight {visibility:hidden}
 #flight #cv-quick {position:absolute;right:var(--gutter);top:calc(var(--gap) + 134px);background:#0b263ad9;border:1px solid #78def98a;color:#aff5ff;font-size:13px;max-width:47vw;padding:5px 13px;white-space:normal;z-index:4}
 #cv-quick::before {content:"◌";font-size:18px;color:#77f5e8}

@@ -360,8 +360,8 @@ export function build(g){
     }else{
        ambience(.44,0,0,true)
        skyCenter.y=531
-       orbit(skyCenter,.27+.068*age+look.yaw,clamp(.394+look.pitch,-1.39,1.43),
-          104*clamp(.98/g.camera.aspect,1,2.3)/look.zoom,52)
+       orbit(skyCenter,.27+.068*age+look.yaw,clamp(.83+.103*s(age,0,15)+look.pitch,-1.39,1.43),
+          94*clamp(.98/g.camera.aspect,1,2.3)/look.zoom,52)
     }
     return scene
  }}

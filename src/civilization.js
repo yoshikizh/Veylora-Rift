@@ -198,10 +198,19 @@ export function civilization({renderer,environment,ship,pilot,glass,audio,toggle
     panel('cvWait','')
     bindUI(dialog);mute();$('heading').focus()
     try{
-       const file=await recipeLoader({id:'civ'+id})
+       const chapter=code=>recipeLoader({id:'civ'+code})
+       const file=await chapter(id)
        if(token!==session)return
+       // Share model builders, not meshes. Fetch dependencies only for
+       // chapters that use them, including a direct link to the finale.
+       const library={}
+       for(const key of file.requires||[]){
+          if(chapterIndex(key)<0)throw Error('Unknown chapter '+key)
+          library[key]=await chapter(key)
+          if(token!==session)return
+       }
        kit=civilKit({renderer,environment,ship,pilot,glass,camera})
-       show=file.build({...kit,entry,look:input.look,readFrame,transmit,saveImage,panel,tr,
+       show=file.build({...kit,library,entry,look:input.look,readFrame,transmit,saveImage,panel,tr,
           cue:name=>audio.cue(name),flash:(v=.72,tint='')=>{fade=v;$('veil').style.background=tint},ambience,close,start,go,pushPhoto,
           next:next?['cvContinue',()=>start(next[0])]:null,
           replay:['cvAgain',()=>start(id)],exit:['cvClose',close],

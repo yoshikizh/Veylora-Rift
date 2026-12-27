@@ -9,8 +9,8 @@ function swarm(g){
     new g.BoxGeometry(3.14,3.15,.17).translate(1.979,0,0),
     new g.BoxGeometry(.681,4.16,.72),new g.BoxGeometry(7.68,.14,.24)
  ]))
- const surface=m.alloy(0xeac49f,.54,.39,{map:m.cells,emissive:0x1d2545,emissiveIntensity:.26})
- const bright=m.alloy(0xe2c49f,.43,.34,{map:m.foil,emissive:0x392311,emissiveIntensity:.24})
+ const surface=m.alloy(0xeac49f,.54,.39,{map:m.cells,emissive:0x385675,emissiveIntensity:.47})
+ const bright=m.alloy(0xe2c49f,.43,.34,{map:m.foil,emissive:0x64402b,emissiveIntensity:.45})
  for(let j=0;j<count;j++){
     const radius=j%3===0?136+2.01*j:263+2.8*j
     const n=Math.floor(tau*radius/(j%3===0?10.7:13.7))
@@ -25,6 +25,8 @@ function swarm(g){
        helper.scale.setScalar(.92+.091*(i%3))
        helper.updateMatrix();unit.setMatrixAt(i,helper.matrix)
     }
+    // Keep the whole orbit inside the bounds while the reveal varies the instance count.
+    unit.computeBoundingSphere()
     parent.add(unit);rings.push({unit,parent,radius,n})
  }
  // The solar-facing plates and rear radiator rails share a mesh instance.

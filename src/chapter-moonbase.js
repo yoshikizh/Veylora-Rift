@@ -159,7 +159,7 @@ function yard(g,pad){
 }
 export function build(g){
  const {V,panel,look,view,s,clamp,ambience,flash,orbit}=g
- const az=-.058,el=.208
+ const az=-.184,el=.235
  const site={...g.moonWorld,skyBody:[az,el],light:[-.73,.32,.63]}
  const land=g.terrain(site),room=laboratory(g,land.layer),track=telescope(g,land.layer)
  yard(g,land.layer)
@@ -218,7 +218,7 @@ export function build(g){
     const yaw=look.yaw
     if(mode==='wide'){
        const width=clamp(1.18/g.camera.aspect,1,2.25)
-       orbit([0,2.86,0],-.074+yaw+.268*(1-s(age,0,12)),clamp(.106+.19*(1-s(age,0,12))+look.pitch,-.036,1.38),
+       orbit([0,3.05,0],-.04+yaw+.16*(1-s(age,0,12)),clamp(.045+.057*(1-s(age,0,12))+look.pitch,-.036,1.38),
           17.3*width/Math.min(look.zoom,1.49),49)
     }else if(mode==='walk'){
        walk.update(dt,look.x,look.y,yaw,look.key('ShiftLeft'),hop,t);hop=false
@@ -228,7 +228,7 @@ export function build(g){
        sight(yaw,vertical-.1,65/look.zoom)
        g.meter('0.165 g   /   '+walk.air.toFixed(1)+' m')
     }else if(mode==='room'){
-       eye.set(3.8,2.43,.44);sight(yaw+az,vertical-.128,64/look.zoom)
+       eye.set(3.8,1.95,-1.36);sight(yaw+az*.45,vertical-.058,68/look.zoom)
     }else{
        const a=az+clamp(yaw,-1.21,1.21)*.35,h=clamp(el+(deep?0:-.089)+look.pitch*.38,-.132,.89)
        eye.set(-4.35,3.67,-2.2).addScaledVector(target.set(Math.sin(a),Math.tan(h),-Math.cos(a)).normalize(),3.33)

@@ -249,11 +249,11 @@ export function build(g){
     if(mode==='depart'&&age>=9.8){set('gate');return false}
     world.update(t,glow);g.light(origin,glow)
     fleet.move(t,formation,.15+r,r)
-    const off=.42*Math.cos(t*.128)*(1-r)
+    const off=.2*Math.cos(t*.128)*(1-r)
     const pitch=.154+look.pitch*.71
-    orbit([0,2,-6],off+look.yaw,clamp(pitch,-1.34,1.35),
-       (34-10*r)*clamp(1.38/camera.aspect,1,1.9)/look.zoom,57+r*15,-.066*(1-r))
-    craft.power(.87+r*2)
+    orbit([0,3,-8],off+look.yaw,clamp(pitch,-1.34,1.35),
+       (39-15*r)*clamp(1.38/camera.aspect,1,1.9)/look.zoom,57+r*15,-.066*(1-r))
+    craft.power(1.26+r*2)
     return true
  }
  function overGate(t){
@@ -305,7 +305,7 @@ export function build(g){
     const u=coast?s(age,0,12):1
     if(!coast&&rotate)angle+=.042*dt
     const yaw=angle-.18+look.yaw,el=clamp(.109+look.pitch*.56,-.56,.56)
-    const range=clamp(18*clamp(.95/camera.aspect,1,1.58)/look.zoom,14.51,53)
+    const range=clamp(21.7*clamp(.95/camera.aspect,1,1.58)/look.zoom,14.51,53)
     course.setFromSphericalCoords(nadir.r*range,Math.PI/2-el,yaw).add(nadir.centre)
     sim.pos.lerpVectors(entry,course,u)
     const to=dir.subVectors(nadir.centre,sim.pos)
@@ -317,8 +317,9 @@ export function build(g){
     if(coast)orientation.slerp(new g.Quat(),1-s(age,0,2.63))
     craft.root.quaternion.copy(orientation);craft.power(coast?1.4:.61)
     const a=clamp(.94/camera.aspect,1,1.73)
-    eye.set(0,6.64,24).multiplyScalar(a).applyQuaternion(orientation)
-    focus.set(0,3.31,-3.3).applyQuaternion(orientation)
+    const side=Math.min(1,camera.aspect/1.4)*u
+    eye.set(7.2*side,6.64,25).multiplyScalar(a).applyQuaternion(orientation)
+    focus.set(3.5*side,3.18,-3.3).applyQuaternion(orientation)
     view(eye,focus,55)
     g.light(origin,target)
     g.sun.color.set(0xffb57b);g.sun.intensity=4.76
