@@ -251,7 +251,8 @@ export function civilization({renderer,environment,ship,pilot,glass,audio,toggle
  }
  dialog.oncancel=e=>{e.preventDefault();close()}
  $('out').onclick=close
- quick.onclick=()=>{if(context)start(context==='cvMoon'?'moonbase':'homecoming',context==='cvScreen'?'screen':'dock')}
+ const locations={cvMoon:'moonbase',cvDyson:'dyson'}
+ quick.onclick=()=>{if(context)start(locations[context]||'homecoming',context==='cvScreen'?'screen':'dock')}
  function nearby(key){
     if(context===key)return
     context=key;quick.hidden=!key;recolor()

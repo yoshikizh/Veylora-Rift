@@ -198,7 +198,7 @@ export function build(g){
     panel('cvScreen',record||moon?'cvReceived':'cvIntro',[
        (record||moon)&&[record&&moon?'cvPair':'cvReceive',album],
        record?['cvPass',flyover]:['cvHome',()=>g.start('homecoming','dock')],
-       g.next,['cvPlanet',()=>g.start('earthfuture')],g.exit])
+       g.next,['cvPlanet',()=>g.start('earthfuture')],['cvSunScope',()=>g.start('dyson','scope')],g.exit])
  }
  function album(){
     const record=g.readFrame(),moon=g.readFrame('moonbase')

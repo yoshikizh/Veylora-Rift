@@ -84,6 +84,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  function chapterHint(){
     if(paused||nav.open||trip||dive||survey.choosing||sim.wrecked||state!=='flight')return ''
     if(survey.active)return survey.receiver
+    if(!sim.system&&sim.pos.distanceTo(systems[0].star.centre)<systems[0].star.r*3.12)return 'cvDyson'
     return !sim.system&&Math.hypot(sim.pos.x-station[0],sim.pos.y-station[1],sim.pos.z-station[2])<540?'cvHome':''
  }
  const solids=[sim.solids,systemSolids(systems[1])]
