@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.56** · Three.js / WebGL 2 · Two star systems · 466 landing sites
+**Development build v0.1.57** · Three.js / WebGL 2 · Two star systems · 466 landing sites
 
 Launch KITE-07 near Earth. Watch the Sun fill your canopy, weave through ice in Saturn’s rings, then cross a spherical wormhole to the blue-white star Sirius. Land on six worlds in this fictional system or dive into its storms and the black hole Nadir.
 

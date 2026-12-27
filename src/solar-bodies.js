@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {earthSurface,earthLimb,airRadius} from './earth-orbit.js'
 import {surfaceMaps} from './resources.js'
 import {mapFiles} from './map-catalog.js'
 import {ringsOf} from './rings.js'
@@ -47,98 +48,71 @@ float dust(float r){
 `
 const coordinates=`
 uniform vec3 sun,axis;
-uniform float time,weather;
-uniform sampler2D cloudMap;
+uniform float time;
 varying vec3 n,eye;
 vec3 tilt(vec3 v){return vec3(v.x,dot(v,axis),dot(v,vec3(0.,-axis.z,axis.y)));}
 vec3 spin(vec3 p,float a){return vec3(p.x*cos(a)-p.z*sin(a),p.y,p.z*cos(a)+p.x*sin(a));}
 // Keep mip selection continuous at the date line for every mosaic.
-vec3 worldMap(sampler2D layer,vec3 p,float offset){
- vec2 uv=vec2(fract(offset+atan(p.x,p.z)/6.2831853),.5+asin(clamp(p.y,-1.,1.))/3.14159265);
- vec2 du=dFdx(uv),dv=dFdy(uv);
- du.x-=round(du.x);dv.x-=round(dv.x);
- return textureGrad(layer,uv,du,dv).rgb;
+vec2 globeUV(vec3 p,float offset){
+ return vec2(fract(offset+atan(p.x,p.z)/6.2831853),.5+asin(clamp(p.y,-1.,1.))/3.14159265);
 }
-vec3 atlas(sampler2D layer,vec3 p){return worldMap(layer,p,.5+110.5/360.);}
-float clouds(vec3 p){
- float shear=.018*sin(weather*.024+6.*p.y);
- return smoothstep(.045,.93,atlas(cloudMap,spin(p,.0011*weather+shear)).r);
+vec2 seam(vec2 delta){return vec2(delta.x-round(delta.x),delta.y);}
+vec3 worldMap(sampler2D layer,vec3 p,float offset){
+ vec2 uv=globeUV(p,offset);
+ return textureGrad(layer,uv,seam(dFdx(uv)),seam(dFdy(uv))).rgb;
 }
 `
 const surface=coordinates+`
 uniform int kind;
-uniform sampler2D albedo,oceanMask,nightMap,chart,overlay;
+uniform sampler2D chart,overlay;
 uniform float phase;
-vec3 terrestrial(vec3 N,vec3 p,vec3 v,float mu,float day,float rim){
- vec3 land=atlas(albedo,p);
- float water=smoothstep(.1,.89,atlas(oceanMask,p).r);
- vec3 sea=land*vec3(.46,.68,.88)+vec3(.001,.012,.044);
- // Follow the sunlight up to the shell. Low sun lengthens the shadows.
- float reach=sqrt(mu*mu+.012036)-mu;
- vec3 shadow=spin(tilt(normalize(N+sun*min(.11,reach))),.003*time);
- float shade=clouds(shadow);
- vec3 rgb=mix(land*1.42,sea,water)*(.009+day*(.095+1.18*max(0.,mu))*(1.-.51*shade));
- float spec=max(0.,dot(reflect(-sun,N),v));
- float glint=pow(spec,87.)+.095*pow(spec,12.);
- rgb+=vec3(1.,.86,.64)*water*glint*day*(1.-shade)*(.48+rim);
- float lamps=atlas(nightMap,p).r;
- rgb+=vec3(1.,.52,.20)*(.64*lamps+.21*sqrt(lamps))*(1.-smoothstep(-.27,.016,mu));
- rgb+=vec3(1.,.29,.049)*exp(-abs(mu+.035)*19.)*(.026+.18*rim);
- rgb+=vec3(.048,.32,.87)*(.013+rim*.98)*smoothstep(-.26,.3,mu);
- return rgb;
-}
 void main(){
  vec3 N=normalize(n),v=normalize(eye),p=tilt(N);
  float mu=dot(N,sun),rim=pow(max(0.,1.-max(0.,dot(N,v))),2.4);
  float day=smoothstep(-.13,.28,mu);
- float speed=kind==0?.001:kind==1?-.001:kind==2?.003:kind==6?-.016:.014;
+ float speed=kind==0?.001:kind==1?-.001:kind==6?-.016:.014;
  p=spin(p,speed*time+phase);
- vec3 rgb;
- if(kind==2){
-   rgb=terrestrial(N,p,v,mu,day,rim);
+ float pixel=length(fwidth(p));
+ float grain=(noise3(p*172.)-.5)*(1.-smoothstep(.002,.012,pixel));
+ vec3 tint=vec3(0.),base;
+ if(kind==0||kind==3){
+   base=worldMap(chart,p,.5)*(1.28+.12*grain);
+   if(kind==3)tint=vec3(.48,.15,.054);
+ }else if(kind==1){
+   vec3 cover=worldMap(chart,spin(p,time*.014+.021*sin(6.*p.y)),.5);
+   base=mix(worldMap(overlay,p,.5),cover,.87);
+   tint=vec3(1.,.64,.28);
  }else{
-   float pixel=length(fwidth(p));
-   float grain=(noise3(p*172.)-.5)*(1.-smoothstep(.002,.012,pixel));
-   vec3 tint=vec3(0.),base;
-   if(kind==0||kind==3){
-     base=worldMap(chart,p,.5)*(1.28+.12*grain);
-     if(kind==3)tint=vec3(.48,.15,.054);
-   }else if(kind==1){
-     vec3 cover=worldMap(chart,spin(p,time*.014+.021*sin(6.*p.y)),.5);
-     base=mix(worldMap(overlay,p,.5),cover,.87);
-     tint=vec3(1.,.64,.28);
+   // Keep Cassini's Red Spot and the Neptune vortex on their dive meridians.
+   float lat=p.y;
+   vec3 q=spin(p,.012*sin(lat*33.+time*.16)+.009*sin(lat*86.-time*.08));
+   base=worldMap(chart,q,kind==4?.388:kind==7?.601:.5);
+   if(kind==4){
+      base*=vec3(1.23,1.04,.91);
+      tint=vec3(.92,.66,.49);
    }else{
-     // Keep Cassini's Red Spot and the Neptune vortex on their dive meridians.
-     float lat=p.y;
-     vec3 q=spin(p,.012*sin(lat*33.+time*.16)+.009*sin(lat*86.-time*.08));
-     base=worldMap(chart,q,kind==4?.388:kind==7?.601:.5);
-     if(kind==4){
-        base*=vec3(1.23,1.04,.91);
-        tint=vec3(.92,.66,.49);
-     }else{
-        // Exclude OPAL's unseen poles and the shadow of Saturn's rings.
-        vec3 obs=worldMap(overlay,q,.5);
-        float valid=kind==5?smoothstep(.02,.19,lat):kind==6?smoothstep(-.5,-.28,lat):1.-smoothstep(.29,.48,lat);
-        valid*=smoothstep(.005,.043,dot(obs,vec3(.24,.65,.11)));
-        if(kind==5){
-           base=mix(base,obs*vec3(1.17,1.05,.89),.75*valid);
-           if(lat>.91){
-              float hex=length(p.xz)*cos(mod(atan(p.z,p.x)+.5236,1.0472)-.5236);
-              base=mix(base,base*vec3(.35,.68,.92),1.-smoothstep(.19,.23,hex));
-              base+=vec3(.29,.24,.12)*exp(-abs(hex-.219)*117.);
-           }
-           tint=vec3(1.,.77,.46);
-        }else{
-           base=mix(base,obs*(kind==6?vec3(.76,1.,1.09):vec3(.29,.62,1.41)),(kind==6?.68:.45)*valid);
-           tint=kind==6?vec3(.26,.87,1.):vec3(.16,.54,1.);
-        }
-     }
-     float incidence=dot(sun,axis);
-     float t=-dot(N,axis)/(abs(incidence)<.0001?.0001:incidence);
-     base*=(1.+grain*.086)*(1.-.66*step(0.,t)*dust(length(N+t*sun)));
+      // Exclude OPAL's unseen poles and the shadow of Saturn's rings.
+      vec3 obs=worldMap(overlay,q,.5);
+      float valid=kind==5?smoothstep(.02,.19,lat):kind==6?smoothstep(-.5,-.28,lat):1.-smoothstep(.29,.48,lat);
+      valid*=smoothstep(.005,.043,dot(obs,vec3(.24,.65,.11)));
+      if(kind==5){
+         base=mix(base,obs*vec3(1.17,1.05,.89),.75*valid);
+         if(lat>.91){
+            float hex=length(p.xz)*cos(mod(atan(p.z,p.x)+.5236,1.0472)-.5236);
+            base=mix(base,base*vec3(.35,.68,.92),1.-smoothstep(.19,.23,hex));
+            base+=vec3(.29,.24,.12)*exp(-abs(hex-.219)*117.);
+         }
+         tint=vec3(1.,.77,.46);
+      }else{
+         base=mix(base,obs*(kind==6?vec3(.76,1.,1.09):vec3(.29,.62,1.41)),(kind==6?.68:.45)*valid);
+         tint=kind==6?vec3(.26,.87,1.):vec3(.16,.54,1.);
+      }
    }
-   rgb=base*(.018+day*(.15+1.02*max(0.,mu)))+tint*rim*(.03+.64*day);
+   float incidence=dot(sun,axis);
+   float t=-dot(N,axis)/(abs(incidence)<.0001?.0001:incidence);
+   base*=(1.+grain*.086)*(1.-.66*step(0.,t)*dust(length(N+t*sun)));
  }
+ vec3 rgb=base*(.018+day*(.15+1.02*max(0.,mu)))+tint*rim*(.03+.64*day);
  gl_FragColor=vec4(rgb,1.);
 `
 export function solarPlanet(d,noise,field,portrait=false){
@@ -151,22 +125,13 @@ export function solarPlanet(d,noise,field,portrait=false){
  const edges=layout?new T.Vector2(layout.inner,layout.outer):new T.Vector2(0,1)
  const uniforms={bandProfile:{value:ringProfile(layout)},edges:{value:edges},field:{value:noise},kind:{value:k},time,sun,axis:{value:axis},chart:{value:chart},overlay:{value:overlay},
    weather:{value:0},phase:{value:0},albedo:{value:earth},oceanMask:{value:ocean},cloudMap:{value:clouds},nightMap:{value:night}}
- root.add(new T.Mesh(geo,new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:field+rings+surface+output})))
+ const ground=k===2?coordinates+earthSurface:rings+surface
+ root.add(new T.Mesh(geo,new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:field+ground+output})))
  if(k===2){
-   const deck=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms,vertexShader:vert,
-     fragmentShader:coordinates+`
-     void main(){
-       vec3 N=normalize(n),p=spin(tilt(N),.003*time);
-       float mu=dot(N,sun),limb=1.-max(0.,dot(N,normalize(eye)));
-       float opacity=clouds(p);
-       float light=smoothstep(-.15,.22,mu);
-       vec3 color=mix(vec3(.003,.007,.016),vec3(.71,.83,1.)*(.24+max(0.,mu)),light);
-       color+=vec3(.89,.31,.071)*.28*exp(-abs(mu)*13.);
-       gl_FragColor=vec4(color,min(1.,opacity*(.91+.25*limb)));
-     `+output}))
-   deck.scale.setScalar(1.006);root.add(deck)
- }
- if(k!==0){
+   const air=new T.Mesh(geo,new T.ShaderMaterial({side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    uniforms:{sun},vertexShader:vert,fragmentShader:earthLimb+output}))
+   air.scale.setScalar(airRadius);root.add(air)
+ }else if(k!==0){
    const air=new T.Mesh(geo,new T.ShaderMaterial({side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     uniforms:{sun,tint:{value:new T.Color(d.color)}},vertexShader:vert,fragmentShader:`
      uniform vec3 sun,tint;varying vec3 n,eye;
@@ -175,7 +140,7 @@ export function solarPlanet(d,noise,field,portrait=false){
        float edge=clamp(-dot(N,normalize(eye))*4.13,0.,1.);
        gl_FragColor=vec4(tint,pow(edge,4.)*.72*smoothstep(-.39,.29,dot(sun,N)));
      `+output}))
-   air.scale.setScalar(k===2?1.032:1.023);root.add(air)
+   air.scale.setScalar(1.023);root.add(air)
  }
  if(layout){
    const disk=new T.Mesh(new T.RingGeometry(layout.inner,layout.outer,256),new T.ShaderMaterial({
