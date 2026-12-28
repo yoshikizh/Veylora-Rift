@@ -600,8 +600,7 @@ export function sector(scene,asteroids,renderer,cam){
  })
  const world=new T.Group();scene.add(world)
  const barrier=energyField(skyPass,time)
- const drawNadir=blackHole(skyPass,renderer,cam,time,noise,windows[1].texture,buffer,snapshot)
- const dust=tidalDebris(scene,time)
+ let drawNadir,dust
  const through=transitFX(skyPass,time,noise,field,detail)
  const streaks=speedSky(skyPass,field,noise,detail)
  // A paired exit sees a full sphere, including the side/back rays near the
@@ -629,7 +628,9 @@ export function sector(scene,asteroids,renderer,cam){
        r.root.visible=visible
     }
  }
- updateWindow(0);updateWindow(1)
+ // Compile the starting sky in parallel with the flight atlas. Capture the
+ // two ends only on the first space frame, never for a standalone interior.
+ renderer.compile(regions[0].root,cam,skyPass)
  const starPosition=new V()
  const glare=solarGlare(starPosition,systems[0].star.r)
  scene.add(glare)
@@ -667,6 +668,7 @@ export function sector(scene,asteroids,renderer,cam){
  lines.frustumCulled=false;scene.add(lines)
  let storm
  return (sim,dt,inFlight,jump=null,heat=0,dive=null,foreground=scene,shutter=false)=>{
+   if(captured[0]<0){updateWindow(0);updateWindow(1)}
    time.value+=dt
    const index=sim.system,transit=jump?.inTransit
    if(!transit){
@@ -715,8 +717,12 @@ export function sector(scene,asteroids,renderer,cam){
    // When looking back across Nadir the return gate is itself lensed.
    // From the exit side it remains a foreground object.
    if(index===1)active.holes[0].renderOrder=sim.pos.distanceTo(nadir.centre)<sim.pos.distanceTo(systems[1].gate.centre)?2:5
-   drawNadir(sim,index===1&&!covered)
-   dust(sim,dt,index===1&&inFlight&&!jump)
+   if(index===1&&!drawNadir){
+      drawNadir=blackHole(skyPass,renderer,cam,time,noise,windows[1].texture,buffer,snapshot)
+      dust=tidalDebris(scene,time)
+   }
+   drawNadir?.(sim,index===1&&!covered)
+   dust?.(sim,dt,index===1&&inFlight&&!jump)
    const destination=transit?windows[jump.exit.slot].texture:null
    through(throat?jump.u:-1,cam,destination,transit?windows[jump.mouth.slot].texture:null,jump?.origin===0)
    streaks(jump?.light,destination,jump?.origin===0,renderer)

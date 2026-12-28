@@ -1,6 +1,7 @@
 import {initLanguage,tr,onLanguageChange,handheld} from './i18n.js'
 import {loadEarth} from './solar-bodies.js'
-import {readResources} from './resources.js'
+import {readResources,startModels,modelDetail} from './resources.js'
+import {bootProgress} from './streaming.js'
 import {destination} from './wonders.js'
 import {quality,resolution} from './quality.js'
 import {loadCabin} from './avionics.js'
@@ -29,12 +30,52 @@ const canvas=$('space')
 const err=e=>{
  console.error(e)
  $('loading').hidden=false;$('loading').style.opacity=1
+ $('boot-retry').hidden=false;$('boot-retry').onclick=()=>location.reload()
  const renderError=()=>$('progress').textContent=tr('loadError',e.message||String(e))
  onLanguageChange(renderError);renderError()
 }
+function visor(shader){
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 eyeRay = isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition);
+    float rim = pow(1. - clamp(dot(normal, eyeRay), 0., 1.), 1.85);
+    float brow = smoothstep(.26,.78,normal.y);
+    float glint = smoothstep(.63,2.6,max(outgoingLight.g, outgoingLight.b));
+    diffuseColor.a = min(.78, diffuseColor.a + .57*rim + .19*brow + .23*glint);
+    #include <opaque_fragment>
+ `)
+}
+
+// Link the hangar's physical shader variants during model transfer. The
+// empty meshes are never drawn. Keep programs alive until the real materials
+// have acquired them, including the skinned suit and custom visor.
+function warmHangar(renderer,scene,camera){
+ const samples=new T.Group(),geo=new T.BufferGeometry(),map=new T.Texture()
+ const coated={clearcoat:1},cloth={sheen:1}
+ const metal={normalMap:map,roughnessMap:map,metalnessMap:map}
+ for(const skinned of [false,true]){
+    const variants=skinned
+       ?[{},coated,{...metal,map},{...cloth,...metal,map},{...cloth,...metal},{map},
+          {...coated,transparent:true,side:T.FrontSide}]
+       :[{},coated,{...coated,...metal,map}]
+    for(const options of variants){
+       const material=new T.MeshPhysicalMaterial({side:T.DoubleSide,...options})
+       if(options.transparent)material.onBeforeCompile=visor
+       samples.add(skinned?new T.SkinnedMesh(geo,material):new T.Mesh(geo,material))
+    }
+ }
+ const compiled=renderer.compileAsync(samples,camera,scene)
+ return async()=>{
+    await compiled
+    samples.children.forEach(o=>o.material.dispose())
+    geo.dispose();map.dispose()
+ }
+}
 main().catch(err)
 async function main(){
+ const {models,rocks:ROCKS,cabin:CABIN,infallSound,earth,solarMaps}=readResources()
+ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  const renderer=new T.WebGLRenderer({canvas,antialias:!quality.modest,powerPreference:'high-performance',alpha:false})
+ const modelsReady=startModels(models,loader)
  const meter=new URLSearchParams(location.search).get('perf')==='1'?document.createElement('output'):null
  if(meter){
     meter.style.cssText='position:fixed;top:32%;left:0;z-index:100;background:#07111cde;color:#bcf5ff;font:11px monospace;padding:5px;pointer-events:none'
@@ -68,17 +109,12 @@ async function main(){
     redraw()
  }
  resize();window.addEventListener('resize',resize)
- const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
- async function asset(read){
-    const data=await read()
-    const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
-    return loader.parseAsync(await new Response(stream).arrayBuffer(),'')
- }
- const {models:MODELS,rocks:ROCKS,cabin:CABIN,infallSound,earth,solarMaps}=readResources()
- const [craft,character]=quality.modest?[await asset(MODELS[0]),await asset(MODELS[1])]:await Promise.all(MODELS.map(asset))
+ const releaseWarmup=warmHangar(renderer,scene,camera)
+ const [craft,character]=await modelsReady
+ const details=[modelDetail(craft,0),modelDetail(character,1)]
  const surface=loadRock(ROCKS),deck=loadCabin(CABIN)
  loadEarth(earth,solarMaps)
- MODELS.length=0
+ models.length=0
  const ship=craft.scene,pilot=character.scene
  const hull=new T.Group(),person=new T.Group()
  hull.add(ship);person.add(pilot);scene.add(person,hull)
@@ -93,16 +129,7 @@ async function main(){
        m.roughness=.14;m.metalness=.23;m.envMapIntensity=1.18
        // Preserve the view of the eyes through the centre of the pane.
        // Reflections build up at a grazing angle and along the curved brow.
-       m.onBeforeCompile=shader=>{
-          shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-             vec3 eyeRay = isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition);
-             float rim = pow(1. - clamp(dot(normal, eyeRay), 0., 1.), 1.85);
-             float brow = smoothstep(.26,.78,normal.y);
-             float glint = smoothstep(.63,2.6,max(outgoingLight.g, outgoingLight.b));
-             diffuseColor.a = min(.78, diffuseColor.a + .57*rim + .19*brow + .23*glint);
-             #include <opaque_fragment>
-          `)
-       }
+       m.onBeforeCompile=visor
        o.castShadow=false;o.renderOrder=1
     }
     if(m.name.includes('Skin / commander')){
@@ -183,7 +210,9 @@ async function main(){
     reset();showTags(false);wireMode(false)
     spin=power=split=false;dist=0
     for(const part of separated)part.o.position.setScalar(0)
-    focus=0;sim.start(explore,linked)
+    focus=0
+    const startup=sim.start(explore,linked)
+    return linked?startup:startup.catch(err)
  }
  const pressed=(id,value)=>{const o=$(id);o.classList.toggle('on',value);o.setAttribute('aria-pressed',String(value))}
  for(const id of ['full','spin','mesh','tags','minus','plus','home'])$(id).innerHTML=icon(id)
@@ -423,9 +452,20 @@ async function main(){
     }
  }
  const route=destination(location.search)
- if(route)launch(route,true)
+ if(route)await launch(route,true)
+ bootProgress(92)
  paint(.01,true)
- $('loading').style.opacity='0';setTimeout(()=>$('loading').hidden=true,500)
+ releaseWarmup()
+ bootProgress(98)
+ requestAnimationFrame(()=>{
+    $('loading').style.opacity='0'
+    setTimeout(()=>{
+       $('loading').hidden=true
+       bootProgress(100)
+       performance.mark('veylora-interactive')
+       for(const load of details)load()
+    },180)
+ })
  let last=performance.now()
  renderer.setAnimationLoop(now=>{const dt=(now-last)*.001;last=now;budget.sample(dt);paint(clamp(dt,0,.1),false)})
 }

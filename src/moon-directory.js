@@ -1,16 +1,19 @@
 import {tr} from './i18n.js'
 import {sol} from './systems.js'
 import {moonWorlds} from './moon-sites.js'
-import {surfaceImage} from './solar-bodies.js'
+import {surfaceImage,requestMap} from './solar-bodies.js'
 
 export const moonName=m=>m.satellite&&!m.major?m.name:tr(m.name)
 export const gravityLabel=w=>(w.estimated?'≈ ':'')+(w.gravity<.01?w.gravity.toPrecision(2):w.gravity.toFixed(3))+' G'
 
 // A short, searchable first page keeps the chart light even on phones.
 // Draw atlas thumbnails from the shared textures, with no extra WebGL contexts.
-function portrait(w,canvas){
+async function portrait(w,canvas){
  const analogue=w.chart.source==='analogue'
- const img=surfaceImage(analogue&&w.icy?'mimas':w.chart.file)?.image
+ const name=analogue&&w.icy?'mimas':w.chart.file
+ await requestMap(name)
+ if(!canvas.isConnected)return
+ const img=surfaceImage(name)?.image
  if(!img||img.width<2)return
  const ctx=canvas.getContext('2d'),[x,y,rx,ry]=w.chart.crop||[.5,.5,.25,.5]
  const tx=analogue?.28+(w.index*13%43)/100:x

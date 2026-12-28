@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {quality} from './quality.js'
+import {prepareOrbit} from './resources.js'
 import {wonders,moonRoutes} from './wonders.js'
 import {bindUI,handheld,tr} from './i18n.js'
 import {arrangeDeck,steerTouch} from './touch.js'
@@ -46,7 +47,7 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
  const instrumentLight=new T.PointLight(0xffecd4,0,1.47)
  instrumentLight.position.set(-.32,1.26,-1.66);frame.add(instrumentLight)
  world.add(key,rim,fill)
- let background
+ let background,opening=false
  const keys=new Set(),touchKeys=new Map(),taps=new Set()
  let pinch=null
  let assisted=false,state='',paused=false,first=false,t=0,clock=0,drag=null,lookX=0,lookY=0,zoom=0,boosting=false
@@ -270,18 +271,36 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     trip.camera(cam,frame,sim)
     nav.read(trip)
  }
- function start(explore=false,linked=false){
-    if(state)return
+ async function start(explore=false,linked=false){
+    if(state||opening)return
     document.activeElement?.blur()
-    state='boarding';paused=false;first=false;assisted=false;clock=t=0;lookX=lookY=zoom=0
-    resetSpace();clear()
     // Browsers require a user gesture for audio on an automatic deep link.
     if(linked)audio.enabled=false
     else audio.init()
+    if(!background){
+       const wait=$('flight-wait')
+       opening=true;wait.hidden=false
+       const next=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+       try{
+          // Give the browser a paint before building the two lens captures.
+          // A missing atlas falls back to the original individual maps.
+          const atlas=prepareOrbit().catch(e=>console.warn('Orbital preview unavailable',e))
+          await next();await next()
+          // Build the flight geometry and link shaders while the atlas arrives.
+          background=sector(world,asteroids,renderer,cam)
+          renderer.compile(ship,cam,world)
+          renderer.compile(pilot,cam,world)
+          await Promise.race([atlas,new Promise(resolve=>setTimeout(resolve,2000))])
+       }finally{
+          opening=false
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{wait.hidden=true}))
+       }
+    }
+    state='boarding';paused=false;first=false;assisted=false;clock=t=0;lookX=lookY=zoom=0
+    resetSpace();clear()
     sim.reset();sound()
     ui.show(state);ui.queued(false);ui.pause(false);audio.cue('ignition')
     surface()
-    if(!background)background=sector(world,asteroids,renderer,cam)
     mixer.stopAllAction()
     model.add(ship);cockpit.mount()
     frame.quaternion.identity()
@@ -808,5 +827,5 @@ export function flight({renderer,showcase,ship,pilot,hull,person,mixer,clips,exh
     }
     else renderer.render(pathState.scene,cam)
  }
- return {get active(){return !!state},tick,start}
+ return {get active(){return opening||!!state},tick,start}
 }

@@ -1,3 +1,4 @@
+import {stream} from './streaming.js'
 // Start the local engine and the embedded Nadir recording only on a user gesture.
 export class EngineAudio{
  constructor(infallSound){this.enabled=true;this.infallSound=infallSound}
@@ -26,9 +27,10 @@ export class EngineAudio{
  }
  prepareDive(){
     if(!this.ctx||!this.infallSound||this.loading)return
-    this.loading=this.infallSound().then(bytes=>this.ctx.decodeAudioData(bytes))
-      .then(clip=>{this.recording=clip;this.infallSound=null})
-      .catch(()=>{this.loading=null;console.warn('Nadir audio unavailable')})
+    this.loading=stream('streamAudio',async()=>{
+       this.recording=await this.ctx.decodeAudioData(await this.infallSound())
+       this.infallSound=null
+    })()
  }
  // This clip has its own gain because the engine loses power at the horizon.
  // Resume from simulation time after pause, mute or frame stalls.

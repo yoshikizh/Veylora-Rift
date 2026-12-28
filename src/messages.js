@@ -1,6 +1,11 @@
 // en, ja, zh-CN, zh-TW, es, fr, de, pt-BR, ko, ru. Numbered slots can move between languages.
 import {fieldText} from './field-text.js'
 export const messages = {
+  streamHD: ['Loading HD textures…','高精細テクスチャを読み込み中…','正在载入高清贴图…','正在載入高畫質貼圖…','Cargando texturas HD…','Chargement des textures HD…','HD-Texturen laden…','Carregando texturas HD…','고화질 텍스처 로딩 중…','Загрузка HD-текстур…'],
+  streamMaps: ['Loading planetary maps…','天体マップを読み込み中…','正在载入星球贴图…','正在載入星球貼圖…','Cargando mapas planetarios…','Chargement des cartes planétaires…','Planetenkarten laden…','Carregando mapas planetários…','행성 지도 로딩 중…','Загрузка карт планет…'],
+  streamDeck: ['Loading cockpit…','コックピットを読み込み中…','正在载入驾驶舱…','正在載入駕駛艙…','Cargando cabina…','Chargement du cockpit…','Cockpit laden…','Carregando cabine…','조종석 로딩 중…','Загрузка кабины…'],
+  streamAudio: ['Loading audio…','音声を読み込み中…','正在载入音效…','正在載入音效…','Cargando audio…','Chargement audio…','Ton laden…','Carregando áudio…','오디오 로딩 중…','Загрузка звука…'],
+  streamError: ['Some assets could not load','一部のデータを読み込めませんでした','部分资源载入失败','部分資源載入失敗','Error al cargar recursos','Chargement incomplet','Laden unvollständig','Falha ao carregar recursos','일부 리소스 로딩 실패','Не все ресурсы загружены'],
   ...fieldText,
   "earthAtlas": ["Earth atlas","地球マップ","地球漫游","地球漫遊","Atlas terrestre","Atlas terrestre","Erdatlas","Atlas da Terra","지구 탐방","Атлас Земли"],
   "placesBuilt": ["Architecture","世界の建築","文明建筑","文明建築","Arquitectura","Architecture","Bauwerke","Arquitetura","건축물","Архитектура"],

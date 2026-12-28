@@ -51,9 +51,26 @@ button svg{height:20px;width:20px}
 .tag{padding:7px 13px 7px 10px;display:flex;align-items:center;gap:9px;background:#071424dc;border:1px solid #b1c2d252;border-radius:7px;white-space:nowrap;transform:translate(-4px,-50%);font-size:12px;letter-spacing:.09em}
 .tag:before{content:'';height:7px;width:7px}
 [hidden]{display:none!important}
-#loading{position:absolute;inset:0;display:grid;align-content:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 40%,#1b3248,#030811 70%);transition:opacity .48s}
+#loading{position:fixed;z-index:150;inset:0;display:grid;align-content:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 40%,#1b3248,#030811 70%);transition:opacity .16s}
 #loading .brand{font-size:64px}
-#progress{margin-top:20px;color:#bccddd;letter-spacing:.12em;font-size:13px;max-width:80vw}
+#boot-bar,#boot-text{width:min(340px,80vw);justify-self:center}
+#boot-bar{appearance:none;border:0;margin:15px 0 12px;height:3px;background:#ffffff25;accent-color:var(--orange)}
+#boot-bar::-webkit-progress-bar{background:#ffffff16}
+#boot-bar::-webkit-progress-value{background:linear-gradient(90deg,#ff6930,#ffc187)}
+#boot-text{display:flex;justify-content:space-between;gap:12px;text-align:left;color:#bccddd;font-size:13px}
+#boot-percent{color:#f6faff;font:600 13px Consolas,monospace}
+#boot-retry{margin:20px auto 0;padding:10px 22px}
+#stream-status{position:fixed;z-index:112;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + max(74px,10vh));pointer-events:none;display:flex;align-items:center;gap:9px;background:#061423e8;border:1px solid #83d7ff40;border-radius:16px;padding:7px 13px;color:#d7eeff;font:500 12px/1.35 var(--font);width:max-content;max-width:84vw}
+#stream-status::before{content:"";width:10px;height:10px;border:2px solid #70d6ff4d;border-top-color:#80e3ff;border-radius:50%;animation:vr-stream .85s linear infinite}
+#stream-status.failed::before{border-color:var(--orange);animation:none}
+#stream-status button{pointer-events:auto;padding:4px 9px;color:#ffbc8a}
+@keyframes vr-stream{to{transform:rotate(360deg)}}
+#flight-wait{position:fixed;inset:0;z-index:140;background:#040e20d6;display:grid;place-content:center;text-align:center;gap:12px;isolation:isolate}
+#flight-wait strong{font:700 14px Consolas,monospace;letter-spacing:.23em;color:#8de4ff}
+#flight-wait i{width:min(230px,70vw);height:3px;overflow:hidden;background:#ffffff29;margin:6px auto}
+#flight-wait i::after{display:block;content:"";width:45%;height:100%;background:var(--orange);animation:vr-depart 1s ease-in-out infinite alternate}
+@keyframes vr-depart{to{transform:translateX(124%)}}
+@media(prefers-reduced-motion:reduce){#stream-status::before,#flight-wait i::after{animation:none}}
 #tourbar{position:absolute;bottom:calc(var(--top) + 15px);left:var(--edge);right:var(--edge);gap:22px}
 #tourbar span{letter-spacing:.11em;font-size:14px}#tourbar div{height:2px;background:#ffffff35;flex:1}#tourbar i{display:block;height:100%;background:var(--orange)}
 @media(min-width:801px) and (max-aspect-ratio:13/10){#copy{top:14%}h1{font-size:5vw}}

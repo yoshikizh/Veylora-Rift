@@ -21,7 +21,7 @@ export function loadCabin(images){
    tex.colorSpace=i===0?T.SRGBColorSpace:T.NoColorSpace
    tex.anisotropy=8
    tex.name='Deck / '+['color','normal','occlusion-roughness-metal'][i]
- })
+ },1024,'streamDeck')
  finishes=set.maps;warmDeck=set.load
  return set.load
 }

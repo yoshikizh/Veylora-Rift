@@ -1,4 +1,4 @@
-import {earthDayImage} from './solar-bodies.js'
+import {earthDayImage,requestMap} from './solar-bodies.js'
 import {destinations} from './earth-catalog.js'
 import {quality} from './quality.js'
 const {PI,cos,sin,sqrt,asin,atan2,floor,hypot}=Math
@@ -105,6 +105,7 @@ export function fieldGlobe(canvas,select){
  for(let i=-2;i<=2;i++)guides.push(Array.from({length:129},(_,k)=>vector({lat:i*30,lon:k*360/128})))
  function orient(target,origin,visited,now=false){
     cancelAnimationFrame(frame);marks=visited;place=target;from=origin||home
+    if(!source)requestMap('earth')?.then(()=>{if(place===target&&canvas.isConnected)draw()})
     const a=vector(from),b=vector(place)
     arc=Array.from({length:107},(_,i)=>a.map((v,j)=>v+(b[j]-v)*i/106))
       .map(v=>v.map(c=>c/hypot(...v)))
@@ -145,7 +146,7 @@ export function fieldGlobe(canvas,select){
     if(pick)select(pick)
  }
  return {orient,stop(){
-    cancelAnimationFrame(frame);drag=null;data=source=null
+    cancelAnimationFrame(frame);drag=null;data=source=place=null
     surface.width=surface.height=1
  }}
 }

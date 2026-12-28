@@ -9,9 +9,35 @@ import {moonWorlds} from './moon-sites.js'
 
 let earth,ocean,clouds,night
 export let earthRevision=0
-const layers=new Map()
-export const surfaceImage=name=>layers.get(name)
+const layers=new Map(),requests=new Map()
+// Do not fetch when constructing the navigation map or the two star systems.
+// Each visible body, portrait and ground material shares one request.
+export const requestMap=name=>requests.get(name)?.()
+export function surfaceImage(name){
+ requestMap(name)
+ return layers.get(name)
+}
 export const earthDayImage=()=>earth?.image
+// Use the camera's projected diameter, including during wormhole captures.
+// Start fetching well before the screen can resolve the atlas's top mip.
+const relative=new T.Vector3(),eye=new T.Vector3()
+function resolveBody(obj,radius,map,load){
+ obj.onBeforeRender=(renderer,scene,camera)=>{
+   if(map?.image.width>1&&camera.isPerspectiveCamera){
+      relative.setFromMatrixPosition(obj.matrixWorld)
+      eye.setFromMatrixPosition(camera.matrixWorld)
+      const height=renderer.getRenderTarget()?.height||renderer.domElement.height
+      const diameter=radius*height*camera.projectionMatrix.elements[5]/Math.max(1,relative.distanceTo(eye))
+      if(diameter<map.image.width/14)return
+   }
+   load()
+   delete obj.onBeforeRender
+ }
+}
+function register(name,set){
+ let ready
+ requests.set(name,()=>ready??=set.load().then(()=>{earthRevision++}))
+}
 export function loadEarth(read,images){
  const atlas=surfaceMaps(read,(tex,i)=>{
    tex.colorSpace=i?T.NoColorSpace:T.SRGBColorSpace
@@ -19,12 +45,14 @@ export function loadEarth(read,images){
    if(i)tex.image.getContext('2d').clearRect(0,0,1,1)
  },quality.modest?1024:2048)
  ;[earth,ocean,clouds,night]=atlas.maps
- const charts=surfaceMaps(images,(tex,i)=>{
-   tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.RepeatWrapping;tex.anisotropy=4
-   tex.name=mapFiles[i];layers.set(tex.name,tex)
- },quality.modest?512:1024)
- atlas.load().then(()=>earthRevision++)
- charts.load().then(()=>earthRevision++)
+ register('earth',atlas)
+ images.forEach((reader,i)=>{
+   const name=mapFiles[i]
+   register(name,surfaceMaps([reader],tex=>{
+     tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.RepeatWrapping;tex.anisotropy=4
+     tex.name=name;layers.set(name,tex)
+   },quality.modest?512:1024))
+ })
 }
 
 const vert=`
@@ -119,14 +147,16 @@ export function solarPlanet(d,noise,field,portrait=false){
  const root=new T.Group(),k=d.solarIndex,axis=new T.Vector3(0,Math.cos(d.tilt),Math.sin(d.tilt))
  const sun={value:new T.Vector3()},time={value:0}
  const geo=new T.SphereGeometry(d.r,quality.segments,quality.segments*.75)
- const key=d.name.toLowerCase(),chart=surfaceImage(key)||earth
- const overlay=surfaceImage(k===1?'venusground':key+'opal')||chart
+ const key=d.name.toLowerCase(),chart=layers.get(key)||earth
+ const extra=k===1?'venusground':key+'opal',overlay=layers.get(extra)||chart
  const layout=ringsOf(d)
  const edges=layout?new T.Vector2(layout.inner,layout.outer):new T.Vector2(0,1)
  const uniforms={bandProfile:{value:ringProfile(layout)},edges:{value:edges},field:{value:noise},kind:{value:k},time,sun,axis:{value:axis},chart:{value:chart},overlay:{value:overlay},
    weather:{value:0},phase:{value:0},albedo:{value:earth},oceanMask:{value:ocean},cloudMap:{value:clouds},nightMap:{value:night}}
  const ground=k===2?coordinates+earthSurface:rings+surface
- root.add(new T.Mesh(geo,new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:field+ground+output})))
+ const globe=new T.Mesh(geo,new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:field+ground+output}))
+ resolveBody(globe,d.r,chart,()=>{requestMap(key);requestMap(extra)})
+ root.add(globe)
  if(k===2){
    const air=new T.Mesh(geo,new T.ShaderMaterial({side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     uniforms:{sun},vertexShader:vert,fragmentShader:earthLimb+output}))
@@ -265,7 +295,7 @@ export function moonField(sys,noise,field){
    const data=m?.chart
    return new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{
      field:{value:noise},star:{value:sun},centre:{value:m?.centre||sun},id:{value:m?.index||0},
-     chart:{value:surfaceImage(data?.file||'phobos')},rocky:{value:surfaceImage('phobos')},icy:{value:surfaceImage('mimas')},
+     chart:{value:layers.get(data?.file||'phobos')},rocky:{value:layers.get('phobos')},icy:{value:layers.get('mimas')},
      crop:{value:new T.Vector4(...(data?.crop||[.5,.5,.5,.5]))},tint:{value:new T.Color(m?.color||0xffffff)},
      meridian:{value:0},disc:{value:data?.source==='diskPhoto'},haze:{value:m?.name==='Titan'}
    }})
@@ -274,11 +304,16 @@ export function moonField(sys,noise,field){
  const sites=minor.map(m=>moonWorlds[m.index])
  shape.setAttribute('geology',new T.InstancedBufferAttribute(new Float32Array(sites.flatMap(w=>[w.seed,+w.icy])),2))
  const mesh=new T.InstancedMesh(shape,material(),minor.length)
+ mesh.onBeforeRender=()=>{
+   requestMap('phobos');requestMap('mimas')
+   delete mesh.onBeforeRender
+ }
  sites.forEach((w,i)=>mesh.setColorAt(i,new T.Color(w.soil[1]).multiplyScalar(3.7)))
  mesh.frustumCulled=false;group.add(mesh)
  const geometry=new T.SphereGeometry(1,64,40)
  const bodies=mapped.map(m=>{
    const obj=new T.Mesh(geometry,material(m))
+   resolveBody(obj,m.r,layers.get(m.chart.file),()=>requestMap(m.chart.file))
    if(!m.major||['Phobos','Deimos','Proteus'].includes(m.name))obj.scale.set(1,.79,.88)
    obj.scale.multiplyScalar(m.r)
    obj.name=m.name;group.add(obj);return obj

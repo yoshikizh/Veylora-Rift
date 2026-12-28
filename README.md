@@ -2,7 +2,7 @@
 
 **English** · [Simplified Chinese](README.zh-CN.md) · [Japanese](README.ja.md)
 
-**Development build v0.1.66** · Three.js / WebGL 2 · 2 star systems · 466 landing sites · 12 chapters
+**Development build v0.1.67** · Three.js / WebGL 2 · 2 star systems · 466 landing sites · 12 chapters
 
 A lamp flashes in a harbour off Hainan. Who sent the signal? Fly KITE-07 from Earth to Sirius, walk the decks of a flagship and revisit the same island across seven eras in this free, open-source browser game.
 
@@ -266,7 +266,7 @@ npm test
 npm run build
 ```
 
-For static hosting, install ImageMagick and run `node tools/build.mjs --web` after the standalone build. Serve `public/web/` over HTTP or HTTPS, including `assets/`. Phones get smaller models and load surface maps, cockpit finishes and dive audio on demand. Append `?perf=1` to view frame rate, slowest frame, texture and geometry counts and JS heap size where available.
+For static hosting, install ImageMagick and run `node tools/build.mjs --web` after the standalone build. Serve `public/web/` over HTTP or HTTPS, including `assets/`. The hangar starts with the full meshes, animation rigs and smaller texture levels. Once controls respond, full textures for the current device stream in. Flight loads an orbital atlas, then requests detailed maps as bodies approach or appear in a directory. Cockpit finishes and dive audio load on demand. A small status indicator shows background work and offers a retry if a download fails. Append `?perf=1` to view frame rate, slowest frame, texture and geometry counts and JS heap size where available.
 
 The offline file embeds inactive scripts for all civilization chapters, 26 destinations and 16 interiors. Static hosting serves them as separate JavaScript modules in `assets/`. The selected module supplies any regional elevation grid. The game releases geometry, shadows and reflection targets on departure. For focused checks run `node tools/check-exploration.mjs --atlas` and `node tools/check-systems.mjs --weather`.
 

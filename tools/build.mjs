@@ -165,34 +165,67 @@ async function webPage(source) {
       {input:data,windowsHide:true,maxBuffer:64*1024**2})
     return result.length<data.length?result:data
   }
+  const link=(id,url,mobile=url,bytes=0)=>{
+    const size=bytes?' data-bytes="'+bytes+'"':''
+    return '<script id="vr-'+id+'" type="application/octet-stream" data-url="'+url+'" data-mobile="'+mobile+'"'+size+'></script>'
+  }
+  // One full mesh and rig per model, shared by both device profiles. Only
+  // the top texture levels are streamed. Retain the exact old image bytes
+  // (including packed normal/ORM channels) for the final GPU upload.
+  const previews={},details=[]
   let initial=0
   for(const [i,name] of resources.entries()){
     const tag='<script id="vr-'+i+'" type="application/octet-stream"'
     const start=html.indexOf(tag+'>'),end=html.indexOf('</script>',start)
     assert(start>=0&&end>start)
     const data=Buffer.from(html.slice(start+tag.length+1,end),'base64')
-    let small=data
+    let small=data,entry
     if(name.endsWith('.glb')&&i<2){
       const model=readModel(gunzipSync(data))
-      for(const v of model.views){
-        const mime=v.image?.mimeType
-        if(mime==='image/png'||mime==='image/jpeg')v.data=reduce(v.raw,mime.slice(6))
+      for(const [j,image] of model.doc.images.entries()){
+        const v=model.views[image.bufferView],format=image.mimeType.slice(6)
+        assert(['png','jpeg'].includes(format)&&image.name)
+        const mobile=reduce(v.raw,format)
+        const side=i===0?(image.name==='Hull_Skin'?1024:768):512
+        const mip=execFileSync(process.env.MAGICK_BIN||'magick',
+          [format+':-','-resize',side+'x'+side+'>','-strip','-quality','92','webp:-'],
+          {input:v.raw,windowsHide:true,maxBuffer:16*1024**2})
+        if(mip.length>=mobile.length&&mobile===v.raw)continue
+        const url=save(v.raw)
+        details.push(link('hi-'+i+'-'+j,url,mobile===v.raw?url:save(mobile)))
+        v.data=mip
+        image.mimeType='image/webp'
       }
-      small=gzipSync(await packModel(model),{level:9})
-      initial+=small.length
+      const packed=gzipSync(await packModel(model),{level:9})
+      const url=save(packed)
+      initial+=packed.length
+      entry=link(i,url,url,packed.length)
     }else if(name.endsWith('.jpg')){
       const side=name.startsWith('planets/')?2048:name.startsWith('earth/')&&!name.endsWith('_2k.jpg')?640:1024
       small=reduce(data,'jpeg',side)
+      // Load the low mip levels for distant objects in one flight-only request.
+      // Even a cubemap capture of the whole sky must not download every moon.
+      if(!name.startsWith('earth/')){
+        const width=i<13?512:i<24?256:128
+        previews[i]=execFileSync(process.env.MAGICK_BIN||'magick',
+          ['jpeg:-','-resize',width+'x'+width+'>','-strip','-quality','90','jpeg:-'],
+          {input:data,windowsHide:true}).toString('base64')
+      }
     }
-    const url=save(data),mobile=small===data?url:save(small)
-    html=html.slice(0,start)+tag+' data-url="'+url+'" data-mobile="'+mobile+'">'+html.slice(end)
+    if(!entry){
+      const url=save(data)
+      entry=link(i,url,small===data?url:save(small))
+    }
+    html=html.slice(0,start)+entry+html.slice(end+9)
   }
+  details.push(link('orbit',save(Buffer.from(JSON.stringify(previews)))))
+  html=html.replace('<script>',details.join('')+'<script>')
   html=html.replace(/(<script id="vr-site-[a-z]+" type="application\/x-veylora-site")>([\s\S]*?)<\/script>/g,
     (_,tag,source)=>tag+' data-url="'+save(Buffer.from(source),'js')+'"></script>')
   const locations=[...html.matchAll(/<script id="vr-site-([a-z]+)" type="application\/x-veylora-site" data-url="(assets\/[a-f0-9]{20}\.js)"><\/script>/g)]
   assert.deepEqual(locations.map(m=>m[1]),recipes.map(p=>p.id),'Expected one deferred URL per scene')
   writeFileSync(join(dir,'index.html'),html)
-  console.log('Web build',dir,'Mobile HTML and models',((Buffer.byteLength(html)+initial)/1048576).toFixed(2),'MiB')
+  console.log('Web build',dir,'Initial HTML and models',((Buffer.byteLength(html)+initial)/1048576).toFixed(2),'MiB')
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

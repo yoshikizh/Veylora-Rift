@@ -1,6 +1,7 @@
 // Serve only the game and the content-addressed assets its HTML references.
 // Default to loopback. A LAN preview binds one private interface explicitly.
 import {createServer} from 'node:http'
+import {gzipSync} from 'node:zlib'
 import {networkInterfaces} from 'node:os'
 import {readFileSync,existsSync,createReadStream,lstatSync} from 'node:fs'
 import {join} from 'node:path'
@@ -22,6 +23,9 @@ for(const [,name] of page.matchAll(/data-(?:url|mobile)="(assets\/[a-f0-9]{20}\.
   if(!lstatSync(file).isFile())throw Error('Expected a regular asset file')
   files.set('/'+name,file)
 }
+// Compress only the HTML / inline JS on the preview server. The binary
+// textures and models are already compressed and are cached independently.
+const compact=files.size?gzipSync(page,{level:6}):null
 const lan=process.argv.includes('--lan')
 const candidates=Object.entries(networkInterfaces()).flatMap(([name,addresses])=>
   addresses.filter(a=>a.family==='IPv4'&&!a.internal&&/^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(a.address))
@@ -41,9 +45,12 @@ const server=createServer((req,res)=>{
   res.setHeader('Cache-Control',asset?'public,max-age=86400,immutable':'no-store')
   const type=path.endsWith('.js')?'text/javascript; charset=utf-8':'application/octet-stream'
   res.setHeader('Content-Type',asset?type:'text/html; charset=utf-8')
+  const gzip=!asset&&compact&&/(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers['accept-encoding']||'')
+  if(!asset&&compact)res.setHeader('Vary','Accept-Encoding')
+  if(gzip)res.setHeader('Content-Encoding','gzip')
   if(req.method==='HEAD')res.end()
   else if(asset)createReadStream(asset).on('error',()=>res.destroy()).pipe(res)
-  else res.end(page)
+  else res.end(gzip?compact:page)
 })
 server.listen(0,host,()=>{
   const url='http://'+host+':'+server.address().port+'/'

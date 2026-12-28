@@ -29,7 +29,14 @@
 <button class="icon" id="home" data-tip="reset" data-label="reset" data-shortcut="0"></button></div>
 <div class="hint" id="hint"></div>
 <div id="tourbar" hidden><span id="tourtext"></span><div><i></i></div></div>
-<div id="loading"><div class="brand">VEYLORA <b>RIFT</b></div><div class="vr-caption">DEV v{{VERSION}}</div><div id="progress" data-t="loading">Loading orbital scene…</div></div>
+<div id="loading" role="status">
+ <div class="brand">VEYLORA <b>RIFT</b></div><div class="vr-caption">DEV v{{VERSION}}</div>
+ <progress id="boot-bar" max="100" aria-labelledby="progress"></progress>
+ <div id="boot-text"><span id="progress" data-t="loading">Loading orbital scene…</span><b id="boot-percent"></b></div>
+ <button id="boot-retry" class="glass" data-t="placeAgain" hidden>Retry</button>
+</div>
+<div id="stream-status" hidden><span role="status"></span><button data-t="placeAgain" hidden>Retry</button></div>
+<div id="flight-wait" hidden role="status"><strong>KITE-07</strong><span data-t="cvWait"></span><i></i></div>
 <!--__ASSETS__-->
 <script>/*__SCRIPT__*/</script>
 </body></html>
